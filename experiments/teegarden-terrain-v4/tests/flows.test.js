@@ -68,10 +68,10 @@ assert.deepEqual(power({ ...base, storage: undefined, heat: undefined, power: 'P
 assert.deepEqual(power(base).map(f => f.nodes.map(n => n.id)), [['power', 'storage', 'homes'], ['power', 'storage', 'oxygen']]);
 assert.equal(power({ ...base, heat: 'T2' }).length, 3);
 assert.ok(power(base)[0].vary > 0 && power({ ...base, power: 'P2' })[0].vary === 0);
-const bolt = buildFlowPoints([{ kind: 'power', amount: 1, segments: [[[0, 0, 0], [4, 0, 0]]] }]);
-assert.ok([...bolt.weights].filter(w => w === 0).length < bolt.weights.length / 10, '전기는 가는 선 점으로 그린다 (양 끝 불꽃만 굵다)');
-const bp = bolt.positions.slice(), bc = bolt.colors.slice();
-bolt.animate(bp, bc, bolt.colors, 0.9, 1);
+const rail = buildFlowPoints([{ kind: 'power', amount: 1, segments: [[[0, 0, 0], [4, 0, 0]]] }]);
+assert.ok([...rail.weights].filter(w => w === 0).length < rail.weights.length / 10, '전기는 가는 선 점으로 그린다 (두 줄 선로 · 빛 칸 · 마디 등 모두 선 점)');
+const bp = rail.positions.slice(), bc = rail.colors.slice();
+rail.animate(bp, bc, rail.colors, 0.9, 1);
 assert.ok([...bp, ...bc].every(Number.isFinite));
 
 // 분산형 산소는 집마다 구역 고리, 방열판·냉방기는 더운 공기를 내보낸다. 방열판은 집의 열을, 냉방기는 찬 공기를 옮긴다

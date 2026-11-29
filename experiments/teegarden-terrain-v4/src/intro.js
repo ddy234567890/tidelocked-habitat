@@ -2,6 +2,7 @@ import { PLANET } from './planets/index.js';
 import { WEEKS } from './choices.js';
 import { lecture, showPlanetMarks, resetPlanetMarks } from './planet-brief.js';
 import { openPrologue } from './prologue.js';
+import { warp } from './holo-intro.js'; // 이동 화면의 초공간 도약 · 안내 흐림 (2026-11-29 홀로그램 버전)
 const { hud } = PLANET;
 
 // 시작 화면: ⓪ 이동 중 → ① 브리핑(탐사 로봇 보고) → 결정 화면. 팀 디자인 캔버스 「1주차 화면 3종」을 따른다.
@@ -14,7 +15,7 @@ const { hud } = PLANET;
 const $ = selector => document.querySelector(selector);
 const intro = $('#intro'), travel = $('#intro-travel'), brief = $('#intro-brief');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TRAVEL_MS = reduced ? 400 : 3400;
+const TRAVEL_MS = reduced ? 400 : 6800; // 초공간 도약을 다 보여 주려고 3.4초 → 6.8초 (2026-11-29)
 const SAY_MS = 34;   // ORI 가 한 글자 찍는 시간
 const LINE_MS = 280; // 설명 줄 사이
 const MEMO_MS = 62;  // 메모 한 글자 (사람이 치듯 들쭉날쭉: MEMO_RHYTHM 를 곱한다)
@@ -179,6 +180,7 @@ if (new URLSearchParams(window.startParams ?? location.search).get('intro') === 
 }
 function startTravel() {
   const fill = $('#travel-fill'), rocket = $('#travel-rocket'), pct = $('#travel-pct'), bar = $('#travel-bar');
+  if (!reduced) warp(travel, TRAVEL_MS);
   const start = performance.now();
   const step = time => {
     if (travel.hidden) return;

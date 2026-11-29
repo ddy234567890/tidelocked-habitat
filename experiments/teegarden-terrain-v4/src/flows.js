@@ -7,14 +7,15 @@ import { mulberry32 } from './terrain.js';
 
 // 종류별 모양. 색은 palette 함수로만 정한다. speed 는 초당 지역 단위, gap 은 흐르는 점 묶음 사이 간격(양 1 기준)
 // style: 'stream'(물: 꼬리 달린 점 묶음이 관을 따라 흐름) · 'puff'(공기: 작은 점이 흩어져 퍼지며 떠감)
-//        · 'bolt'(전기: 지그재그 번개 줄이 번쩍이고, 밝은 전류가 빠르게 지나감)
+//        · 'rail'(전기: 두 줄 선로 안을 짧은 빛 칸이 같은 간격 · 같은 박자로 행진. 2026-11-29 번개 'bolt' 를 바꿈 —
+//          공격처럼 보이지 않고 '자원이 흐른다'로 읽히게: 번쩍임 · 갈래 · 불꽃 없음. 팀 디자인 캔버스 「자원 흐름 이펙트」)
 // 색: 물은 진한 파랑, 산소는 크림, 내쉰 공기는 주황, 전기는 흰빛에 가까운 가장 옅은 파랑 단계 (CLAUDE.md 색 규칙)
 export const FLOW_KINDS = {
   water: { style: 'stream', pipe: blue(0.9), packet: blue(1.7), speed: 0.9, gap: 0.45 },
   usedWater: { style: 'stream', pipe: blue(0.45), packet: blue(0.9), speed: 0.65, gap: 0.6 },
   oxygen: { style: 'puff', pipe: cream(0.22), packet: cream(1.4), speed: 0.5, gap: 0.5 },
   exhaled: { style: 'puff', pipe: orange(0.18), packet: orange(1.1), speed: 0.4, gap: 0.6 },
-  power: { style: 'bolt', pipe: shade(blueStep(1), 0.35), packet: blueStep(1), speed: 3, gap: 0.3 },
+  power: { style: 'rail', pipe: shade(blueStep(1), 0.35), packet: blueStep(1), speed: 1.4, gap: 0.32 },
   // 열: 집 안의 더운 공기(주황)가 방열판으로 모여 하늘로 흩어진다. 냉방기는 찬 공기(파랑)를 집에 넣고 더운 공기를 옆으로 내뿜는다
   heat: { style: 'puff', pipe: orange(0.15), packet: orange(1.6), speed: 0.45, gap: 0.6, weight: 0.6 },
   cool: { style: 'puff', pipe: shade(blueStep(0.6), 0.4), packet: blueStep(0.6).map(v => v * 1.15), speed: 0.45, gap: 0.6, weight: 0.25, dense: 3 }
@@ -25,8 +26,9 @@ const BURY = 0.45; // 땅속 전선이 땅 밑으로 내려가는 깊이
 const ARC = 0.15, ARC_MAX = 0.9; // 길이에 비례해 가운데를 들어 올린다 (건물 뒤에 묻히지 않게)
 const STREAK = 8, STREAK_STEP = 0.03; // 흐르는 점 하나는 꼬리 8칸
 const PUFF_DENSITY = 70, PUFF_SPREAD = 0.22; // 공기 점: 길이 1 당 개수(양 1 기준), 끝으로 갈수록 퍼지는 폭
-const BOLT_STEP = 0.015, BOLT_KICK = 0.04, BOLT_RATE = 16;
-const FORKS = 7, FORK_STEPS = 7, FORK_LEN = 0.16; // 길이 1 당 옆으로 튀는 갈래 수, 갈래 하나의 점 수·길이 // 번개 줄: 점 간격, 옆으로 꺾이는 폭, 초당 모양이 바뀌는 횟수
+const RAIL_GAP = 0.035, RAIL_STEP = 0.02; // 전기 선로: 가운데 관에서 양옆 선까지 거리, 선 점 간격
+const CELL = 6, CELL_STEP = 0.018; // 빛 칸 하나의 점 수 · 점 간격
+const NODE_EVERY = 0.6; // 선로 마디 등 간격 (길이 단위)
 const hash = x => { const s = Math.sin(x * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // 양(amount)에 따라 굵기가 달라진다: 칸마다 겹치는 점 수와 퍼짐. 많으면 굵은 물줄기, 적으면 가는 실줄기
 const cluster = amount => Math.max(1, Math.round(1 + amount * 5));
@@ -108,7 +110,7 @@ export function buildFlowPoints(flows, ground, sources = []) {
       // vary: 양이 가끔 크게 줄었다가 돌아온다 (별 폭풍에 흔들리는 태양광)
       const swell = seconds => (vary ? 1 - vary * Math.max(0, Math.sin(seconds * 0.6)) ** 3 : 1);
       const ctx = { path, amount, kind, swell, fadeEnd: flow.fadeEnd, seed: segIndex * 17.31 + flow.kind.length * 3.1, random: mulberry32(4200 + segIndex) };
-      ({ stream: addStream, puff: addPuff, bolt: addBolt })[kind.style](ctx, add);
+      ({ stream: addStream, puff: addPuff, rail: addRail })[kind.style](ctx, add);
     }
   }
   for (const [index, source] of sources.entries()) addSource(source, source.ground ?? ground, add, mulberry32(9100 + index));
@@ -166,53 +168,30 @@ function addPuff({ path, amount, kind, swell, fadeEnd, random }, add) {
   }
 }
 
-// 전기: 장치 사이에 지그재그 번개 줄이 걸려 1/BOLT_RATE 초마다 모양이 바뀌며 번쩍이고,
-// 그 위로 밝은 전류 덩어리가 빠르게 지나간다. 양 끝 장치에는 작은 불꽃이 튄다
-function addBolt({ path, amount, kind, swell, seed }, add) {
-  const n = Math.max(8, Math.ceil(path.length / BOLT_STEP)), a = path.at(0), b = path.at(1);
+// 전기: 가운데 관 양옆에 가는 선로 두 줄. 그 안을 짧은 빛 칸이 같은 간격 · 같은 박자로 꾸준히 지나간다.
+// 선로 마디 등은 차례로 천천히 밝아졌다 어두워진다 (흐르는 방향을 알려 줌). 번쩍임 · 갈래 · 불꽃은 없다
+function addRail({ path, amount, kind, swell, fadeEnd }, add) {
+  const a = path.at(0), b = path.at(1);
   const dx = b[0] - a[0], dz = b[2] - a[2], d = Math.hypot(dx, dz) || 1, side = [-dz / d, 0, dx / d];
-  const pulses = Math.max(2, Math.round(path.length * amount / kind.gap / 1.5)), speed = kind.speed / path.length;
-  const shape = (tick, u) => {
-    const h1 = hash(seed + tick * 1.37), h2 = hash(seed + tick * 2.11 + 5), h3 = hash(seed + tick * 0.73 + 9);
-    const wave = Math.sin(u * (3 + h1 * 3) * 6.28 + h2 * 6.28) * 0.6 + Math.sin(u * (9 + h3 * 6) * 6.28 + h1 * 6.28) * 0.4;
-    // 꺾인 선이 되도록 잘게 끊어 계단처럼 만든다
-    const step = Math.round(wave * 4) / 4;
-    return BOLT_KICK * Math.sin(Math.PI * u) * step;
-  };
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    add(path.at(u), kind.packet, 0.6, seconds => {
-      const tick = Math.floor(seconds * BOLT_RATE), off = shape(tick, u), lift = shape(tick + 101, u) * 0.25, p = path.at(u);
-      // 번개는 켜졌다 꺼졌다 한다. 전류 덩어리가 지나가는 자리는 가장 밝다
-      const on = hash(seed + tick * 3.3) > 0.3 ? 1 : 0.2;
-      let pulse = 0;
-      for (let k = 0; k < pulses; k++) {
-        const at = (seconds * speed + k / pulses) % 1, gap = Math.min(Math.abs(u - at), 1 - Math.abs(u - at));
-        pulse = Math.max(pulse, Math.max(0, 1 - gap / 0.05));
-      }
-      return { p: [p[0] + side[0] * off, p[1] + lift, p[2] + side[2] * off], light: Math.min(1, on + pulse) * swell(seconds) };
+  const at = (u, s) => { const p = path.at(u); return [p[0] + side[0] * s, p[1], p[2] + side[2] * s]; };
+  // 두 줄 선로 (움직이지 않음, 관보다 조금 흐림)
+  const n = Math.max(4, Math.ceil(path.length / RAIL_STEP));
+  for (const s of [-RAIL_GAP, RAIL_GAP]) for (let i = 0; i <= n; i++) add(at(i / n, s), kind.pipe.map(v => v * 0.8), 0.6);
+  // 빛 칸: 양이 많을수록 촘촘하고 조금 빠르다
+  const count = Math.max(3, Math.round(path.length * amount / kind.gap));
+  const speed = kind.speed * (0.6 + 0.4 * amount) / path.length, lag = CELL_STEP / path.length;
+  for (let k = 0; k < count; k++) for (let j = 0; j < CELL; j++) {
+    const phase = k / count;
+    add(path.at(phase), kind.packet, 0.6, seconds => {
+      const u = ((phase + seconds * speed) % 1 + 1 - j * lag) % 1;
+      return { p: path.at(u), light: ends(u, fadeEnd) * (j === 0 ? 1 : 0.75) * swell(seconds) };
     });
   }
-  // 찌릿찌릿: 줄 여기저기에서 짧은 갈래가 순간적으로 옆으로 튀었다 사라진다 (매 순간 다른 자리)
-  const forks = Math.max(3, Math.round(path.length * FORKS));
-  for (let k = 0; k < forks; k++) for (let j = 1; j <= FORK_STEPS; j++) {
-    add(path.at(0.5), kind.packet, 0.6, seconds => {
-      const tick = Math.floor(seconds * BOLT_RATE), h = hash(seed + k * 13.7 + tick * 2.9);
-      if (h < 0.35) return { light: 0 };
-      const u = 0.05 + 0.9 * hash(h * 17.3), base = path.at(u), ang = hash(h * 29.1) * 6.28, up = hash(h * 41.9) - 0.3;
-      const reach = FORK_LEN * (0.5 + hash(h * 53.3)) * j / FORK_STEPS, zig = (j % 2 ? 1 : -1) * 0.012;
-      return { p: [base[0] + Math.cos(ang) * reach + side[0] * zig, base[1] + up * reach, base[2] + Math.sin(ang) * reach + side[2] * zig],
-        light: (1 - j / (FORK_STEPS + 1)) * swell(seconds) };
-    });
-  }
-  // 양 끝 불꽃: 장치에서 짧게 튀는 점
-  for (const end of [0, 1]) for (let k = 0; k < 10; k++) {
-    const base = path.at(end);
-    add(base, kind.packet, 0, seconds => {
-      const tick = Math.floor(seconds * BOLT_RATE * 1.5), h = hash(seed + end * 50 + k * 7.7 + tick * 1.9);
-      const r = 0.05 + 0.12 * hash(h * 13.1), ang = h * 6.28, up = hash(h * 31.7);
-      return { p: [base[0] + Math.cos(ang) * r, base[1] + up * 0.12, base[2] + Math.sin(ang) * r], light: h > 0.45 ? 0.9 * swell(seconds) : 0 };
-    });
+  // 마디 등: 선로 위 일정 간격, 흐르는 쪽으로 차례로 밝아짐
+  const nodes = Math.max(2, Math.floor(path.length / NODE_EVERY));
+  for (let k = 1; k <= nodes; k++) {
+    const u = k / (nodes + 1);
+    for (const s of [-RAIL_GAP, RAIL_GAP]) add(at(u, s), kind.packet, 0.6, seconds => ({ light: (0.25 + 0.75 * Math.max(0, Math.sin(seconds * 2.4 - u * 6))) * swell(seconds) }));
   }
 }
 
