@@ -60,7 +60,10 @@
 #intro-brief .brief-view{border:0!important;background:#02040C!important}
 #intro-brief .bracket{display:none!important}
 #intro-brief .cam-l,#intro-brief .cam-r,#intro-brief .bubble,#intro-brief .brief-box{text-shadow:0 0 3px rgba(209,230,255,.85),0 0 12px rgba(115,168,255,.75),0 0 28px rgba(46,77,189,.6)}
-#intro-brief .bubble p{color:#F2EBDB!important;font-size:24px!important}
+/* 2026-11-29 정리: 글이 너무 크고 줄이 붙어 보여 줄였다. 줄 사이를 넉넉히, 빛 번짐도 약하게 */
+#intro-brief .bubble p{color:#F2EBDB!important;font-size:clamp(16px,1.35vw,20px)!important;line-height:1.7!important;letter-spacing:.01em;word-break:keep-all}
+#intro-brief .bubble p+p,#intro-brief .bubble-lines{margin-top:10px}
+#intro-brief .bubble{text-shadow:0 0 2px rgba(209,230,255,.6),0 0 10px rgba(46,77,189,.55)!important}
 #intro-brief .who{color:#8FC1FF!important;letter-spacing:.2em}
 /* ORI: 도트 로봇은 숨기고 선으로 그린 홀로그램 ORI (holo-intro.js) */
 #intro-brief .robot{opacity:0!important}
@@ -114,3 +117,4 @@
 .guide-next{background:#F2EBDB!important;color:#02040C!important;border:0!important;text-shadow:none!important;min-height:40px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);box-shadow:0 0 18px rgba(242,235,219,.4)}
 
 @media (prefers-reduced-motion:reduce){.hw *,.hb-ori,.hb-ori *{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}.ck-guide-blur{display:none}}
+.guide-card,.guide-card p,.status-card,.crew-card,.data-card{word-break:keep-all}   /* 2026-11-29: 낱말이 줄 끝에서 쪼개지지 않게 */

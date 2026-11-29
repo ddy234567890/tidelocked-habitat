@@ -18,7 +18,10 @@
 .ck-frame{z-index:1}
 .ck-fx{z-index:30}
 .ck-frame svg{position:absolute;inset:0;width:100%;height:100%}
-@media (max-width:960px){.ck-frame,.ck-fx,.ck-ladder{display:none}}
+/* 2026-11-29 정리: 창 모서리 단추(_ □ ×)는 칸이 늘 떠 있어 쓸모가 없어 숨긴다. 크게 보기(□)만 남긴다 */
+#planet-min,#planet-close,#crew-min,#crew-close-panel{display:none!important}
+@media (min-width:961px){.p-stage>.titlebar{display:none!important}}  /* 위 막대와 겹치던 ORI://SITE_VIEW 장식 글 */
+@media (max-width:960px){.ck-frame,.ck-fx{display:none}}
 
 @media (min-width:961px){
   .hud>.p-stage{z-index:0}
@@ -31,8 +34,7 @@
   .p-left,.p-right,.p-crew,.p-decision,.k-title,.p-foot,.stage-bottom,.p-stage>.titlebar,.pin{text-shadow:var(--ck-g)}
 
   /* ── 왼쪽 유리: 탐사 상태 (안쪽으로 기울어짐) ── */
-  .p-left{transform:perspective(1100px) rotateY(20deg);transform-origin:left center;overflow:visible!important}
-  .p-left .tabs{transform:rotate(-6deg);transform-origin:left;margin-bottom:8px}
+  .p-left{transform:perspective(1100px) rotateY(10deg);transform-origin:left center}
   .p-left .tab{font-family:var(--ck-mono)!important;letter-spacing:.18em}
   .p-left .tab.on{color:#D1E6FF!important;border-bottom-color:#8FC1FF!important}
   .gauge-row .g-bar{height:7px!important}
@@ -40,11 +42,11 @@
   .gauge-row.low .g-bar i{background:repeating-linear-gradient(90deg,var(--k-warn) 0 5px,transparent 5px 7px)!important}
   .gauge-row .g-val{font-family:var(--ck-mono)!important}
   .p-left .stat{border:0!important;background:none!important}
-  .ck-stat-max{position:absolute;right:-6px;top:-4px;width:30px;height:30px;font:inherit;font-size:14px;cursor:pointer;color:var(--k-hi);background:rgba(20,80,216,.14);border:1px solid rgba(61,139,255,.55)}
+  .ck-stat-max{position:absolute;right:8px;top:8px;width:28px;height:28px;font:inherit;font-size:14px;cursor:pointer;color:var(--k-hi);background:rgba(20,80,216,.14);border:1px solid rgba(61,139,255,.55)}
   .ck-stat-max:hover,.ck-stat-max:focus-visible{background:rgba(61,139,255,.3);outline:1px solid var(--k-gold);outline-offset:2px}
 
   /* ── 오른쪽 유리: 행성 정보 (안쪽으로 기울어짐, 오른쪽 정렬) ── */
-  .p-right{transform:perspective(1100px) rotateY(-20deg);transform-origin:right center;text-align:right}
+  .p-right{transform:perspective(1100px) rotateY(-10deg);transform-origin:right center;text-align:right}
   .p-right .meta{align-items:flex-end}
   .facts li{justify-content:flex-end}
   .facts b{font-family:var(--ck-mono);color:#F2EBDB!important}
@@ -55,12 +57,11 @@
 
   /* ── 아래 왼쪽 작은 화면: 대원 ── */
   .p-crew{background:linear-gradient(180deg,rgba(20,80,216,.32),rgba(18,31,92,.32))!important;border:1px solid rgba(61,139,255,.6)!important;
-    box-shadow:0 0 26px rgba(61,139,255,.4),inset 0 0 22px rgba(61,139,255,.25)!important;clip-path:var(--ck-cut);
-    transform:perspective(700px) rotateX(10deg) rotateY(8deg);transform-origin:left bottom}
+    box-shadow:0 0 26px rgba(61,139,255,.4),inset 0 0 22px rgba(61,139,255,.25)!important;clip-path:var(--ck-cut)}
   .p-crew .face-stage{-webkit-mask-image:radial-gradient(ellipse 60% 62% at 50% 45%,#000 60%,transparent);mask-image:radial-gradient(ellipse 60% 62% at 50% 45%,#000 60%,transparent)}
 
   /* ── 아래 가운데: 선지판을 투영하는 빛 받침 ── */
-  .p-decision::before{content:""!important;display:block!important;position:absolute;left:50%;bottom:-10px;width:min(520px,44%);height:90px;transform:translateX(-50%);
+  .p-decision::before{content:""!important;display:block!important;position:absolute;left:var(--ck-cx,50%);bottom:-10px;width:min(520px,60%);height:90px;transform:translateX(-50%);
     border-radius:50%;background:radial-gradient(ellipse at center,rgba(61,139,255,.3),rgba(20,80,216,.1) 45%,transparent 70%);
     box-shadow:0 0 0 1px rgba(209,230,255,.18);pointer-events:none;z-index:-1}
 
@@ -77,17 +78,6 @@
   .p-foot{font-family:var(--ck-mono)}
 }
 
-/* ── 온도 눈금자 (행성 양옆) ── */
-.ck-ladder{position:fixed;top:calc(50vh - 150px);height:200px;width:120px;z-index:2;pointer-events:none;font:12px/1 var(--ck-mono);letter-spacing:.12em}
-.ck-ladder.l{left:calc(50% - 44vh - 120px);text-align:right}
-.ck-ladder.r{left:calc(50% + 44vh)}
-.ck-ladder svg{position:absolute;top:0;width:24px;height:200px}
-.ck-ladder.l svg{right:0}.ck-ladder.r svg{left:0}
-.ck-ladder span{position:absolute;top:92px;text-shadow:var(--ck-g)}
-.ck-ladder.l span{right:30px;color:#D1E6FF}.ck-ladder.r span{left:30px;color:var(--k-warn);text-shadow:var(--ck-go)}
-.ck-ladder small{position:absolute;top:-2px;color:var(--k-sub)}
-.ck-ladder.l small{right:30px}.ck-ladder.r small{left:30px}
-
 /* ── 화면 효과 ── */
 .ck-dots{position:absolute;inset:0;background:radial-gradient(circle,rgba(143,193,255,.07) .7px,transparent 1.1px) 0 0/3px 3px}
 .ck-band{position:absolute;left:0;right:0;top:0;height:140px;background:linear-gradient(180deg,transparent,rgba(143,193,255,.05) 45%,rgba(209,230,255,.09) 50%,rgba(143,193,255,.05) 55%,transparent);animation:ck-sweep 8s linear infinite}
@@ -97,8 +87,6 @@
 .ck-flare{position:absolute;border-radius:50%;mix-blend-mode:screen}
 .ck-streak{position:absolute;left:0;right:0;height:4px;filter:blur(1.5px);mix-blend-mode:screen;background:linear-gradient(90deg,transparent 0,rgba(115,168,255,.22) 10%,rgba(242,235,219,.75) 21%,rgba(115,168,255,.25) 34%,rgba(115,168,255,.06) 70%,transparent)}
 .ck-lamp{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:#D1E6FF;box-shadow:0 0 0 5px rgba(30,79,176,.9),0 0 18px 8px rgba(61,139,255,.55)}
-.ck-engrave{position:absolute;top:calc(10.9vh - 20px);left:28%;right:28%;display:flex;justify-content:space-between;font:11px/1 var(--ck-mono);letter-spacing:.3em;color:rgba(106,140,200,.75)}
-.ck-engrave i{width:16%}
 @keyframes ck-sweep{from{transform:translateY(-160px)}to{transform:translateY(110vh)}}
 @keyframes ck-flick{0%,100%{opacity:1}43%{opacity:1}44%{opacity:.78}45%{opacity:1}}
 @media (min-width:961px){.p-left,.p-right{animation:ck-flick 5s infinite}}
