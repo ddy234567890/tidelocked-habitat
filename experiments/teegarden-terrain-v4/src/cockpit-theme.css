@@ -1,0 +1,154 @@
+/* 화면 스타일: 조종석 홀로그램 (시안 A+ · 2026-11-29, 사용자 요청)
+   팀 디자인 캔버스 「조종석 홀로그램 HUD 시안」의 A+ 를 게임 화면에 옮긴 것.
+   - 화면 가장자리에 우주선 조종석 틀(위 막대 · 두 기둥 · 아래 계기판)을 두고, 그 사이 유리창 너머로 행성이 보인다.
+   - 왼쪽 · 오른쪽 칸은 유리에 비친 홀로그램처럼 안쪽으로 비스듬히 기울어진다.
+   - 글은 3겹 빛 번짐, 화면에는 점 무늬 · 주사선 · 천천히 지나가는 밝은 띠 · 흐린 빛 방울.
+   - 팝업(대원 상태 · 행성 정보 · 탐사 상태)은 뒤를 흐리고, 모서리 깎인 빛 테두리 창으로 띄운다.
+   색은 CLAUDE.md 화면 토큰(--k-*)만 쓴다. 장식(틀 · 효과)은 cockpit.js 가 만든다.
+   cosmic-theme.css 위에 덮는다. 글 · 칸 · 순서 · 동작은 그대로. 빼려면 index.html 의 이 파일과 cockpit.js 두 줄만 지운다. */
+:root{
+  --ck-g:0 0 3px rgba(209,230,255,.9),0 0 10px rgba(115,168,255,.85),0 0 26px rgba(46,77,189,.8);
+  --ck-go:0 0 3px rgba(242,235,219,.9),0 0 10px rgba(255,153,61,.85),0 0 24px rgba(255,153,61,.5);
+  --ck-cut:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+  --ck-mono:"Share Tech Mono","NeoDunggeunmo",monospace;
+}
+
+/* ── 겹 순서: 행성(장면) < 조종석 틀 < 글 칸 < 화면 효과 ── */
+.ck-frame,.ck-fx{position:fixed;inset:0;pointer-events:none}
+.ck-frame{z-index:1}
+.ck-fx{z-index:30}
+.ck-frame svg{position:absolute;inset:0;width:100%;height:100%}
+@media (max-width:960px){.ck-frame,.ck-fx,.ck-ladder{display:none}}
+
+@media (min-width:961px){
+  .hud>.p-stage{z-index:0}
+  .hud>.panel,.hud>.p-decision,.hud>.p-foot,.k-title,.k-radar{z-index:3}
+  /* 장면 가장자리를 덮던 어두운 막은 조종석 틀이 대신하므로 옅게 */
+  .p-stage .window-body::after{background:radial-gradient(ellipse 62% 70% at 50% 44%,transparent 60%,rgba(2,4,12,.45) 100%)!important}
+  .k-corner,.k-topline{display:none!important}
+
+  /* ── 글 빛 번짐 ── */
+  .p-left,.p-right,.p-crew,.p-decision,.k-title,.p-foot,.stage-bottom,.p-stage>.titlebar,.pin{text-shadow:var(--ck-g)}
+
+  /* ── 왼쪽 유리: 탐사 상태 (안쪽으로 기울어짐) ── */
+  .p-left{transform:perspective(1100px) rotateY(20deg);transform-origin:left center;overflow:visible!important}
+  .p-left .tabs{transform:rotate(-6deg);transform-origin:left;margin-bottom:8px}
+  .p-left .tab{font-family:var(--ck-mono)!important;letter-spacing:.18em}
+  .p-left .tab.on{color:#D1E6FF!important;border-bottom-color:#8FC1FF!important}
+  .gauge-row .g-bar{height:7px!important}
+  .gauge-row .g-bar i{background:repeating-linear-gradient(90deg,#8FC1FF 0 5px,transparent 5px 7px)!important;box-shadow:0 0 8px rgba(61,139,255,.8)}
+  .gauge-row.low .g-bar i{background:repeating-linear-gradient(90deg,var(--k-warn) 0 5px,transparent 5px 7px)!important}
+  .gauge-row .g-val{font-family:var(--ck-mono)!important}
+  .p-left .stat{border:0!important;background:none!important}
+  .ck-stat-max{position:absolute;right:-6px;top:-4px;width:30px;height:30px;font:inherit;font-size:14px;cursor:pointer;color:var(--k-hi);background:rgba(20,80,216,.14);border:1px solid rgba(61,139,255,.55)}
+  .ck-stat-max:hover,.ck-stat-max:focus-visible{background:rgba(61,139,255,.3);outline:1px solid var(--k-gold);outline-offset:2px}
+
+  /* ── 오른쪽 유리: 행성 정보 (안쪽으로 기울어짐, 오른쪽 정렬) ── */
+  .p-right{transform:perspective(1100px) rotateY(-20deg);transform-origin:right center;text-align:right}
+  .p-right .meta{align-items:flex-end}
+  .facts li{justify-content:flex-end}
+  .facts b{font-family:var(--ck-mono);color:#F2EBDB!important}
+  .p-right>.titlebar{flex-direction:row-reverse}
+
+  /* ── 위 제목: 조종석 위 막대에 새긴 글씨처럼 ── */
+  .k-title{top:10px!important}
+
+  /* ── 아래 왼쪽 작은 화면: 대원 ── */
+  .p-crew{background:linear-gradient(180deg,rgba(20,80,216,.32),rgba(18,31,92,.32))!important;border:1px solid rgba(61,139,255,.6)!important;
+    box-shadow:0 0 26px rgba(61,139,255,.4),inset 0 0 22px rgba(61,139,255,.25)!important;clip-path:var(--ck-cut);
+    transform:perspective(700px) rotateX(10deg) rotateY(8deg);transform-origin:left bottom}
+  .p-crew .face-stage{-webkit-mask-image:radial-gradient(ellipse 60% 62% at 50% 45%,#000 60%,transparent);mask-image:radial-gradient(ellipse 60% 62% at 50% 45%,#000 60%,transparent)}
+
+  /* ── 아래 가운데: 선지판을 투영하는 빛 받침 ── */
+  .p-decision::before{content:""!important;display:block!important;position:absolute;left:50%;bottom:-10px;width:min(520px,44%);height:90px;transform:translateX(-50%);
+    border-radius:50%;background:radial-gradient(ellipse at center,rgba(61,139,255,.3),rgba(20,80,216,.1) 45%,transparent 70%);
+    box-shadow:0 0 0 1px rgba(209,230,255,.18);pointer-events:none;z-index:-1}
+
+  /* ── 결정 버튼: 금빛 · 깎인 모서리 · 빛 ── */
+  .hb-decide,.decide{clip-path:var(--ck-cut)!important}
+  .hb-decide:not(:disabled),.decide:not(:disabled){background:var(--k-gold)!important;color:#02040C!important;text-shadow:none!important;box-shadow:0 0 22px rgba(242,184,75,.6)!important}
+  .hb-decide:not(:disabled):hover,.decide:not(:disabled):hover{background:#FFD27A!important}
+
+  /* ── 행성 위 지점 ── */
+  .pin b{box-shadow:0 0 10px rgba(61,139,255,.8)}
+  .pin.active b,.pin[aria-pressed="true"] b{border-color:var(--k-warn)!important;color:var(--k-warn)!important;box-shadow:0 0 12px rgba(255,153,61,.8)}
+
+  /* ── 맨 아래 줄 ── */
+  .p-foot{font-family:var(--ck-mono)}
+}
+
+/* ── 온도 눈금자 (행성 양옆) ── */
+.ck-ladder{position:fixed;top:calc(50vh - 150px);height:200px;width:120px;z-index:2;pointer-events:none;font:12px/1 var(--ck-mono);letter-spacing:.12em}
+.ck-ladder.l{left:calc(50% - 44vh - 120px);text-align:right}
+.ck-ladder.r{left:calc(50% + 44vh)}
+.ck-ladder svg{position:absolute;top:0;width:24px;height:200px}
+.ck-ladder.l svg{right:0}.ck-ladder.r svg{left:0}
+.ck-ladder span{position:absolute;top:92px;text-shadow:var(--ck-g)}
+.ck-ladder.l span{right:30px;color:#D1E6FF}.ck-ladder.r span{left:30px;color:var(--k-warn);text-shadow:var(--ck-go)}
+.ck-ladder small{position:absolute;top:-2px;color:var(--k-sub)}
+.ck-ladder.l small{right:30px}.ck-ladder.r small{left:30px}
+
+/* ── 화면 효과 ── */
+.ck-dots{position:absolute;inset:0;background:radial-gradient(circle,rgba(143,193,255,.07) .7px,transparent 1.1px) 0 0/3px 3px}
+.ck-band{position:absolute;left:0;right:0;top:0;height:140px;background:linear-gradient(180deg,transparent,rgba(143,193,255,.05) 45%,rgba(209,230,255,.09) 50%,rgba(143,193,255,.05) 55%,transparent);animation:ck-sweep 8s linear infinite}
+.ck-vig{position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(20,80,216,.14),inset 0 0 220px rgba(2,4,12,.55)}
+.ck-sheen{position:absolute;inset:0;background:linear-gradient(112deg,transparent 36%,rgba(143,193,255,.04) 41%,rgba(209,230,255,.06) 42%,transparent 47%)}
+.ck-bokeh{position:absolute;border-radius:50%;filter:blur(10px)}
+.ck-flare{position:absolute;border-radius:50%;mix-blend-mode:screen}
+.ck-streak{position:absolute;left:0;right:0;height:4px;filter:blur(1.5px);mix-blend-mode:screen;background:linear-gradient(90deg,transparent 0,rgba(115,168,255,.22) 10%,rgba(242,235,219,.75) 21%,rgba(115,168,255,.25) 34%,rgba(115,168,255,.06) 70%,transparent)}
+.ck-lamp{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:#D1E6FF;box-shadow:0 0 0 5px rgba(30,79,176,.9),0 0 18px 8px rgba(61,139,255,.55)}
+.ck-engrave{position:absolute;top:calc(10.9vh - 20px);left:28%;right:28%;display:flex;justify-content:space-between;font:11px/1 var(--ck-mono);letter-spacing:.3em;color:rgba(106,140,200,.75)}
+.ck-engrave i{width:16%}
+@keyframes ck-sweep{from{transform:translateY(-160px)}to{transform:translateY(110vh)}}
+@keyframes ck-flick{0%,100%{opacity:1}43%{opacity:1}44%{opacity:.78}45%{opacity:1}}
+@media (min-width:961px){.p-left,.p-right{animation:ck-flick 5s infinite}}
+
+/* ── 팝업: 뒤를 흐리게 + 빛 테두리 창 ── */
+.crew-modal,.data-modal{background:radial-gradient(ellipse at center,rgba(18,31,92,.3),rgba(2,4,12,.78))!important;-webkit-backdrop-filter:blur(12px) brightness(.6);backdrop-filter:blur(12px) brightness(.6)}
+.crew-card,.data-card{border:1px solid #8FC1FF!important;border-image:none!important;background:linear-gradient(180deg,rgba(20,80,216,.18),rgba(18,31,92,.12))!important;
+  clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px);
+  box-shadow:0 0 30px rgba(61,139,255,.45),inset 0 0 40px rgba(61,139,255,.15)!important;text-shadow:var(--ck-g)}
+.crew-card .titlebar,.data-card .titlebar{background:linear-gradient(90deg,rgba(61,139,255,.45),rgba(61,139,255,.05))!important;border:0!important;padding-left:30px!important;color:#D1E6FF!important;font-family:var(--ck-mono)}
+.crew-card .live{color:#8FC1FF!important;border:1px solid #3D8BFF;padding:0 8px}
+.crew-x,.data-card .wbtn{min-width:36px;min-height:36px;border:1px solid rgba(143,193,255,.55)!important;color:#D1E6FF!important;background:none!important}
+.crew-big{border:0!important;position:relative}
+.crew-card .chips b,.data-stat b{font-family:var(--ck-mono);color:#F2EBDB!important}
+.crew-status{color:#F2EBDB!important;text-shadow:var(--ck-go)}
+.data-stat{border:0!important;border-bottom:1px solid rgba(143,193,255,.2)!important;background:none!important}
+.ck-face-wrap{position:relative}
+/* 대원 얼굴: 파란 홀로그램 (밝기는 그대로, 색만 파랑 단계로) + 주사선 */
+.face-stage canvas,.crew-big canvas{filter:grayscale(1) sepia(1) hue-rotate(185deg) saturate(2.6) brightness(1.05) contrast(1.15)}
+.crew-big::after,.crew-slot::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(2,4,12,.3) 0 1px,transparent 1px 4px)}
+.crew-slot{position:relative}
+.ck-rings{position:absolute;left:50%;top:50%;width:112%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;overflow:visible;z-index:2}
+.ck-rings .r{transform-box:view-box;transform-origin:0 0;animation:var(--n,ck-cw) var(--t,20s) linear infinite}
+.ck-rings .d{stroke-dasharray:100;animation:ck-draw var(--p,8s) ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes ck-cw{to{transform:rotate(360deg)}}
+@keyframes ck-ccw{to{transform:rotate(-360deg)}}
+@keyframes ck-draw{0%{stroke-dashoffset:100;opacity:0}6%{opacity:1}35%{stroke-dashoffset:0}78%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-100;opacity:.15}}
+
+/* ── 탐사 상태 큰 창 (새로 만든 팝업) ── */
+.status-card{width:min(1000px,100%);max-height:calc(100vh - 48px);overflow:auto;display:flex;flex-direction:column}
+.status-card .titlebar{display:flex;align-items:center;gap:12px;height:44px}
+.status-card .titlebar span:first-child{flex:1;font-family:var(--font);font-size:20px;letter-spacing:.04em}
+.st-body{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;padding:24px 30px 30px}
+.st-h{font:11px/1 var(--ck-mono);letter-spacing:.2em;color:var(--k-sub);margin:0 0 14px}
+.st-bars{display:flex;gap:28px;align-items:flex-end}
+.st-col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.st-col b{font:28px/1 var(--ck-mono);color:#F2EBDB}
+.st-bar{position:relative;width:44px;height:240px;background:repeating-linear-gradient(0deg,rgba(143,193,255,.14) 0 8px,transparent 8px 11px);border:1px solid rgba(143,193,255,.35)}
+.st-bar i{position:absolute;left:3px;right:3px;bottom:3px;background:repeating-linear-gradient(0deg,#8FC1FF 0 8px,transparent 8px 11px);filter:drop-shadow(0 0 6px #3D8BFF)}
+.st-col.low .st-bar i{background:repeating-linear-gradient(0deg,var(--k-warn) 0 8px,transparent 8px 11px);filter:drop-shadow(0 0 6px rgba(255,153,61,.8))}
+.st-col span{font-size:16px}
+.st-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:26px}
+.st-pair small{display:block;font:11px/1.4 var(--ck-mono);color:#8FC1FF}
+.st-pair b{font:26px/1.2 var(--ck-mono);color:#F2EBDB}
+.st-weeks{display:flex;gap:6px;flex-wrap:wrap}
+.st-weeks button{min-width:56px;min-height:44px;font:14px var(--ck-mono);letter-spacing:.12em;cursor:pointer;color:var(--k-sub);background:none;border:1px solid rgba(143,193,255,.3)}
+.st-weeks button.on{color:#02040C;background:#8FC1FF;border-color:#8FC1FF}
+.st-weeks button:disabled{opacity:.35;cursor:default}
+.st-weeks button:not(:disabled):hover,.st-weeks button:focus-visible{border-color:#D1E6FF;outline:none}
+.st-note{margin:18px 0 0;padding:10px 14px;border-left:2px solid var(--k-warn);background:linear-gradient(90deg,rgba(255,153,61,.12),transparent);font-size:14px}
+@media (max-width:760px){.st-body{grid-template-columns:minmax(0,1fr)}.st-bar{height:160px}}
+
+@media (prefers-reduced-motion:reduce){.ck-band,.ck-rings .r,.ck-rings .d,.p-left,.p-right{animation:none!important}.ck-rings .d{stroke-dasharray:none}}
