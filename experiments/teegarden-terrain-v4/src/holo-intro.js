@@ -119,7 +119,7 @@ if (view) {
     if (!robot) return;
     const vr = view.getBoundingClientRect(), rr = robot.getBoundingClientRect();
     if (!rr.width) return;
-    const w = rr.width * 1.15, h = w * 300 / 240;
+    const w = Math.min(rr.width * 0.9, vr.height * 0.34), h = w * 300 / 240;   // 화면에 비해 너무 크지 않게
     Object.assign(ori.style, { left: rr.left - vr.left + (rr.width - w) / 2 + 'px', top: rr.bottom - vr.top - h + 'px', width: w + 'px', height: h + 'px' });
   };
   const art = view.querySelector('#brief-art');
