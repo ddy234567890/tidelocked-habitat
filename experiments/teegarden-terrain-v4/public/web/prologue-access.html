@@ -139,8 +139,27 @@ body.explore #info.open{transform:none;opacity:1}
 @keyframes blink{50%{opacity:0}}
 .stop.next i{animation:stopPulse 1.4s ease-out infinite}
 .stop.next{color:var(--text)}
+/* 2026-11-30: 처음 하는 사람 안내 — 경로 줄 난이도 · 지구 패널 이동 버튼 · 목적지 확정 버튼 강조 */
+.stop .lv{display:block;font-size:13px;line-height:16px;color:var(--hi)}
+#info p.choose{color:var(--hi)}
+#infoBtn.cta{color:#02040C;background:#F2B84B;border-color:#F2B84B;text-shadow:none;box-shadow:0 0 18px rgba(242,184,75,.55);animation:ctaPulse 1.6s ease-in-out infinite}
+#infoBtn.cta:hover{filter:brightness(1.12)}
+/* 2026-12-01 떠 있는 기록 카드 (마우스 있는 넓은 화면) */
+body.floatInfo #info{right:auto;bottom:auto;width:320px;max-height:calc(100vh - 2*var(--topH) - var(--routeH));transform:none;-webkit-mask-image:none;mask-image:none;
+  background:#03081A;border:1px solid #3D8BFF;box-shadow:0 0 26px rgba(30,110,255,.35);padding:2px 2px 2px 4px;opacity:0;pointer-events:none;transition:opacity .18s}
+body.explore.floatInfo #info.open{opacity:1;pointer-events:auto}
+/* 2026-12-01 꼭 필요한 것만: 닫기 · 복귀 · 행성 보기 · +/- · 옛 해안선 · 조작 안내 글 · 위 '기록' 버튼은 숨긴다 (빈 하늘을 누르면 카드가 닫힌다) */
+#info .x,#info #unsel,#ctl,#hint,body.floatInfo #infoBtn{display:none!important}
+#info p.tap{padding:4px 14px 12px;color:#8FC1FF;font-size:14px;letter-spacing:.04em}
+#lead{position:fixed;inset:0;width:100%;height:100%;z-index:21;pointer-events:none;display:none;overflow:visible}
+#lead polyline{fill:none;stroke:#8FC1FF;stroke-width:1.2;filter:drop-shadow(0 0 3px rgba(30,110,255,.9))}
+#lead circle{fill:#8FC1FF;filter:drop-shadow(0 0 4px rgba(30,110,255,.9))}
+.mk:not(.goal) span small{display:block;font-size:13px;line-height:16px;color:var(--hi)}
+body.floatInfo #info .hd{padding:10px 14px 10px}
+body.floatInfo #info .hd b{font-size:24px;line-height:30px}
+@keyframes ctaPulse{50%{box-shadow:0 0 4px rgba(242,184,75,.25)}}
 @keyframes stopPulse{0%{box-shadow:0 0 0 1px var(--acc),0 0 0 0 rgba(61,139,255,.85)}100%{box-shadow:0 0 0 1px var(--acc),0 0 0 14px rgba(61,139,255,0)}}
-@media (prefers-reduced-motion:reduce){.mk.goal i.pulse,.typing::after,.stop.next i,.mk.goal.edge span{animation:none}}
+@media (prefers-reduced-motion:reduce){.mk.goal i.pulse,.typing::after,.stop.next i,.mk.goal.edge span,#infoBtn.cta{animation:none}}
 
 @media (max-width:900px){
   :root{--routeH:118px}
@@ -237,13 +256,14 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 <div id="nogl">이 브라우저에서는 관측 영상을 표시할 수 없다.<br>기록과 경로 기능은 계속 사용할 수 있다.</div>
 
 <aside id="info" aria-live="polite" aria-label="천체 기록"></aside>
+<svg id="lead" aria-hidden="true"><polyline points=""/><circle r="3.5"/></svg>
 
 <nav id="route" class="hud" aria-label="이주 경로">
   <span class="cap en">ROUTE · 이주 경로</span>
   <div id="track2">
     <button class="stop" type="button" data-b="earth" style="left:0%"><i></i>지구</button>
-    <button class="stop" type="button" data-b="b" style="left:84%"><i></i><span class="lg">티가든 </span>b</button>
-    <button class="stop" type="button" data-b="c" style="left:100%"><i></i><span class="lg">티가든 </span>c</button>
+    <button class="stop" type="button" data-b="b" style="left:84%"><i></i><span class="lg">티가든 </span>b<small class="lv">쉬움</small></button>
+    <button class="stop" type="button" data-b="c" style="left:100%"><i></i><span class="lg">티가든 </span>c<small class="lv">어려움</small></button>
     <div id="ship"></div>
   </div>
 </nav>
@@ -443,7 +463,7 @@ const SCN={
    {id:'sun',ko:'태양',en:'SUN',kind:'sys',dir:EARTH_L,rows:[['TYPE','종류','항성 (지구의 주성)']],note:'지구의 주성. 이주 대상이 아니다.'},
    {id:'moon',ko:'달',en:'MOON',kind:'local',sph:1,rows:[['TYPE','종류','자연 위성'],['MIGRATION','이주','불가']],note:'지구의 유일한 자연 위성. 대기와 물이 없어 이주 불가 천체다.'},
    {id:'teeg',ko:'티가든 별',en:"TEEGARDEN'S STAR",kind:'star',dir:dT,mag:.85,dest:'b',goal:true,sub:'이주 목적지',
-    rows:[['TYPE','종류','적색왜성']],note:'이주 후보 행성 b와 c의 주성.'},
+    dests:['b','c'],rows:[['TYPE','종류','적색왜성']],note:'이주 후보 행성 b와 c의 주성. 두 행성 중 하나를 골라 이동하라. 처음이라면 b를 권한다.'},
    ...nearFrom([0,0,0])]},
  b:{type:1,pos:84,en:"TEEGARDEN'S STAR b",ko:'티가든 b',level:'쉬움',L:TEEG_L,sunR:.075,
   sph:[{p:[0,0,0],r:1,t:1},{p:cFromB,r:.9,t:2,id:'c'}],
@@ -462,6 +482,8 @@ const teegObjs=other=>()=>[
  ...nearFrom(Tpos)];
 SCN.b.objs=teegObjs('c');SCN.c.objs=teegObjs('b');
 for(const k in SCN){const s=SCN[k],sd=sideOf(s.L);s.home=norm(add(add(mul(s.L,.55),mul(sd,.8)),[0,.22,0]));s.list=s.objs();}
+// 전경(b · c 한 화면)에서만 보이는 b 행성 자체 표시
+const BSELF={id:'bself',ko:'티가든 b',en:"TEEGARDEN'S STAR b",kind:'local',sph:0,dest:'b',ovOnly:true,rows:[]};SCN.b.list.unshift(BSELF);
 
 /* ───────── 4. 그리기 ───────── */
 const cv=$('#gl');let gl=null,U={};
@@ -628,7 +650,7 @@ function openView(){ // 로그인 창 테두리가 관측 화면 틀로 넓어�
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('#view').getBoundingClientRect();
     Object.assign(fx.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',opacity:'0'});}));
   animCam(SCN.earth.home,DHOME,1800);renderInfo();
-  setTimeout(()=>{fx.style.display='none';if(st.phase!=='open')return;st.phase='explore';document.body.classList.add('explore');if(!isMobile())setTimeout(()=>openInfo(true),500);},RM?0:650);
+  setTimeout(()=>{fx.style.display='none';if(st.phase!=='open')return;st.phase='explore';document.body.classList.add('explore');setTimeout(autoCard,500);},RM?0:650);
   dispatchEvent(new CustomEvent('prologue:login',{detail:{name:st.name}}));
 }
 
@@ -639,33 +661,65 @@ function buildMarks(){const box=$('#marks');box.innerHTML='';
     const hit=el.querySelector('b'),lab=el.querySelector('span'),go=()=>select(o);o._t='';
     hit.addEventListener('click',go);lab.addEventListener('click',go);
     hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
-    [hit,lab].forEach(x=>x.addEventListener('pointerdown',e=>e.stopPropagation()));
+    [hit,lab].forEach(x=>{x.addEventListener('pointerdown',e=>e.stopPropagation());
+      x.addEventListener('pointerenter',()=>hoverCard(o));x.addEventListener('pointerleave',hideSoon);});
     box.appendChild(el);o.el=el;o.hit=hit;o.lab=lab;}}
-function openInfo(on){$('#info').classList.toggle('open',on);$('#infoBtn').setAttribute('aria-expanded',on);$('#infoBtn').style.visibility=on?'hidden':'';}
+function openInfo(on){$('#info').classList.toggle('open',on);$('#infoBtn').setAttribute('aria-expanded',on);$('#infoBtn').style.visibility=on&&!FLOAT()?'hidden':'';if(!on)st.pin=false;}
+/* 2026-12-01 떠 있는 기록 카드: 마우스가 있는 넓은 화면에서는 오른쪽 고정 창 대신, 가리킨 천체(또는 행성) 바로 옆에 기록 카드를 띄운다.
+   마우스를 올리면 잠깐 보이고(hover), 누르면 고정(pin)된다. 휴대폰처럼 좁거나 마우스가 없으면 예전 오른쪽 창 그대로. */
+const FLOAT=()=>!isMobile()&&matchMedia('(hover:hover)').matches;
+const syncFloat=()=>document.body.classList.toggle('floatInfo',FLOAT());
+addEventListener('resize',syncFloat);syncFloat();
+let hideT=0,cvT=0,hovKey,cardAt='planet'; // cardAt: 행성 기록 카드를 행성 옆('planet')에 둘지, 위 버튼 아래('btn')에 둘지
+function hoverCard(o){if(!FLOAT()||st.phase!=='explore'||st.travel)return;clearTimeout(hideT);clearTimeout(cvT);
+  const open=$('#info').classList.contains('open');
+  if(open&&st.sel===o)return;st.sel=o;st.pin=false;renderInfo();openInfo(true);} // 다른 것을 가리키면 고정된 카드도 그쪽으로 바뀐다
+function hideSoon(){if(!FLOAT())return;clearTimeout(hideT);hideT=setTimeout(()=>{if(st.pin)return;hovKey=undefined;st.sel=null;openInfo(false);renderInfo();},380);}
+function autoCard(){if(isMobile()||st.travel||st.phase!=='explore'||st.ov)return;clearTimeout(hideT);hovKey=undefined;st.sel=null;cardAt='planet';renderInfo();openInfo(true);st.pin=true;} // 도착 카드는 다른 걸 가리키거나 빈 곳을 누를 때까지 남는다
+$('#info').addEventListener('pointerenter',()=>{clearTimeout(hideT);clearTimeout(cvT);hovKey=undefined;});
+$('#info').addEventListener('pointerleave',hideSoon);
 const rowsHTML=rows=>rows.map(([k,ko,v,tag])=>'<div class="r"><span class="k">'+k+'<small>'+ko+'</small></span><span class="v">'+v+(tag?'<span class="chip">'+tag+'</span>':'')+'</span></div>').join('');
 function renderInfo(){const sc=SCN[st.scene],o=st.sel;
-  $('#vEn').textContent=sc.en;$('#vKo').textContent=sc.ko;
-  if(o){
-    $('#info').innerHTML='<button class="x" type="button" aria-label="닫기">닫기 ×</button><div class="hd"><span class="en">'+o.en+'</span><b>'+o.ko+'</b></div>'+rowsHTML(o.rows)+'<p>'+o.note+'</p>'+
-      '<div class="act">'+(o.dest?'<button id="goObj" class="main" type="button">이 좌표로 이동 ▶</button>':'')+'<button id="unsel" type="button">◀ '+sc.ko+' 기록으로 복귀</button></div>';
-    if(o.dest)$('#goObj').onclick=()=>travel(o.dest);
-    $('#unsel').onclick=deselect;
+  $('#vEn').textContent=st.ov?"TEEGARDEN'S STAR SYSTEM":sc.en;$('#vKo').textContent=st.ov?'티가든 계 · b / c':sc.ko;
+  const X='<button class="x" type="button" aria-label="닫기">닫기 ×</button>',P=o&&o.dest&&SCN[o.dest].type?o.dest:null;
+  // 마우스 화면에서는 이동 버튼 대신 '누르면 이동' 한 줄만 (누르는 건 표시 · 행성 자체). 휴대폰은 예전처럼 버튼
+  const fl=FLOAT(),tap=()=>''; // 안내 문장은 넣지 않는다 (가리키면 정보, 누르면 이동)
+  if(o&&o.dests){ // 티가든 별: 이동만 (2026-12-01)
+    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+o.en+'</span><b>'+o.ko+'</b></div>'+
+      (fl?tap('누르면 티가든 별로 이동 ▸'):'<div class="act"><button id="goObj" class="main" type="button">티가든 별로 이동 ▶</button></div>');
+    if(!fl)$('#goObj').onclick=()=>travel('b',true);
+  }else if(P){ // b · c 행성 표시: 그 행성 기록 + 확정 (+ 멀리 있으면 누르면 다가감)
+    const ps=SCN[P],near=P===st.scene&&!st.ov;
+    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+ps.en+'</span><b>'+ps.ko+'</b></div>'+rowsHTML(ps.rows)+'<p>'+ps.text+'</p>'+
+      '<div class="act"><button id="pick" class="main" type="button">목적지로 확정 ▶</button>'+(near||fl?'':'<button id="goObj" type="button">가까이 가서 보기 ▸</button>')+'</div>'+
+      (near||!fl?'':tap('행성을 누르면 가까이 이동 ▸'));
+    if(!near&&!fl)$('#goObj').onclick=()=>approach(P);
+  }else if(o){
+    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+o.en+'</span><b>'+o.ko+'</b></div>'+rowsHTML(o.rows)+'<p>'+o.note+'</p>'+
+      (fl?(o.dest?tap('누르면 이동 ▸'):''):'<div class="act">'+(o.dest?'<button id="goObj" class="main" type="button">이 좌표로 이동 ▶</button>':'')+'<button id="unsel" type="button">◀ '+sc.ko+' 기록으로 복귀</button></div>');
+    if(!fl){if(o.dest)$('#goObj').onclick=()=>travel(o.dest);$('#unsel').onclick=deselect;}
   }else{
-    $('#info').innerHTML='<button class="x" type="button" aria-label="닫기">닫기 ×</button><div class="hd"><span class="en">'+sc.en+'</span><b>'+sc.ko+'</b></div>'+rowsHTML(sc.rows)+'<p>'+sc.text+'</p>'+
+    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+sc.en+'</span><b>'+sc.ko+'</b></div>'+rowsHTML(sc.rows)+'<p>'+sc.text+'</p>'+
       (sc.type?'<div class="act"><button id="pick" class="main" type="button">목적지로 확정 ▶</button></div>':'');
-    const p=$('#pick');if(p)p.onclick=()=>askGo(sc,p,()=>{$('#endT').textContent='목적지 확정: '+sc.ko+' · 난이도 '+sc.level;$('#endv').classList.add('show');$('#endBack').focus();
-      dispatchEvent(new CustomEvent('prologue:done',{detail:{name:st.name,planet:st.scene}}));});
   }
-  $('#info .x').onclick=()=>{st.sel=null;openInfo(false);for(const x of SCN[st.scene].list)x.el&&x.el.classList.remove('sel');};
-  $('#infoBtn').textContent=sc.ko+' 기록 ▸';
+  const pk=P||(o?null:st.scene),p=$('#pick');
+  if(p)p.onclick=()=>{const ps=SCN[pk];askGo(ps,p,()=>{$('#endT').textContent='목적지 확정: '+ps.ko+' · 난이도 '+ps.level;$('#endv').classList.add('show');$('#endBack').focus();
+      dispatchEvent(new CustomEvent('prologue:done',{detail:{name:st.name,planet:pk}}));});};
+  $('#info .x').onclick=()=>{st.sel=null;openInfo(false);hovKey=undefined;for(const x of SCN[st.scene].list)x.el&&x.el.classList.remove('sel');};
+  $('#infoBtn').textContent=sc.type?sc.ko+' · 목적지 확정 ▸':sc.ko+' 기록 ▸';$('#infoBtn').classList.toggle('cta',!!sc.type);$('#infoBtn').style.display=st.ov?'none':''; // 전경에서는 b · c 를 직접 고르게 한다
   $('#coast').hidden=st.scene!=='earth';if(st.scene!=='earth'){st.tcoast=0;$('#coast').setAttribute('aria-pressed','false');}
-  $$('.stop').forEach(s=>{s.setAttribute('aria-current',s.dataset.b===st.scene);s.classList.toggle('next',st.scene==='earth'&&s.dataset.b==='b');});
+  // 경로 줄: b 를 먼저 권하지 않는다 (깜빡임 없음). 전경에서는 b · c 어느 쪽도 '현재' 로 칠하지 않는다
+  $$('.stop').forEach(s=>{s.setAttribute('aria-current',!st.ov&&s.dataset.b===st.scene);s.classList.remove('next');});
   for(const x of SCN[st.scene].list)x.el&&x.el.classList.toggle('sel',x===o);}
 const objDir=o=>o.kind==='local'?norm(SCN[st.scene].sph[o.sph].p):o.dir;
-function select(o){if(st.phase!=='explore'||st.travel)return;st.sel=o;st.look=null;
+function select(o){if(st.phase!=='explore'||st.travel)return;
+  // 마우스 화면: 갈 수 있는 곳(행성 · 티가든 별 · 태양)은 누르면 바로 간다. 버튼 없이 '가리키면 정보, 누르면 이동'
+  if(FLOAT()&&(o.dests||o.dest)){clearTimeout(cvT);clearTimeout(hideT);if(o.dests)travel('b',true);else approach(o.dest);return;}
+  st.sel=o;st.look=null;
+  if(st.ov||o.ovOnly){clearTimeout(hideT);renderInfo();openInfo(true);st.pin=true;return;} // 전경에서는 시점을 돌리지 않고 카드만 고정
   const d=objDir(o);let sd=sideOf(d),c=norm(add(mul(d,-1),mul(sd,.36)));
   if(dot(d,sideOf(mul(c,-1)))>0)c=norm(add(mul(d,-1),mul(sd,-.36)));
-  animCam(c,o.kind==='local'?5.5:5,1900);renderInfo();openInfo(true);}
+  animCam(c,o.kind==='local'?5.5:5,1900);clearTimeout(hideT);renderInfo();openInfo(true);st.pin=true;}
 function deselect(){if(!st.sel)return;st.sel=null;renderInfo();}
 
 
@@ -683,30 +737,38 @@ function askGo(sc,opener,yes){
   ask.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};
 }
 /* ───────── 8. 이동 ───────── */
-function travel(to){
-  if(st.phase!=='explore'||st.travel||to===st.scene)return;
+/* 2026-12-01 티가든 계 전경: 티가든 별로 이동하면 b 로 바로 붙지 않고, b · c 두 행성이 한 화면에 다 보이는 자리에서 멈춘다 (b 좌표계 그대로) */
+const OV=(()=>{let n=norm(cross(cFromB,[0,1,0]));if(dot(n,TEEG_L)<0)n=mul(n,-1);return {ctr:mul(cFromB,.5),dir:norm(add(n,[0,.3,0])),dist:11};})();
+function approach(k){ // 전경에서 b 로 다가가기 (c 는 travel 의 b↔c 이동을 쓴다)
+  if(k!==st.scene)return travel(k);
+  if(!st.ov||st.travel)return;st.ov=false;openInfo(false);$('#hint').textContent='드래그: 시점 회전 · 휠: 거리 조절';animCam(SCN[k].home,DHOME,1900);st.anim.c0=[...st.ctr];st.anim.c1=[0,0,0];
+  st.sel=null;renderInfo();setTimeout(autoCard,2000);}
+function travel(to,ov){
+  if(st.phase!=='explore'||st.travel||to===st.scene)return;st.ov=false;$('#hint').textContent='드래그: 시점 회전 · 휠: 거리 조절';
   const a=SCN[st.scene],b=SCN[to],far=!a.type||!b.type;
   const dir=far?(a.type?norm(mul(Tpos,-1)):dT):norm(a.sph[1].p);
   if(RM){setScene(to);const h=ypOf(b.home);st.yaw=h.yaw;st.pitch=h.pitch;st.dist=DHOME;return;}
   st.sel=null;st.anim=null;stopTour();
   if(!far){ // 같은 항성계(b↔c): 빨려 들어가는 효과 없이 한 화면에서 물러났다가 다음 행성으로 부드럽게 다가간다
-    st.travel={glide:true,from:st.scene,to,t:performance.now(),dur:3800,y0:st.yaw,p0:st.pitch,d0:st.dist,c1:a.sph[1].p,o0:orbit(st.yaw,st.pitch)};
+    st.travel={glide:true,from:st.scene,to,t:performance.now(),dur:3800,y0:st.yaw,p0:st.pitch,d0:st.dist,c0:[...st.ctr],c1:a.sph[1].p,o0:orbit(st.yaw,st.pitch)};
     openInfo(false);$$('.stop').forEach(s=>s.disabled=true);
     $('#warp').textContent=a.ko+' → '+b.ko;$('#warp').classList.add('on');return;}
-  st.travel={from:st.scene,to,t:performance.now(),dur:far?6400:4200,dir,far,sw:false,
+  st.travel={from:st.scene,to,ov:!!ov,c0:[...st.ctr],t:performance.now(),dur:far?6400:4200,dir,far,sw:false,
     y0:st.yaw,p0:st.pitch,d0:st.dist,tg:ypOf(norm(add(dir,[0,.35,0])))};
   st.travel.tg.yaw=st.yaw+Math.atan2(Math.sin(st.travel.tg.yaw-st.yaw),Math.cos(st.travel.tg.yaw-st.yaw));
   openInfo(false);$$('.stop').forEach(s=>s.disabled=true);
-  $('#warp').textContent=a.ko+' → '+b.ko+(far?'':' · 동일 항성계 내 이동');$('#warp').classList.add('on');}
+  $('#warp').textContent=a.ko+' → '+(ov?'티가든 별':b.ko)+(far?'':' · 동일 항성계 내 이동');$('#warp').classList.add('on');}
 function setScene(k){st.scene=k;st.sel=null;buildMarks();renderInfo();}
 $$('.stop').forEach(s=>s.onclick=()=>travel(s.dataset.b));
-$('#infoBtn').onclick=()=>{st.sel=null;renderInfo();openInfo(true);$('#info .x').focus();};
+$('#infoBtn').onclick=()=>{clearTimeout(hideT);cardAt='btn';st.sel=null;renderInfo();openInfo(true);st.pin=true;$('#info .x').focus();};
+$('#infoBtn').addEventListener('pointerenter',()=>{if(st.sel||!$('#info').classList.contains('open'))cardAt='btn';hoverCard(null);});
+$('#infoBtn').addEventListener('pointerleave',hideSoon);
 $('#endBack').onclick=()=>$('#endv').classList.remove('show');
 $('#logout').onclick=()=>{st.phase='idle';enterLogin();};
 const ease=(a,b,k)=>a+(b-a)*k, eio=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
 function stepGlide(now){ // b↔c: 출발 행성 둘레에서 살짝 물러나며 다음 행성 쪽으로 몸을 돌리고, 그 행성을 보며 곧장 다가간다 (출발 행성 좌표)
   const tr=st.travel,u=clamp((now-tr.t)/tr.dur,0,1),e=eio(u),b=SCN[tr.to],sph=SCN[tr.from].sph,C=tr.c1;
-  const start=mul(tr.o0,tr.d0),end=add(C,mul(b.home,DHOME)),side=norm(add(tr.o0,b.home));
+  const start=add(tr.c0,mul(tr.o0,tr.d0)),end=add(C,mul(b.home,DHOME)),side=norm(add(tr.o0,b.home));
   let cam=add(add(start,mul(sub(end,start),e)),mul(side,3.2*Math.sin(Math.PI*u))); // 가운데쯤 옆으로 비켜 두 행성이 함께 보인다
   for(const o of sph){const v=sub(cam,o.p),l=len(v);if(l<o.r*1.6)cam=add(o.p,mul(norm(v),o.r*1.6));} // 행성 속을 지나가지 않게
   const aim=mul(C,eio(clamp(u/.45,0,1))); // 처음엔 출발 행성을 보다가 다음 행성으로 시선을 옮긴다
@@ -716,23 +778,26 @@ function stepGlide(now){ // b↔c: 출발 행성 둘레에서 살짝 물러나�
   st.ship=ease(SCN[tr.from].pos,b.pos,e);
   if(u>.82)$('#warp').classList.remove('on');
   if(u>=1){setScene(tr.to);st.ctr=[0,0,0];st.sunR=null;st.travel=null;st.look=null;$$('.stop').forEach(s=>s.disabled=false);
-    setTimeout(()=>{if(!st.travel&&st.phase==='explore'&&!isMobile())openInfo(true);},900);}
+    setTimeout(autoCard,300);}
   return [0,1];}
 function stepTravel(now){
   if(st.travel.glide)return stepGlide(now);
   const tr=st.travel,u=clamp((now-tr.t)/tr.dur,0,1);let warp=0;
-  const shipA=SCN[tr.from].pos,shipB=SCN[tr.to].pos;st.ship=ease(shipA,shipB,eio(clamp((u-.3)/.45,0,1)));let fade=1;
+  const shipA=SCN[tr.from].pos,shipB=tr.ov?92:SCN[tr.to].pos;st.ship=ease(shipA,shipB,eio(clamp((u-.3)/.45,0,1)));let fade=1;
+  // 장면 바꾸기: 창이 가려져 프레임이 건너뛰어져도 반드시 한 번 바뀌게 구간 밖에서 확인한다
+  if(u>=.5&&!tr.sw){tr.sw=true;st.ctr=[0,0,0];st.ov=tr.ov;setScene(tr.to);const h=ypOf(mul(tr.dir,-1));st.yaw=h.yaw;st.pitch=h.pitch;st.dist=60;
+    $$('.stop').forEach(s=>s.disabled=true);}
   if(u<.35){const e=(1-Math.cos(Math.PI*u/.35))/2;st.yaw=ease(tr.y0,tr.tg.yaw,e);st.pitch=ease(tr.p0,tr.tg.pitch,e);st.dist=Math.exp(ease(Math.log(tr.d0),Math.log(3.6),e));
-    st.look=slerp(norm(mul(camPos(),-1)),tr.dir,e);}
+    st.look=slerp(norm(sub(tr.c0,camPos())),tr.dir,e);}
   else if(u<.7){const w=(u-.35)/.35;warp=Math.pow(Math.sin(Math.PI*w),2)*(tr.far?1:.5);st.look=tr.dir;
-    fade=1-.8*Math.exp(-Math.pow((u-.5)/.045,2));
-    if(u>=.5&&!tr.sw){tr.sw=true;setScene(tr.to);const h=ypOf(mul(tr.dir,-1));st.yaw=h.yaw;st.pitch=h.pitch;st.dist=60;
-      $$('.stop').forEach(s=>s.disabled=true);}}
-  else{const e=(1-Math.cos(Math.PI*(u-.7)/.3))/2,good=SCN[tr.to].home,from=mul(tr.dir,-1),d=slerp(from,good,e),h=ypOf(d);
-    st.yaw=h.yaw;st.pitch=h.pitch;st.dist=Math.exp(ease(Math.log(60),Math.log(DHOME),e));st.look=null;
+    fade=1-.8*Math.exp(-Math.pow((u-.5)/.045,2));}
+  else{const e=(1-Math.cos(Math.PI*(u-.7)/.3))/2,good=tr.ov?OV.dir:SCN[tr.to].home,from=mul(tr.dir,-1),d=slerp(from,good,e),h=ypOf(d);
+    st.yaw=h.yaw;st.pitch=h.pitch;st.dist=Math.exp(ease(Math.log(60),Math.log(tr.ov?OV.dist:DHOME),e));st.look=null;
+    if(tr.ov)st.ctr=mul(OV.ctr,e);
     if(u>.74)$('#warp').classList.remove('on');}
   if(u>=1){st.travel=null;st.look=null;st.ship=shipB;$$('.stop').forEach(s=>s.disabled=false);
-    setTimeout(()=>{if(!st.travel&&st.phase==='explore'&&!isMobile())openInfo(true);},1200);
+    if(tr.ov){$('#hint').textContent='행성에 마우스를 올리면 정보 · 누르면 가까이 이동';return [warp,fade];}
+    setTimeout(autoCard,300);
     if(!RM){st.tour={t:now,dur:24000,y0:st.yaw,p0:st.pitch};$('#hint').textContent='궤도 선회 관측 중 · 드래그 시 중단';}}
   return [warp,fade];}
 
@@ -750,18 +815,30 @@ let down=null;
 cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,performance.now()];});
 cv.addEventListener('pointerup',e=>{if(!down||st.phase!=='explore'||st.travel)return;const [x0,y0,t0]=down;down=null;
   if(Math.hypot(e.clientX-x0,e.clientY-y0)>5||performance.now()-t0>400)return;
-  const sc=SCN[st.scene],cam=camPos(),f=st.look||norm(mul(cam,-1)),r=sideOf(f),u=cross(r,f);
+  const sc=SCN[st.scene],cam=camPos(),f=st.look||norm(sub(st.ctr,cam)),r=sideOf(f),u=cross(r,f);
   const d=norm(add(f,add(mul(r,(e.clientX-st.cx)/st.F),mul(u,-(e.clientY-st.cy)/st.F))));
   let best=null,bt=1e9;sc.sph.forEach((o,i)=>{const oc=sub(cam,o.p),b=dot(oc,d),c=dot(oc,oc)-o.r*o.r,h=b*b-c;if(h>0){const t=-b-Math.sqrt(h);if(t>0&&t<bt){bt=t;best=i;}}});
-  if(best===0){st.sel=null;renderInfo();openInfo(true);}
-  else if(best!==null){const o=sc.list.find(x=>x.kind==='local'&&x.sph===best);if(o)select(o);}});
+  if(best===0&&st.ov)select(BSELF);
+  else if(best===0){clearTimeout(hideT);cardAt='planet';st.sel=null;renderInfo();openInfo(true);st.pin=true;}
+  else if(best!==null){const o=sc.list.find(x=>x.kind==='local'&&x.sph===best);if(o)select(o);}
+  else if($('#info').classList.contains('open')){st.sel=null;hovKey=undefined;openInfo(false);renderInfo();}}); // 빈 하늘을 누르면 카드를 닫는다
+// 마우스를 행성 위에 올리면 그 행성 기록 카드를 옆에 띄운다 (끌고 있을 때는 무시)
+cv.addEventListener('pointermove',e=>{if(e.buttons||!FLOAT()||st.phase!=='explore'||st.travel)return;
+  const sc=SCN[st.scene],cam=camPos(),f=st.look||norm(sub(st.ctr,cam)),r=sideOf(f),u=cross(r,f);
+  const d=norm(add(f,add(mul(r,(e.clientX-st.cx)/st.F),mul(u,-(e.clientY-st.cy)/st.F))));
+  let best=null,bt=1e9;sc.sph.forEach((o,i)=>{const oc=sub(cam,o.p),b=dot(oc,d),c=dot(oc,oc)-o.r*o.r,h=b*b-c;if(h>0){const t=-b-Math.sqrt(h);if(t>0&&t<bt){bt=t;best=i;}}});
+  const key=best===null?null:best===0?(st.ov?BSELF:'self'):sc.list.find(x=>x.kind==='local'&&x.sph===best)||null;
+  if(key===hovKey)return;hovKey=key;clearTimeout(cvT);
+  // 행성 위를 잠깐 지나가기만 할 때는 카드를 바꾸지 않는다 (카드 버튼으로 가는 길에 지구가 걸려도 그대로)
+  cvT=setTimeout(()=>{if(key==='self'){if(st.sel||!$('#info').classList.contains('open'))cardAt='planet';hoverCard(null);}else if(key)hoverCard(key);else hideSoon();},key?320:0);});
+cv.addEventListener('pointerleave',()=>{clearTimeout(cvT);if(hovKey){hovKey=undefined;hideSoon();}});
 const pup=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(!ptr.size)document.body.classList.remove('dragging');};
 cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
 cv.addEventListener('wheel',e=>{if(st.phase!=='explore'||st.travel)return;e.preventDefault();st.anim=null;stopTour();st.dist=clamp(st.dist*Math.exp(e.deltaY*.0006),DMIN,DMAX);},{passive:false});
 const zoomBy=f=>{if(st.travel)return;animCam(orbit(st.yaw,st.pitch),clamp(st.dist*f,DMIN,DMAX),550);};
 $('#coast').onclick=()=>{st.tcoast=st.tcoast?0:1;$('#coast').setAttribute('aria-pressed',String(!!st.tcoast));};
 $('#zIn').onclick=()=>zoomBy(.72);$('#zOut').onclick=()=>zoomBy(1.4);
-$('#home').onclick=()=>{if(st.travel)return;deselect();animCam(SCN[st.scene].home,DHOME,1900);};
+$('#home').onclick=()=>{if(st.travel)return;if(st.ov)return approach(st.scene);deselect();animCam(SCN[st.scene].home,DHOME,1900);};
 addEventListener('keydown',e=>{if(st.phase!=='explore'||st.travel||e.target.tagName==='INPUT')return;
   const m={ArrowLeft:[.08,0],ArrowRight:[-.08,0],ArrowUp:[0,-.06],ArrowDown:[0,.06]}[e.key];
   if(m&&!(e.target.closest&&e.target.closest('#route,#info'))){e.preventDefault();st.anim=null;stopTour();st.yaw+=m[0];st.pitch=clamp(st.pitch+m[1],-1.35,1.35);}
@@ -788,13 +865,14 @@ function frame(now){
   else if(st.tour){const a=st.tour,u=clamp((now-a.t)/a.dur,0,1),e=eio(u);
     st.yaw=a.y0-e*Math.PI*.7;st.pitch=clamp(a.p0+Math.sin(u*Math.PI*2)*Math.sin(u*Math.PI)*.15,-1.35,1.35);st.dist=DHOME*(1-.08*Math.pow(Math.sin(u*Math.PI),2));
     if(u>=1){st.tour=null;$('#hint').textContent='드래그: 시점 회전 · 휠: 거리 조절';}}
-  else{st.ship=SCN[st.scene].pos;
+  else{st.ship=st.ov?92:SCN[st.scene].pos; // 전경: 배는 b 와 c 사이
     if(st.anim){const a=st.anim,u=clamp((now-a.t)/a.dur,0,1),e=eio(u);st.yaw=ease(a.y0,a.y1,e);st.pitch=ease(a.p0,a.p1,e);
+      if(a.c1)st.ctr=add(a.c0,mul(sub(a.c1,a.c0),e));
       st.dist=Math.exp(ease(Math.log(a.d0),Math.log(a.d1),e));if(u>=1)st.anim=null;}
     else if(!ptr.size){st.yaw+=st.vy*dt;st.pitch=clamp(st.pitch+st.vp*dt,-1.35,1.35);st.vy*=Math.pow(.004,dt);st.vp*=Math.pow(.004,dt);
       if(!on&&!RM)st.yaw+=dt*.015;}}
   $('#ship').style.left=st.ship+'%';
-  const sc=SCN[st.scene],cam=camPos(),f=st.look||norm(mul(cam,-1)),r=sideOf(f),u=cross(r,f);
+  const sc=SCN[st.scene],cam=camPos(),f=st.look||norm(sub(st.ctr,cam)),r=sideOf(f),u=cross(r,f);
   const sph=on?sc.sph:[sc.sph[0]];
   if(gl){
     gl.uniform2f(U.uRes,W,H);gl.uniform2f(U.uCtr,st.cx/S,H-st.cy/S);gl.uniform1f(U.uF,st.F/S);
@@ -808,7 +886,7 @@ function frame(now){
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
   // 천체 표시 위치
-  const vr0=$('#view').getBoundingClientRect(),io=$('#info').classList.contains('open')&&!isMobile()?$('#info').getBoundingClientRect().width+30:0;
+  const vr0=$('#view').getBoundingClientRect(),io=$('#info').classList.contains('open')&&!isMobile()&&!FLOAT()?$('#info').getBoundingClientRect().width+30:0;
   const vr={left:vr0.left,top:vr0.top,right:vr0.right-io,bottom:vr0.bottom,width:vr0.width-io,height:vr0.height},pad=34;let selP=null;
   for(const o of sc.list){if(!o.el)continue;
     const isDir=o.kind!=='local',P=isDir?o.dir:sc.sph[o.sph].p,v=isDir?P:sub(P,cam),z=dot(v,f),X=dot(v,r),Y=dot(v,u);
@@ -817,17 +895,43 @@ function frame(now){
     const occl=z>0&&hitsSphere(cam,isDir?P:norm(v),isDir?1e9:len(v),isDir?-1:o.sph);
     let mode='hide';
     if(on&&!st.travel){if(inside&&!occl)mode='show';else if(o.dest&&!inside)mode='edge';}
+    if(o.ovOnly&&!st.ov)mode='hide';
     o.el.classList.toggle('edge',mode==='edge');
     o.el.style.opacity=mode==='hide'?0:1;o.el.setAttribute('aria-hidden',mode==='hide');o.hit.style.pointerEvents=mode==='show'?'':'none';o.lab.style.pointerEvents=mode==='edge'?'auto':'none';o.hit.tabIndex=mode==='show'?0:-1;
     if(mode==='edge'){let dx=X,dy=-Y;if(z<=0&&Math.hypot(dx,dy)<1e-3)dx=1;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
       const hw=vr.width/2-90,hh=vr.height/2-50,t=Math.min(Math.abs(hw/(dx||1e-6)),Math.abs(hh/(dy||1e-6)));
       const cx2=(vr.left+vr.right)/2;x=cx2+dx*Math.min(t,(vr.width/2-90)/Math.max(Math.abs(dx),1e-6));y=st.cy+dy*t;
       const ar=Math.abs(dx)>Math.abs(dy)?(dx>0?'→':'←'):(dy>0?'↓':'↑');o._t='';o.lab.textContent=(dx<0||(Math.abs(dy)>Math.abs(dx)))?ar+' '+o.ko+' 방향':o.ko+' 방향 '+ar;}
-    else{const tx=(o.dest?'▶ ':'')+o.ko+(o.goal&&o.sub?'<small>'+o.sub+'</small>':'');if(o._t!==tx){o._t=tx;o.lab.innerHTML=tx;}}
+    else{const P2=o.dest&&SCN[o.dest].type?SCN[o.dest]:null;
+      const tx=(o.dest?'▶ ':'')+o.ko+(o.goal&&o.sub?'<small>'+o.sub+'</small>':P2?'<small>난이도 '+P2.level+'</small>':'');if(o._t!==tx){o._t=tx;o.lab.innerHTML=tx;}}
     if(mode!=='hide')o.el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
+    o._p=mode==='hide'?null:[x,y,mode==='edge'];
     if(o===st.sel&&mode==='show')selP=[x,y];}
+  placeCard(vr0,cam,f,r,u);
   const tk=$('#track');if(selP){tk.style.display='block';tk.style.transform='translate('+Math.round(selP[0]-22)+'px,'+Math.round(selP[1]-22)+'px)';}else tk.style.display='none';
 }
+// 떠 있는 기록 카드 자리: 가리킨 천체 표시 옆, 행성 기록은 행성 오른쪽 가장자리 옆(또는 위 버튼 아래). 화면 밖으로 나가면 반대쪽으로 붙인다
+function placeCard(vr,cam,f,r,u){const box=$('#info'),lead=$('#lead'),fl=FLOAT();if(document.body.classList.contains('floatInfo')!==fl)syncFloat(); // 마우스 유무가 바뀌어도 resize 가 안 올 수 있어 매 프레임 맞춘다
+  if(!fl||!box.classList.contains('open')||st.travel){lead.style.display='none';return;}
+  const cw=box.offsetWidth,ch=box.offsetHeight,gap=110,o=st.sel,sph=SCN[st.scene].sph;
+  const planet=i=>{const s=sph[i],v=sub(s.p,cam),z=dot(v,f);if(z<=.1)return null;
+    return [st.cx+dot(v,r)/z*st.F,st.cy-dot(v,u)/z*st.F,st.F*s.r/Math.sqrt(Math.max(dot(v,v)-s.r*s.r,.01))];};
+  let A=null,pt=false; // A: [x, y, 반지름] 카드를 끌어올 자리 (행성이면 그 가장자리에서 선이 나온다). pt: 행성이 아닌 표시(별·방향 이름표)
+  if(o&&o._p){A=o.kind==='local'&&!o._p[2]?planet(o.sph):null;if(!A){A=[o._p[0],o._p[1],0];pt=true;}}
+  else if(!o&&cardAt!=='btn')A=planet(0);
+  let x,y;
+  if(pt){ // 별 · 방향 이름표: 카드를 이름표 바로 아래(공간 없으면 위)에 붙여, 버튼까지 마우스가 행성을 지나지 않게
+    const [ax,ay]=A;x=clamp(ax-cw/2,vr.left+8,vr.right-cw-8);y=ay+22;if(y+ch>vr.bottom-8)y=ay-22-ch;}
+  else if(A){const [ax,ay,R]=A;x=ax+R+gap;if(x+cw>vr.right-8)x=Math.max(vr.left+8,ax-R-gap-cw);y=ay-ch*.3;}
+  else{const b=$('#infoBtn').getBoundingClientRect();x=b.right-cw;y=b.bottom+8;}
+  y=clamp(y,vr.top+8,Math.max(vr.top+8,vr.bottom-ch-8));
+  box.style.left=Math.round(x)+'px';box.style.top=Math.round(y)+'px';
+  if(!A||pt){lead.style.display='none';return;}
+  // 행성(표시) → 카드로 이어지는 선: 가장자리에서 나와 카드 옆면으로 꺾여 들어간다
+  const [ax,ay,R]=A,right=x>ax,sx=ax+(right?R:-R),ex=right?x:x+cw,ey=clamp(ay,y+18,y+ch-18),kx=ex+(right?-16:16);
+  lead.style.display='block';
+  lead.querySelector('polyline').setAttribute('points',[sx,ay,kx,ey,ex,ey].map(Math.round).join(' '));
+  const c=lead.querySelector('circle');c.setAttribute('cx',Math.round(sx));c.setAttribute('cy',Math.round(ay));}
 addEventListener('pagehide',()=>cancelAnimationFrame(raf));
 
 /* ───────── 11. 시작 ───────── */
