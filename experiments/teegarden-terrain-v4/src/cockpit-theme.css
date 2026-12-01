@@ -42,8 +42,6 @@
   .gauge-row.low .g-bar i{background:repeating-linear-gradient(90deg,var(--k-warn) 0 5px,transparent 5px 7px)!important}
   .gauge-row .g-val{font-family:var(--ck-mono)!important}
   .p-left .stat{border:0!important;background:none!important}
-  .ck-stat-max{position:absolute;right:8px;top:8px;width:28px;height:28px;font:inherit;font-size:14px;cursor:pointer;color:var(--k-hi);background:rgba(20,80,216,.14);border:1px solid rgba(61,139,255,.55)}
-  .ck-stat-max:hover,.ck-stat-max:focus-visible{background:rgba(61,139,255,.3);outline:1px solid var(--k-gold);outline-offset:2px}
 
   /* ── 오른쪽 유리: 행성 정보 (안쪽으로 기울어짐, 오른쪽 정렬) ── */
   .p-right{transform:perspective(1100px) rotateY(-10deg);transform-origin:right center;text-align:right}
@@ -115,28 +113,25 @@
 @keyframes ck-ccw{to{transform:rotate(-360deg)}}
 @keyframes ck-draw{0%{stroke-dashoffset:100;opacity:0}6%{opacity:1}35%{stroke-dashoffset:0}78%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-100;opacity:.15}}
 
-/* ── 탐사 상태 큰 창 (새로 만든 팝업) ── */
-.status-card{width:min(1000px,100%);max-height:calc(100vh - 48px);overflow:auto;display:flex;flex-direction:column}
-.status-card .titlebar{display:flex;align-items:center;gap:12px;height:44px}
-.status-card .titlebar span:first-child{flex:1;font-family:var(--font);font-size:20px;letter-spacing:.04em}
-.st-body{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;padding:24px 30px 30px}
-.st-h{font:11px/1 var(--ck-mono);letter-spacing:.2em;color:var(--k-sub);margin:0 0 14px}
-.st-bars{display:flex;gap:28px;align-items:flex-end}
-.st-col{display:flex;flex-direction:column;align-items:center;gap:10px}
-.st-col b{font:28px/1 var(--ck-mono);color:#F2EBDB}
-.st-bar{position:relative;width:44px;height:240px;background:repeating-linear-gradient(0deg,rgba(143,193,255,.14) 0 8px,transparent 8px 11px);border:1px solid rgba(143,193,255,.35)}
-.st-bar i{position:absolute;left:3px;right:3px;bottom:3px;background:repeating-linear-gradient(0deg,#8FC1FF 0 8px,transparent 8px 11px);filter:drop-shadow(0 0 6px #3D8BFF)}
-.st-col.low .st-bar i{background:repeating-linear-gradient(0deg,var(--k-warn) 0 8px,transparent 8px 11px);filter:drop-shadow(0 0 6px rgba(255,153,61,.8))}
-.st-col span{font-size:16px}
-.st-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:26px}
-.st-pair small{display:block;font:11px/1.4 var(--ck-mono);color:#8FC1FF}
-.st-pair b{font:26px/1.2 var(--ck-mono);color:#F2EBDB}
-.st-weeks{display:flex;gap:6px;flex-wrap:wrap}
-.st-weeks button{min-width:56px;min-height:44px;font:14px var(--ck-mono);letter-spacing:.12em;cursor:pointer;color:var(--k-sub);background:none;border:1px solid rgba(143,193,255,.3)}
-.st-weeks button.on{color:#02040C;background:#8FC1FF;border-color:#8FC1FF}
-.st-weeks button:disabled{opacity:.35;cursor:default}
-.st-weeks button:not(:disabled):hover,.st-weeks button:focus-visible{border-color:#D1E6FF;outline:none}
-.st-note{margin:18px 0 0;padding:10px 14px;border-left:2px solid var(--k-warn);background:linear-gradient(90deg,rgba(255,153,61,.12),transparent);font-size:14px}
-@media (max-width:760px){.st-body{grid-template-columns:minmax(0,1fr)}.st-bar{height:160px}}
 
 @media (prefers-reduced-motion:reduce){.ck-band,.ck-rings .r,.ck-rings .d,.p-left,.p-right{animation:none!important}.ck-rings .d{stroke-dasharray:none}}
+
+/* ── 왼쪽 '탐사 상태' 칸 다듬기 (2026-12-01 사용자: 스크롤이 뜨는 게 별로, W1~W5 가 뭔지 모르겠다, 안내 테두리가 기울기와 안 맞는다) ── */
+@media (min-width:961px){
+  /* 스크롤 막대는 보이지 않게 (가로로 1~2px 넘치던 것도 자른다) */
+  .p-left,.p-left .panel-body{overflow-x:hidden!important;scrollbar-width:none!important}
+  .p-left::-webkit-scrollbar,.p-left .panel-body::-webkit-scrollbar{display:none}
+  /* 주차 탭: '현재' | 고른 것 1주 2주 … */
+  .p-left .tabs{align-items:baseline;gap:0 2px}
+  .p-left .tab{letter-spacing:.04em!important;padding-left:6px!important;padding-right:6px!important}
+  .p-left .tabs-label{margin:0 2px 0 8px;padding-left:10px;border-left:1px solid rgba(61,139,255,.45);color:var(--k-sub,#6A8CC8);font-size:11px;letter-spacing:.06em;white-space:nowrap;text-shadow:none}
+  /* 칸 안을 촘촘하게: 게이지 4줄 + 기온 + 산소가 스크롤 없이 들어가게 */
+  .p-left .panel-body{gap:6px!important}
+  .p-left .gauge-list{padding-top:4px!important;padding-bottom:4px!important;row-gap:2px!important}
+  .p-left .stat{padding-top:4px!important;padding-bottom:0!important}
+  .p-left .stat-row>small{font-size:11px!important;line-height:1.1!important}
+  .p-left .stat-row.out b,.p-left .stat-row strong{font-size:19px!important;line-height:1.1!important}
+}
+/* 화면 안내가 떠 있는 동안은 기울어진 칸을 똑바로 세운다 (밝히는 테두리가 칸 모양과 딱 맞게) */
+body:has(> .guide:not([hidden])) .p-left,
+body:has(> .guide:not([hidden])) .p-right{transform:none!important;transition:none!important}

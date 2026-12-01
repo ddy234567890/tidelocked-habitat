@@ -98,56 +98,7 @@ function wrapWithRings(el) {
 wrapWithRings($('#crew-big'));
 wrapWithRings($('.data-globe'));
 
-// ── 탐사 상태 큰 창 ──
-const dialog = document.createElement('div');
-dialog.className = 'data-modal status-modal'; dialog.hidden = true;   // data-modal: 열려 있는 동안 main.js 키보드 조작이 멈춘다
-dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true'); dialog.setAttribute('aria-labelledby', 'st-title');
-dialog.innerHTML = `
- <div class="data-card status-card">
-  <div class="titlebar"><span id="st-title">탐사 상태</span><span class="live">STATUS · DETAIL</span><span class="wbtns"><button type="button" class="wbtn" id="st-close" aria-label="큰 창 닫기">×</button></span></div>
-  <div class="st-body">
-   <section><p class="st-h">기지 자원 · 하나라도 0 이 되면 실패</p><div class="st-bars"></div><p class="st-note">게이지가 하나라도 0이 되면 실패해요.</p></section>
-   <section>
-    <p class="st-h">TEMP · 기온</p><div class="st-pair" data-k="temp"></div>
-    <p class="st-h">O₂ · 산소</p><div class="st-pair" data-k="o2"></div>
-    <p class="st-h">주차 · 누르면 그 주에 고른 선지를 왼쪽 칸에 보여 줘요</p><div class="st-weeks"></div>
-   </section>
-  </div>
- </div>`;
-document.body.append(dialog);
-const pair = (out, base) => `<div><small>바깥</small><b>${out}</b></div><div><small>기지 안</small><b>${base}</b></div>`;
-const text = s => $(s)?.textContent.trim() || '—';
-function fillStatus() {
-  dialog.querySelector('.st-bars').replaceChildren(...[...document.querySelectorAll('#hud-gauges .gauge-row')].map(row => {
-    const col = document.createElement('div'), value = Number(row.querySelector('.g-val').textContent) || 0;
-    col.className = 'st-col' + (row.classList.contains('low') ? ' low' : '');
-    col.innerHTML = '<b></b><div class="st-bar"><i></i></div><span></span>';
-    col.querySelector('b').textContent = String(value);
-    col.querySelector('i').style.height = `calc(${Math.min(100, value)}% - 6px)`;
-    col.querySelector('span').textContent = row.querySelector('.g-name').textContent;
-    return col;
-  }));
-  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  dialog.querySelector('[data-k="temp"]').innerHTML = pair(esc(text('#hud-temp-out')), esc(text('#hud-temp')));
-  dialog.querySelector('[data-k="o2"]').innerHTML = pair(esc(text('#hud-o2-out')), esc(text('#hud-o2')));
-  dialog.querySelector('.st-weeks').replaceChildren(...[...document.querySelectorAll('#hud .p-left .tab')].map(tab => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = tab.classList.contains('tab-now') ? '현재' : tab.textContent.trim();
-    b.disabled = tab.disabled; b.classList.toggle('on', tab.classList.contains('on'));
-    b.addEventListener('click', () => { tab.click(); close(); });
-    return b;
-  }));
-}
-let opener = null;
-const open = () => { fillStatus(); opener = document.activeElement; dialog.hidden = false; $('#st-close').focus(); };
-const close = () => { dialog.hidden = true; opener?.focus?.(); };
-const maxBtn = document.createElement('button');
-maxBtn.type = 'button'; maxBtn.className = 'ck-stat-max'; maxBtn.textContent = '□'; maxBtn.setAttribute('aria-label', '탐사 상태 크게 보기');
-maxBtn.addEventListener('click', open);
-$('.p-left')?.append(maxBtn);
-$('#st-close').addEventListener('click', close);
-dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
-dialog.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
+// 탐사 상태 큰 창(□)은 뺐다 (2026-12-01 사용자: 필요 없다). 왼쪽 칸이 스크롤 없이 다 보인다
 
 // 값이 늦게 채워지므로 잠깐 기다렸다가 채운다 (행성 · 게이지 자료)
 drawFrame();
