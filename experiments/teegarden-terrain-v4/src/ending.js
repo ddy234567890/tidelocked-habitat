@@ -15,6 +15,8 @@ import { Person, INDOOR } from './peopleSim.js';
 import { judge, ENDINGS, strategy } from './endingJudge.js';
 import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
+import { orbitCenter, closeUp, pullBack, growSettlement } from './settlement.js';
+import { snapshot, drawCard } from './shareCard.js';
 import './ending.css';
 
 const STORY = PLANET.story;
@@ -281,14 +283,41 @@ async function finale(code) {
   const body = document.body;
   body.classList.remove('ending-flicker');
   if (code === 'E5' || code === 'E4' || code === 'E2') { hardship = null; hardLevel = 0; }   // 남은 사람들은 숨을 고르고 다시 일어난다
-  await dolly(1, 900, 18);
   if (code === 'E3' || code === 'E1') {   // 철수: 사람들이 모두 떠나 빈 기지만 남는다
+    await dolly(1, 900, 18);
     await wait(800);
     window.people?.evacuate();
     body.dataset.endingDim = code === 'E1' ? '3' : '1';
-  } else body.dataset.endingDim = code === 'E5' ? '0' : '1';
+    await wait(1200);
+    await snapshot();   // 빈 기지
+  } else {
+    body.dataset.endingDim = code === 'E5' ? '0' : '1';
+    // 2026-12-01 사용자: 1억 명이 오는 이야기라 실제 이주 뒤엔 규모가 커져야 한다 → 결말 5 · 4 는 카메라가 높이 빠지며
+    // 지은 기지가 지형 곳곳으로 퍼진 정착지가 드러난다 (5: 지형 끝까지, 4: 둘레 몇 곳). 그다음 사람들 곁으로 다가가 결과 글이 그 위에 뜬다
+    const center = await orbitCenter();
+    const cave = window.people?.stage?.site?.() === 'lavaTube', growth = STORY.growth?.[(cave ? 'cave' : '') + code];
+    if (center && (code === 'E5' || code === 'E4')) {
+      await pullBack(center, 3200, reducedMotion);
+      const line = growth ? caption(growth) : null;
+      await growSettlement(code === 'E5' ? 'city' : 'few', 5200, reducedMotion);
+      await wait(2600);
+      line?.classList.add('out'); setTimeout(() => line?.remove(), 1200);
+    }
+    if (center) await closeUp(center, 3000, reducedMotion);   // 결과창 뒤로 사람들이 크게 보인다
+    await wait(600);
+    await snapshot();   // 공유 카드 위쪽 큰 사진
+  }
   if (code === 'E5') body.classList.add('ending-bright');
   body.classList.add('ending-final');
+}
+// 넓어진 정착지를 보여 줄 때 아래에 한 줄 (자막과 같은 모양)
+function caption(text) {
+  const box = document.createElement('div');
+  box.className = 'ending-subs ending-growth';
+  box.innerHTML = '<p class="ending-sub in"></p>';
+  box.querySelector('p').textContent = text;
+  document.body.append(box);
+  return box;
 }
 
 // 위 시계: 날짜 · 게이지 4개(공기·물·식량·전력, 이야기의 중심 게이지는 주황 테두리) · 기지 인원
@@ -454,6 +483,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
       <div class="ending-actions" hidden>
         <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
+        <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
         <details class="ending-story"><summary>되짚어 보기</summary>
           ${cause && code !== 'E5' ? `<p class="ending-cause">${cause.week}주차 「${esc(cause.label)}」에서 ${esc(particle(name, '이', '가'))} 부족해지기 시작했다.</p>` : ''}
           ${verdict ? `<p class="ending-verdict">${esc(verdict)}</p>` : ''}
@@ -470,12 +500,35 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
     location.href = location.pathname + '?' + params;
   });
   root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
+  root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
   // 글이 다 뜨고 약 5초 뒤 단추가 나타난다
   const actions = root.querySelector('.ending-actions');
   setTimeout(() => {
     actions.hidden = false;
     actions.querySelector('#ending-restart').focus({ preventScroll: true });
   }, reducedMotion ? 0 : 5000);
+}
+
+// 결과 이미지 공유 (2026-12-01 사용자: 사람들끼리 결과를 공유할 수 있게, 사람이 나오게, 단순하게).
+// 카드는 src/shareCard.js 가 그린다 (결말 장면 사진 + 결말 · 제목 · 게이지). 휴대폰은 공유 창(카톡 · 인스타 등), 공유 창이 없으면 PNG 로 내려받는다
+async function shareCard(button, r) {
+  const old = button.textContent;
+  button.textContent = '이미지 만드는 중…'; button.disabled = true;
+  const blob = await drawCard({
+    planetName: PLANET.name ?? 'Teegarden', code: ENDINGS[r.code], title: r.final.title, line: r.final.line,
+    values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url: location.host + location.pathname,
+  });
+  button.disabled = false; button.textContent = old;
+  if (!blob) return;
+  const file = new File([blob], `teegarden-ending-${ENDINGS[r.code].n}.png`, { type: 'image/png' });
+  const words = `${ENDINGS[r.code].name} — ${r.final.title}`;
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: words, text: `${words} · ${location.origin + location.pathname}` }); return; }
+  } catch (error) { if (error?.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  button.textContent = '이미지를 저장했어요'; setTimeout(() => { button.textContent = old; }, 2400);
 }
 
 // 5주차 마지막 단계(입주) 결정 버튼: 고른 입주 방식과 게이지를 읽고, 게이지가 다시 그려진 뒤 엔딩을 띄운다

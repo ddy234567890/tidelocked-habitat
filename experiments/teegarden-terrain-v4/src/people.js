@@ -616,7 +616,8 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
   // 철수 (엔딩, src/ending.js): 모두 떠나고 다시 세우지 않는다
   let evacuated = false;
   const evacuate = () => { evacuated = true; clear(); };
-  window.people = { focused: () => focused, pinned: () => pinned, pin, add, addGroup, clear, evacuate, list: people, screenOf, advance, resumeClock, devices: () => devices };
+  window.people = { focused: () => focused, pinned: () => pinned, pin, add, addGroup, clear, evacuate, list: people, screenOf, advance, resumeClock, devices: () => devices, stage: { camera, parent, material, geometryFrom, site: () => site } };
+  // stage: 엔딩(src/ending.js)이 마지막 장면에서 카메라를 사람들 쪽으로 옮기고, 같은 점 머티리얼로 넓어진 정착지를 더할 때 쓴다 (2026-12-01)
   // 지금 서 있는 사람 자리 (지역 좌표). 돌발 사건 연출(eventStage.js)이 대원 위에 땀·숨을 띄울 때 쓴다
   const spots = () => people.filter(o => o.status !== 'down').map(o => ({ x: o.x, z: o.z }));
   return { frame, add, addGroup, clear, spots };

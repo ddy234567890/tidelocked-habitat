@@ -82,7 +82,8 @@
 .ck-vig{position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(20,80,216,.14),inset 0 0 220px rgba(2,4,12,.55)}
 .ck-sheen{position:absolute;inset:0;background:linear-gradient(112deg,transparent 36%,rgba(143,193,255,.04) 41%,rgba(209,230,255,.06) 42%,transparent 47%)}
 .ck-bokeh{position:absolute;border-radius:50%;filter:blur(10px)}
-.ck-flare{position:absolute;border-radius:50%;mix-blend-mode:screen}
+/* 유리창 위쪽 주황 빛 번짐(렌즈 플레어)은 뺐다 (2026-12-01 사용자: 주황 점이 계속 있어 거슬린다) */
+.ck-flare{display:none}
 .ck-streak{position:absolute;left:0;right:0;height:4px;filter:blur(1.5px);mix-blend-mode:screen;background:linear-gradient(90deg,transparent 0,rgba(115,168,255,.22) 10%,rgba(242,235,219,.75) 21%,rgba(115,168,255,.25) 34%,rgba(115,168,255,.06) 70%,transparent)}
 .ck-lamp{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:#D1E6FF;box-shadow:0 0 0 5px rgba(30,79,176,.9),0 0 18px 8px rgba(61,139,255,.55)}
 @keyframes ck-sweep{from{transform:translateY(-160px)}to{transform:translateY(110vh)}}
