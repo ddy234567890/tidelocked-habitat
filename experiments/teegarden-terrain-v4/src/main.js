@@ -783,7 +783,7 @@ try {
       return switchLocalSite(name);
     }
     clearAssets();
-    currentSite = name; localSection = false; caveInterior = name === 'lavaTube'; $('#section').textContent = '단면 보기';
+    currentSite = name; localSection = false; caveInterior = false; $('#section').textContent = '단면 보기'; // 용암동굴도 옆 단면(동굴 전체 보기)부터 (2026-12-01 사용자). '동굴 내부로'로 들어간다
     buildLocal(name); beginFlight(localPose());
   }
   function switchLocalSite(name) {
@@ -793,7 +793,7 @@ try {
     outgoing.position.copy(localGroup.position); outgoing.quaternion.copy(localGroup.quaternion); outgoing.scale.copy(localGroup.scale);
     outgoing.add(localPoints); scene.add(outgoing); localPoints = null;
     // 출발 지형은 제자리에 남겨 둔다. 카메라가 실제로 이동하며 시야에서 멀어진다.
-    currentSite = name; localSection = false; caveInterior = name === 'lavaTube';
+    currentSite = name; localSection = false; caveInterior = false;
     $('#section').textContent = '단면 보기'; buildLocal(name);
     const destination = localPose();
     const transit = new THREE.Points(geometryFrom(buildTransitSurface(startTarget, destination.target)), material);

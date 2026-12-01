@@ -379,16 +379,21 @@ export function createHexBoard(root, { onPick, onDecide }) {
     tip.classList.add('on');
     placeTip(node, at);
   }
-  // 2026-12-01: 설명은 육각형 판 바깥(판 위쪽, 자리가 없으면 아래쪽)에 고른 육각형 가운데에 맞춰 띄운다.
-  // 커서를 따라다니면 옆 육각형을 덮어 다른 선택지를 보기 어려웠다 (화면 좌표, position: fixed)
-  const BOARD_GAP = 10;
+  // 2026-12-01: 설명은 육각형들 옆(왼쪽 빈자리, 자리가 없으면 오른쪽)에 고른 육각형 높이에 맞춰 띄운다.
+  // 커서를 따라다니면 옆 육각형을 덮었고, 판 위에 띄우면 뒤의 현장 화면을 가렸다 (사용자: 옆으로).
+  // 선지판 칸(.p-decision) 모양 밖은 잘리므로 그 칸 안에 둔다. 화면 좌표, position: fixed
+  const BOARD_GAP = 14;
   function placeTip(node) {
     tip.classList.add('at-cursor');
-    const w = tip.offsetWidth, h = tip.offsetHeight, r = node.getBoundingClientRect(), board = svg.getBoundingClientRect();
-    const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
-    let top = board.top - BOARD_GAP - h;
-    if (top < 8) top = Math.min(board.bottom + BOARD_GAP, innerHeight - h - 8);
-    tip.style.setProperty('--tx', `${left}px`); tip.style.setProperty('--ty', `${Math.max(8, top)}px`);
+    const w = tip.offsetWidth, h = tip.offsetHeight, r = node.getBoundingClientRect();
+    const box = (root.closest('.p-decision') ?? document.documentElement).getBoundingClientRect();
+    const nodes = [...svg.querySelectorAll('.hb-node')].map(n => n.getBoundingClientRect()).filter(b => b.width > 0);
+    const nodesLeft = Math.min(...nodes.map(b => b.left)), nodesRight = Math.max(...nodes.map(b => b.right));
+    let left = nodesLeft - BOARD_GAP - w;
+    if (left < Math.max(8, box.left + 8)) left = Math.min(nodesRight + BOARD_GAP, innerWidth - w - 8);
+    const low = Math.max(8, box.top + 8), high = Math.min(innerHeight, box.bottom) - h - 8;
+    const top = Math.max(low, Math.min(r.top + r.height / 2 - h / 2, high));
+    tip.style.setProperty('--tx', `${left}px`); tip.style.setProperty('--ty', `${top}px`);
   }
   let touchTimer = 0;
   function hideTip() { tip.classList.remove('on'); clearTimeout(touchTimer); }

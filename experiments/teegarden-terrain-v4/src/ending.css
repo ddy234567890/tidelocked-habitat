@@ -61,66 +61,67 @@ body.ending-flicker #canvas-host { animation: ending-flicker 2.6s steps(1) infin
 .ending-skip { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 13px; padding: 4px 10px; cursor: pointer; }
 .ending-skip:hover, .ending-skip:focus-visible { background: #1450D8; color: #DCE6FF; }
 
-/* ④ 결말 글: 행성 위 아래쪽 반투명 칸. 아래쪽만 어둡게 해 글이 읽히게 한다 */
-.ending { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end; align-items: stretch; padding: 16px; pointer-events: none;
-  background: linear-gradient(to left, rgba(2, 4, 12, .88) 0%, rgba(2, 4, 12, .5) 32%, rgba(2, 4, 12, 0) 55%); animation: ending-in 1.6s ease-out; }
-.ending-frame { pointer-events: auto; width: min(460px, 100%); max-height: calc(100vh - 32px); overflow: auto; align-self: center; padding: 16px 22px 18px; background: rgba(3, 8, 26, .78); border: 1px solid #1E4FB0; box-shadow: 0 0 24px rgba(30, 110, 255, .25); }
-.ending-tag { margin: 0 0 6px; color: #8FC1FF; font-size: 12px; letter-spacing: .14em; }
-.ending-text { color: #DCE6FF; }
+/* ④ 결말 글 (2026-12-01 사용자: 오른쪽 창·스크롤 대신 화면 전체에 글자만, 기지가 비쳐 보이게).
+   칸·테두리 없이 가운데 글 → 아래 한 줄에 기록·칭호·결말 모으기. 단추는 약 5초 뒤 (ending.js) */
+.ending { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; align-items: center; padding: 2.5vh 32px; overflow: auto;
+  background: radial-gradient(ellipse at center, rgba(2, 4, 12, .72) 0%, rgba(2, 4, 12, .5) 60%, rgba(2, 4, 12, .3) 100%); animation: ending-in 1.6s ease-out; }
+.ending-frame { width: min(1080px, 100%); margin: auto; display: flex; flex-direction: column; align-items: center; gap: 2.8vh; text-align: center;
+  text-shadow: 0 0 12px rgba(2, 4, 12, .95), 0 0 2px rgba(2, 4, 12, 1); }
+.ending-tag { margin: 0 0 10px; color: #8FC1FF; font-size: 13px; letter-spacing: .2em; }
+.ending-text { color: #DCE6FF; max-width: 760px; }
 /* 한 칸씩 차례로 나타난다 (--d: 나타나는 때) */
 .ending .rv { opacity: 0; animation: ending-line .8s ease-out forwards; animation-delay: var(--d, 0s); }
-/* 글(왼쪽) + 이번 판 기록(오른쪽) */
-/* 오른쪽 패널 안에서는 위아래로 쌓는다: 글 → 10년 뒤 → 이번 판 기록 → 칭호 → 결말 모으기 */
-.ending-main { display: grid; grid-template-columns: 1fr; gap: 14px; }
-.ending h3 { margin: 0 0 8px; color: #8FC1FF; font-size: 12px; font-weight: normal; letter-spacing: .12em; }
+/* 아래 한 줄: 이번 판 기록 · 얻은 칭호 · 결말 모으기 (칸 없이 글자만, 위에 가는 선) */
+.ending-main { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 40px; text-align: left; }
+.ending-main > div { padding-top: 10px; border-top: 1px solid rgba(30, 79, 176, .7); }
+.ending h3 { margin: 0 0 10px; color: #8FC1FF; font-size: 12px; font-weight: normal; letter-spacing: .14em; }
 .ending h3 b { color: #E8DFC8; font-weight: normal; margin-left: 6px; }
-.ending-epilogue { margin-top: 14px; padding: 10px 14px; border-left: 3px solid #8FC1FF; background: rgba(10, 26, 68, .55); }
-.ending-epilogue small { color: #8FC1FF; font-size: 12px; letter-spacing: .12em; }
-.ending-epilogue p { margin: 4px 0 0 !important; color: #E8DFC8; }
-.ending-report { padding: 12px 14px; border: 1px solid #1E4FB0; background: rgba(2, 4, 12, .55); }
+.ending-epilogue { margin-top: 2vh; }
+.ending-epilogue small { color: #8FC1FF; font-size: 12px; letter-spacing: .2em; }
+.ending-epilogue p { margin: 6px 0 0 !important; color: #E8DFC8; }
 .ending-gauges { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 7px; }
 .ending-gauges li { display: grid; grid-template-columns: 3em 1fr 2.4em; align-items: center; gap: 8px; color: #6A8CC8; font-size: 13px; }
-.ending-gauges i { position: relative; height: 8px; background: #03081A; border: 1px solid #1E4FB0; }
+.ending-gauges i { position: relative; height: 4px; background: rgba(30, 79, 176, .45); }
 .ending-gauges em { position: absolute; inset: 0 auto 0 0; width: 0; background: #8FC1FF; }
 .ending-gauges b { text-align: right; color: #DCE6FF; font-weight: normal; font-size: 16px; }
 .ending-gauges li.key small, .ending-gauges li.key b { color: #F2B84B; }
 .ending-gauges li.key em { background: #F2B84B; }
-.ending-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
-.ending-facts div { padding: 6px 8px; border: 1px solid #1E4FB0; text-align: center; }
+.ending-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.ending-facts div { text-align: left; }
 .ending-facts dt { color: #6A8CC8; font-size: 11px; }
 .ending-facts dd { margin: 2px 0 0; color: #E8DFC8; font-size: 18px; }
-.ending-badges { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.ending-badges li { padding: 6px 10px; border: 1px solid #E8DFC8; background: rgba(232, 223, 200, .06); }
+.ending-badges { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .ending-badges b { display: block; color: #E8DFC8; font-weight: normal; }
+.ending-badges b::before { content: "◆ "; color: #F2B84B; font-size: 11px; }
 .ending-badges small { color: #6A8CC8; font-size: 12px; }
 /* 결말 모으기: 본 결말은 켜지고, 못 본 결말은 ??? + 힌트 */
-.ending-collect { margin-top: 16px; }
-.ending-collect ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 4px; }
-.ending-collect li { display: grid; grid-template-columns: 1.4em 1fr; column-gap: 6px; padding: 5px 8px; border: 1px solid #1E4FB0; color: #DCE6FF; font-size: 13px; line-height: 1.35; }
+.ending-collect ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.ending-collect li { display: grid; grid-template-columns: 1.4em 1fr; column-gap: 6px; color: #DCE6FF; font-size: 13px; line-height: 1.35; }
 .ending-collect li b { color: #8FC1FF; font-weight: normal; font-size: 12px; grid-row: span 2; }
-.ending-collect li.locked { color: #6A8CC8; border-style: dashed; }
-.ending-collect li.locked small { grid-column: 2; font-size: 11px; color: #6A8CC8; }
-.ending-collect li.now { border-color: #E8DFC8; color: #E8DFC8; box-shadow: 0 0 14px rgba(232, 223, 200, .25); }
+.ending-collect li.locked { color: #6A8CC8; }
+.ending-collect li.locked small { grid-column: 2; font-size: 11px; color: #6A8CC8; opacity: .8; }
+.ending-collect li.now { color: #E8DFC8; }
 .ending-collect li.now b { color: #F2B84B; }
-.ending-actions { display: flex; align-items: flex-start; gap: 18px; margin-top: 14px; flex-wrap: wrap; }
-.ending-actions .ending-story { flex: 1; min-width: 240px; margin-top: 14px; }
-.ending-text h2 { margin: 4px 0 10px; color: #E8DFC8; font-size: 26px; }
-.ending-text p { margin: 0 0 8px; line-height: 1.6; }
-.ending-code { color: #F2B84B; font-size: 13px; letter-spacing: .08em; }
+/* 단추: 약 5초 뒤 천천히 나타난다 */
+.ending-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 22px; animation: ending-line 1s ease-out; }
+.ending-actions[hidden] { display: none; }
+.ending-space { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 15px; padding: 12px 26px; cursor: pointer; }
+.ending-space:hover, .ending-space:focus-visible { background: #1450D8; color: #DCE6FF; }
+.ending-actions .ending-story { flex-basis: 100%; text-align: left; max-width: 760px; }
+.ending-text h2 { margin: 6px 0 14px; color: #E8DFC8; font-size: clamp(32px, 5vw, 56px) !important; line-height: 1.25 !important; font-weight: normal; letter-spacing: .04em; }
+.ending-text p { margin: 0 0 8px; line-height: 1.7; font-size: 17px; }
+.ending-code { color: #F2B84B; font-size: 14px !important; letter-spacing: .14em; }
 .ending-cause { color: #8FC1FF; }
 .ending-cost { margin-top: 14px !important; color: #E8DFC8; font-style: italic; }
-.ending .decide { margin-top: 10px; }
 /* 다시 읽기: 자막으로 지나간 이야기 전체 */
 .ending-story { margin: 6px 0 4px; color: #DCE6FF; }
-.ending-story summary { cursor: pointer; color: #8FC1FF; font-size: 13px; letter-spacing: .06em; }
+.ending-story summary { cursor: pointer; color: #8FC1FF; font-size: 13px; letter-spacing: .06em; text-align: center; }
 .ending-story ol { margin: 8px 0 0; padding-left: 20px; max-height: 26vh; overflow: auto; line-height: 1.6; font-size: 14px; }
 .ending-story li { margin-bottom: 6px; }
 
 @media (max-width: 760px) {
-  .ending-frame { padding: 12px 14px 14px; }
-  .ending { align-items: flex-end; background: linear-gradient(to top, rgba(2, 4, 12, .9) 0%, rgba(2, 4, 12, .4) 45%, rgba(2, 4, 12, 0) 65%); }
-  .ending-frame { width: 100%; max-height: 62vh; align-self: auto; }
-  .ending-text h2 { font-size: 22px; }
+  .ending { padding: 24px 16px; background: rgba(2, 4, 12, .66); }
+  .ending-text p { font-size: 15px; }
   .ending-sub { font-size: 16px; padding: 10px 12px; }
   .ending-clock { top: 12px; gap: 10px; padding: 8px 10px; flex-wrap: wrap; justify-content: center; white-space: normal; width: calc(100% - 32px); }
   .ec-day { font-size: 18px; min-width: 0; }
@@ -141,5 +142,7 @@ body.ending-bright #canvas-host { filter: brightness(1.15) saturate(1.1); transi
   .ending, .ending .rv, .ending-subs, .ending-sub.in, body.ending-flash #canvas-host, body.ending-flicker #canvas-host, .ending-clock, .ec-day.tick { animation: none; opacity: 1; }
   body.ending-mode * { transition: none !important; }
 }
+/* 엔딩이 시작되면 게임의 '기지 운영 실패' 창은 뜨지 않게 한다 (결말 글과 겹쳤다) */
+body.ending-mode #fail { display: none !important; }
 /* 마지막 장면에서는 대원 이름표를 숨긴다 */
 body.ending-final .pp-tag { display: none; }
