@@ -938,7 +938,7 @@ addEventListener('pagehide',()=>cancelAnimationFrame(raf));
 resize();buildMarks();renderInfo();raf=requestAnimationFrame(frame);
 const start=()=>{
   if(location.hash==='#explore'){st.phase='auth';st.name='테스트';st.trev=st.rev=1;document.body.classList.add('frame');$('#black').classList.remove('on');openView();}
-  else if(!document.querySelector('video[data-prologue]'))enterLogin();};
+  else if(!document.querySelector('video[data-prologue]')&&!/[?&]hold=1/.test(location.search))enterLogin();}; // ?hold=1: 게임이 프롤로그 영상 뒤에 PrologueLogin.start()로 직접 연다
 (document.fonts&&document.fonts.load?document.fonts.load('16px UniPix'):Promise.resolve()).then(start,start);
 })();
 </script>
