@@ -389,8 +389,8 @@ function badgesFor(selection, st) {
   return out.filter(Boolean);
 }
 // 이번 판 기록의 숫자와 막대가 0 에서 차오른다
-function countUp(root) {
-  const t0 = performance.now() + (reducedMotion ? 0 : 2200);
+function countUp(root, delay = 2200) {
+  const t0 = performance.now() + (reducedMotion ? 0 : delay);
   const targets = [...root.querySelectorAll('[data-to]')];
   const step = now => {
     const k = reducedMotion ? 1 : Math.max(0, Math.min(1, (now - t0) / 1400)), e = 1 - (1 - k) ** 3;
@@ -422,7 +422,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   const gauges = GAUGE_KEYS.map(k => `<li class="${k === lowest ? 'key' : ''}"><small>${esc(GAUGE_LABELS[k])}</small><i><em data-to="${story.report.values[k]}"></em></i><b data-to="${story.report.values[k]}">0</b></li>`).join('');
   const slots = Object.entries(ENDINGS).map(([c, e]) => seen.includes(c)
     ? `<li class="got${c === code ? ' now' : ''}"><b>${e.n}</b>${esc(e.name)}</li>`
-    : `<li class="locked"><b>${e.n}</b>???<small>${esc(STORY.hint[c])}</small></li>`).join('');
+    : `<li class="locked" title="${esc(STORY.hint[c])}"><b>${e.n}</b>???<small>${esc(STORY.hint[c])}</small></li>`).join('');
   const root = document.createElement('div');
   root.className = `ending ending-${code}`; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'ending-title');
   root.innerHTML = `
@@ -436,7 +436,27 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
         <div class="ending-epilogue rv" style="--d:3.2s"><small>10년 뒤</small><p>${esc(STORY.epilogue[code])}</p></div>
       </div>
       <div class="ending-main">
-        <div class="ending-report rv" style="--d:2s" aria-label="이번 판 기록">
+        ${badges.length ? `<div class="ending-badges-box rv" style="--d:3.2s"><h3>얻은 칭호 <b>${badges.length}</b></h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.4 + n * 0.45}s"><span class="eb-medal" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 2L37 12V32L20 42L3 32V12Z"/><path d="M20 9L31 15.5V28.5L20 35L9 28.5V15.5Z"/><path d="M20 14L22.6 19.6L28.5 20.2L24 24.2L25.3 30L20 27L14.7 30L16 24.2L11.5 20.2L17.4 19.6Z"/></svg></span><span class="eb-text"><b>${esc(title)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul></div>` : ''}
+        <div class="ending-collect rv" style="--d:4.4s">
+          <h3>결말 모으기 <b>${seen.length} / 5</b></h3>
+          <ul>${slots}</ul>
+        </div>
+      </div>
+      <div class="ending-actions" hidden>
+        <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
+        <button type="button" class="ending-space ending-log-open" id="ending-log-open">되짚어 보기 ▸</button>
+        <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
+      </div>
+    </div>`;
+  // 되짚어 보기 (2026-12-01 사용자 요청): 단추를 누르면 코딩 창 같은 기록 창이 뜬다. 맨 위에 이번 판 기록, 아래에 날짜별 이야기
+  const log = document.createElement('div');
+  log.className = 'ending-log'; log.hidden = true;
+  log.setAttribute('role', 'dialog'); log.setAttribute('aria-modal', 'true'); log.setAttribute('aria-labelledby', 'ending-log-title');
+  log.innerHTML = `
+    <div class="el-win">
+      <div class="el-bar"><i></i><i></i><i></i><span id="ending-log-title">ORI://LOG · 되짚어 보기 · 결말 ${ENDINGS[code].n}</span><button type="button" class="el-close" aria-label="닫기">×</button></div>
+      <div class="el-body">
+        <div class="ending-report" aria-label="이번 판 기록">
           <h3>이번 판 기록</h3>
           <ul class="ending-gauges">${gauges}</ul>
           <dl class="ending-facts">
@@ -445,23 +465,23 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
             <div><dt>버틴 기간</dt><dd>${esc(story.report.span)}</dd></div>
           </dl>
         </div>
-        ${badges.length ? `<div class="ending-badges-box rv" style="--d:3.6s"><h3>얻은 칭호</h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.6 + n * 0.4}s"><b>${esc(title)}</b><small>${esc(why)}</small></li>`).join('')}</ul></div>` : ''}
-        <div class="ending-collect rv" style="--d:4.4s">
-          <h3>결말 모으기 <b>${seen.length} / 5</b></h3>
-          <ul>${slots}</ul>
+        <div class="el-code">
+          <p class="el-c">// ${esc(ENDINGS[code].name)} — ${esc(final.title)}</p>
+          ${cause && code !== 'E5' ? `<p class="el-c">// 원인: ${cause.week}주차 「${esc(cause.label)}」에서 ${esc(particle(name, '이', '가'))} 부족해지기 시작했다.</p>` : ''}
+          ${verdict ? `<p class="el-c el-dim">// ${esc(verdict)}</p>` : ''}
+          <ol class="el-days">${beats.map((b, n) => `<li><span class="el-n">${String(n + 1).padStart(2, '0')}</span><b class="el-day">${esc(b.day)}</b><p>${esc(b.text)}</p></li>`).join('')}</ol>
+          <p class="el-c el-end">// 기록 끝<span class="el-caret"></span></p>
         </div>
       </div>
-      <div class="ending-actions" hidden>
-        <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
-        <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
-        <details class="ending-story"><summary>되짚어 보기</summary>
-          ${cause && code !== 'E5' ? `<p class="ending-cause">${cause.week}주차 「${esc(cause.label)}」에서 ${esc(particle(name, '이', '가'))} 부족해지기 시작했다.</p>` : ''}
-          ${verdict ? `<p class="ending-verdict">${esc(verdict)}</p>` : ''}
-          <ol>${beats.map(b => `<li><b>${esc(b.day)}</b> ${esc(b.text)}</li>`).join('')}</ol></details>
-      </div>
     </div>`;
+  root.append(log);
+  const logOpen = root.querySelector('#ending-log-open');
+  const closeLog = () => { log.hidden = true; logOpen.focus({ preventScroll: true }); };
+  logOpen.addEventListener('click', () => { log.hidden = false; countUp(log, 0); log.querySelector('.el-close').focus(); });
+  log.querySelector('.el-close').addEventListener('click', closeLog);
+  log.addEventListener('click', event => { if (event.target === log) closeLog(); });
+  log.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeLog(); } });
   document.body.append(root);
-  countUp(root);
   // 다시 하기: 같은 행성을 접속 화면 없이 1주차부터 (이름은 이어 쓴다). 우주로 돌아가기: 접속 화면(우주)부터 새로
   root.querySelector('#ending-restart').addEventListener('click', () => {
     try { if (window.prologue) sessionStorage.setItem('tidelocked.prologue', JSON.stringify(window.prologue)); } catch { /* 이름 없이 */ }

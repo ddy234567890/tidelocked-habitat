@@ -81,3 +81,10 @@ body.event-alert .p-right{opacity:0;transform:translateX(24px);pointer-events:no
 body.event-alert .p-crew,body.event-alert .p-decision,body.event-alert #hex-board,body.event-alert .stage-bottom{opacity:0;transform:translateY(24px);pointer-events:none}
 body.event-alert .pp-tools,body.event-alert .guide,body.event-alert #past-tip,body.event-alert #landmark,body.event-alert .local-nav,body.event-alert .fn-open,body.event-alert #stage>.titlebar{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){body.event-alert .p-left,body.event-alert .p-right,body.event-alert .p-crew,body.event-alert .p-decision,body.event-alert #hex-board,body.event-alert .stage-bottom{transform:none}}
+
+/* 2026-12-01 사용자 요청: 나쁜 돌발 상황 말풍선을 더 크게, 가장자리가 은은하게 빛나게 (좋은 소식은 그대로 민트) */
+.event-mark:not(.good) b{bottom:18px;font-size:20px;padding:7px 16px;letter-spacing:.02em;
+  box-shadow:0 0 0 1px #FFD27A,0 0 14px rgba(242,184,75,.85),0 0 32px rgba(242,184,75,.45);animation:em-glow 1.6s ease-in-out infinite}
+.event-mark:not(.good) i{left:-10px;border-width:10px;border-top-width:18px;filter:drop-shadow(0 4px 6px rgba(242,184,75,.6))}
+@keyframes em-glow{50%{box-shadow:0 0 0 1px #FFE3A8,0 0 20px rgba(242,184,75,1),0 0 44px rgba(242,184,75,.6)}}
+@media (prefers-reduced-motion:reduce){.event-mark b{animation:none}}

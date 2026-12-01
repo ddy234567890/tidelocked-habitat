@@ -150,19 +150,19 @@ export function createHexBoard(root, { onPick, onDecide }) {
   function nodeSvg(step, c, p, i, k) {
     const chosen = step.selected === c.id;
     const st = chosen ? 'chosen' : step.status === 'open' ? (step.selected ? 'other' : 'open') : 'done';
-    const lines = wrap(c.label), ty = lines.length === 1 ? 24 : 20;
+    const lines = wrap(c.label), ty = lines.length === 1 ? 21 : 14;   // 2026-12-01: 아랫줄 글이 육각 테두리에 닿지 않게 조금 올림
     const label = lines.map((l, j) => `<text y="${ty + j * 13}">${esc(l)}</text>`).join('');
     const clickable = step.status === 'open' && !state.busy;
     return `<g class="hb-node s-${st}${clickable ? ' can' : ''}" data-id="${esc(c.id)}" data-step="${esc(step.id)}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" style="--i:${i};--o:${k}"
       ${clickable ? 'tabindex="0" role="button"' : ''} aria-label="${esc(c.label)}${chosen ? ' (고름)' : ''}">
       <g class="body">
         <polygon class="glow" points="${hex(R + 5)}"/><polygon class="outer" points="${hex(R)}"/><polygon class="inner" points="${hex(R - 6)}"/>
-        <use href="#hb-ic-${icon(c.id)}" class="icon" x="-16" y="${lines.length === 1 ? -26 : -30}" width="32" height="32"/>${label}
+        <use href="#hb-ic-${icon(c.id)}" class="icon" x="-16" y="${lines.length === 1 ? -28 : -34}" width="32" height="32"/>${label}
       </g></g>`;
   }
   // 조건이 안 맞아 잠긴 선지: 흐린 토큰과 자물쇠. 누를 수 없고, 마우스를 올리면 여는 방법이 뜬다
   const lockedSvg = (step, c, p) => {
-    const lines = wrap(c.label), ty = lines.length === 1 ? 24 : 20;
+    const lines = wrap(c.label), ty = lines.length === 1 ? 21 : 14;   // 2026-12-01: 아랫줄 글이 육각 테두리에 닿지 않게 조금 올림
     return `<g class="hb-node s-lock" data-id="${esc(c.id)}" data-step="${esc(step.id)}" tabindex="0" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" aria-label="${esc(c.label)} (잠김: ${esc(c.lockHint)})" style="opacity:.45">
       <g class="body"><polygon class="outer" points="${hex(R)}" stroke-dasharray="4 4"/><g class="lock" transform="translate(-8 -26)" fill="none" stroke="#6A8CC8" stroke-width="1.6"><rect x="0" y="8" width="16" height="12"/><path d="M3 8V5a5 5 0 0 1 10 0v3"/></g>${lines.map((l, j) => `<text y="${ty + j * 13}">${esc(l)}</text>`).join('')}</g></g>`;
   };
