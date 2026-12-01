@@ -1,20 +1,13 @@
 // 홀로그램 버전 시작 화면 · 안내 (2026-11-29, 사용자 요청). 모양은 holo-intro.css.
 // 팀 디자인 캔버스 「조종석 홀로그램 HUD 시안」의 '행성 선택 → 이동 → 도착 브리핑' 을 게임에 옮긴 것.
 //  · warp(ms): 이동 화면 위에 초공간 도약을 그린다 — 힘 모음(고리가 가운데로) → 도약 섬광 → 고속 터널(별줄기 · 속도선 · 조각 고리 · 소용돌이) → 감속.
-//    그 사이로 이 행성 브리핑 메모(planet-brief.json notes)를 자료 카드로 스쳐 보낸다. 숫자는 자료에 있는 것만 쓴다.
+//    (2026-12-02 사용자 요청: 그 사이로 스쳐 보내던 브리핑 메모 자료 카드는 없앴다 — 글씨는 도착한 뒤 ORI 브리핑에서만)
 //  · 화면 안내(guide.js)가 뜨면 밝힌 칸 바깥을 흐리게 한다 (guide-spot 자리를 따라 구멍을 뚫음).
-import { PLANET } from './planets/index.js';
 
 const rnd = i => { const h = Math.sin(i * 91.17 + 3.3) * 43758.5453; return h - Math.floor(h); };
 const RING_COLORS = ['#D1E6FF', '#8FC1FF', '#73A8FF', '#3D8BFF', '#D1E6FF', '#8FC1FF', '#FF993D', '#73A8FF', '#D1E6FF', '#8FC1FF'];
 const RING_DASH = ['14 4 3 9 22 6 2 12 9 19', '0.4 1.6 0.4 1.6 0.4 9 0.4 22', '30 8 6 14 20 22', '8 12 3 20 14 43', '2 3', '40 6 4 50', '6 94', '18 5 3 11 26 37', '3 7', '50 50'];
 const RING_W = [1, 3, 1.4, 6, 1, 2, 1, 4, 1.2, 2.5];
-
-/** 브리핑 메모를 ' · ' 로 나눠 스쳐 갈 자료 카드로 (예: '1년 약 4.9일') */
-function facts() {
-  const notes = (PLANET.brief?.pages ?? []).flatMap(p => p.notes ?? []).flatMap(n => n.split(' · '));
-  return [...new Set(notes.map(s => s.trim()).filter(Boolean))].slice(0, 8);
-}
 
 export function warp(travel, ms) {
   travel.querySelector('.hw')?.remove();
@@ -27,11 +20,6 @@ export function warp(travel, ms) {
     return `<path d="M${(800 + Math.cos(a) * 60).toFixed(0)} ${(450 + Math.sin(a) * 60).toFixed(0)}L${(800 + Math.cos(a) * 1000).toFixed(0)} ${(450 + Math.sin(a) * 1000).toFixed(0)}"/>`;
   }).join('');
   const streaks = Array.from({ length: 90 }, (_, i) => `<div class="hw-streak" style="transform:rotate(${(i * 4 + rnd(i) * 4).toFixed(1)}deg)"><span style="--dl:${(-rnd(i + 40) * 0.8).toFixed(2)}s;--t:${(0.35 + rnd(i + 80) * 0.4).toFixed(2)}s;width:${Math.round(120 + rnd(i + 120) * 380)}px"></span></div>`).join('');
-  const angles = [-150, -28, 160, 18, -112, 128, -62, 74];
-  const cards = facts().map((t, i) => {
-    const a = angles[i % angles.length] * Math.PI / 180;
-    return `<div class="hw-fly" style="--x:${Math.round(Math.cos(a) * 46)}vw;--y:${Math.round(Math.sin(a) * 46)}vh;--dl:calc(var(--hw-ms) * ${(0.16 + i * 0.085).toFixed(3)})"><b></b></div>`;
-  }).join('');
   root.innerHTML = `
    <div class="hw-stage">
     <svg class="hw-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><g fill="none">
@@ -51,9 +39,7 @@ export function warp(travel, ms) {
     </div>
     <div class="hw-jump"></div>
     <div class="hw-arrive"></div>
-   </div>
-   <div class="hw-cards">${cards}</div>`;
-  facts().forEach((t, i) => { root.querySelectorAll('.hw-fly b')[i].textContent = t; });
+   </div>`;
   travel.prepend(root);
   return root;
 }

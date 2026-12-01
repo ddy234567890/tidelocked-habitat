@@ -139,3 +139,11 @@
 .guide-list .gk-orange .gk{color:#02040C;background:#FF993D;border-color:#FF993D}
 .guide-list:has(.gk-row){gap:0!important;margin-top:10px!important}
 .guide-say p:first-child{color:#F2EBDB}
+
+/* 이동 → 브리핑 (2026-12-02): 이동 화면이 브리핑 위에서 0.9초에 걸쳐 걷힌다 (검은 화면 없이) */
+#intro-travel.leaving{z-index:5;opacity:0;transition:opacity .9s ease;pointer-events:none}
+
+/* 브리핑 메모 칸 (2026-12-02): 메모가 쌓여도 칸 밖(WEEK 탭 줄)으로 넘치지 않고 칸 안에서 스크롤 */
+#intro-brief .brief-box{min-height:0}
+#intro-brief .brief-body{min-height:0;overflow:hidden}
+#intro-brief .report{max-height:100%;overflow-y:auto;align-self:stretch;justify-content:flex-start;padding-block:14px;scrollbar-width:thin;scrollbar-color:#3D8BFF transparent}

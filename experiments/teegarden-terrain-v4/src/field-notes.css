@@ -116,14 +116,18 @@
 .fn-tip .t-bal em{grid-column:1/-1;font-style:normal;color:var(--fn-ink)}
 
 /* 지난 선택 돌아보기 단추 (2026-11-28): 노드 셋이 이어진 아이콘. 현장 화면 오른쪽 아래 (예전 단면 보기 자리), 단면 보기 줄은 그 왼쪽 */
-#stage .fn-open{position:absolute;z-index:3;right:12px;top:38px;width:42px;height:34px;display:grid;place-items:center;padding:0;cursor:pointer;
+#stage-ui .fn-open{position:absolute;z-index:3;right:12px;top:38px;width:42px;height:34px;display:grid;place-items:center;padding:0;cursor:pointer;
   background:rgba(10,20,52,.85);border:1px solid #3D8BFF;color:#8FC1FF;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-#stage .fn-open svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-#stage .fn-open svg circle{fill:#03081A}
-#stage .fn-open:hover,#stage .fn-open:focus-visible{background:#8FC1FF;color:#02040C;outline:none}
-#stage .fn-open:hover svg circle,#stage .fn-open:focus-visible svg circle{fill:#8FC1FF}
-#stage .fn-open.new{animation:fn-ping 1.2s ease-out 2}
-#stage .local-nav{right:62px}
-@media (max-width:960px){#stage .fn-open{top:34px;right:8px;width:38px;height:30px}#stage .local-nav{right:54px}}
-@media (min-width:961px){#stage .fn-open{top:auto;right:var(--k-m,24px);bottom:calc(var(--k-foot,34px) + var(--k-bottom,214px) + 30px)}#stage .local-nav{right:calc(var(--k-m,24px) + 52px)!important}}
-@media (prefers-reduced-motion:reduce){#stage .fn-open.new{animation:none}}
+#stage-ui .fn-open svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+#stage-ui .fn-open svg circle{fill:#03081A}
+#stage-ui .fn-open:hover,#stage-ui .fn-open:focus-visible{background:#8FC1FF;color:#02040C;outline:none}
+#stage-ui .fn-open:hover svg circle,#stage-ui .fn-open:focus-visible svg circle{fill:#8FC1FF}
+#stage-ui .fn-open.new{animation:fn-ping 1.2s ease-out 2}
+#stage-ui .local-nav{right:62px}
+@media (max-width:960px){#stage-ui .fn-open{top:34px;right:8px;width:38px;height:30px}#stage-ui .local-nav{right:54px}}
+@media (min-width:961px){#stage-ui .fn-open{top:auto;right:var(--k-m,24px);bottom:calc(var(--k-foot,34px) + var(--k-bottom,214px) + 30px)}#stage-ui .local-nav{right:calc(var(--k-m,24px) + 52px)!important}}
+@media (prefers-reduced-motion:reduce){#stage-ui .fn-open.new{animation:none}}
+
+/* 현장 화면 버튼 층 (2026-12-02): 조종석 틀(1) · 화면 효과(30) 위, 큰 창들(40~) 아래 */
+#stage-ui{position:fixed;inset:0;z-index:32;pointer-events:none}
+#stage-ui>*{pointer-events:auto}

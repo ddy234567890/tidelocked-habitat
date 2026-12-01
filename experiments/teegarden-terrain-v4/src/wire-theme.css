@@ -504,3 +504,9 @@ body{background-image:linear-gradient(rgba(61,139,255,.06) 1px,transparent 1px),
 .week-rows{gap:4px}
 .week-rows li{flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}
 .week-rows small{flex:0 0 auto;min-width:4.5em}
+
+/* 브리핑 공기 · 물 표시 (2026-12-02) */
+.mk-air{fill:none;stroke:#E8DFC8;stroke-width:1.2;stroke-dasharray:3 5;opacity:.8}
+.mk-in .mk-air{opacity:0;animation:mk-fade .8s ease-out forwards}
+.mk-water{fill:#03081A;stroke:#73A8FF;stroke-width:2}
+.mk-in .mk-water{opacity:0;animation:mk-fade .5s ease-out .3s forwards}

@@ -118,7 +118,13 @@ export function createHexBoard(root, { onPick, onDecide }) {
   notesButton.type = 'button'; notesButton.className = 'fn-open'; notesButton.setAttribute('aria-haspopup', 'dialog');
   notesButton.setAttribute('aria-label', '지난 선택 돌아보기'); notesButton.title = '지난 선택 돌아보기';
   notesButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 16.4 10.6 8.2M13.6 7.9l4 7.2M7.6 18.2h8.8"/><circle cx="5.2" cy="18.2" r="2.4"/><circle cx="12" cy="5.8" r="2.4"/><circle cx="18.8" cy="17.6" r="2.4"/></svg>';
-  (document.querySelector('#local-nav')?.parentElement ?? root).append(notesButton);
+  // 2026-12-02: 현장 화면 버튼들(← 행성으로 · 동굴 보기 · 단면 보기 · 지난 선택)을 3D 화면 칸(#stage, 맨 아래 층) 밖의 앞쪽 층으로 꺼낸다.
+  // 칸 안에 있으면 조종석 틀 · 화면 효과(빛 번짐 · 비네트) 층이 그 위를 덮어 묻혀 보였다. 자리는 그대로 (#stage 가 화면 전체라 좌표가 같다)
+  let front = document.querySelector('#stage-ui');
+  if (!front) { front = document.createElement('div'); front.id = 'stage-ui'; document.body.append(front); }
+  const siteNav = document.querySelector('#local-nav');
+  if (siteNav) front.append(siteNav);
+  front.append(notesButton);
   notesButton.addEventListener('click', () => notes.open());
   let state = null, lastOpen = null;
   // 카메라: 판 좌표에서 지금 비추는 가운데 x 와 위아래 흔들림 y

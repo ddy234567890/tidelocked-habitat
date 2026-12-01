@@ -52,8 +52,11 @@ function forward() {
   finish();
 }
 function showBrief() {
-  if (travel.hidden) return; // 이미 브리핑이다
-  travel.hidden = true; brief.hidden = false;
+  if (travel.hidden || travel.classList.contains('leaving')) return; // 이미 브리핑이다
+  // 2026-12-02: 검은 화면으로 끊기지 않게, 브리핑을 먼저 깔고 이동 화면이 그 위에서 서서히 걷힌다
+  brief.hidden = false;
+  if (reduced) travel.hidden = true;
+  else { travel.classList.add('leaving'); setTimeout(() => { travel.hidden = true; travel.classList.remove('leaving'); }, 900); }
   if (pages) showPage(page); // 보이고 나서야 행성 위치를 잴 수 있다
   else showPlanetMarks($('#brief-art'), undefined);
   nextButton.focus();
@@ -118,13 +121,14 @@ function writeMemo() {
   phase = 'note';
   const current = pages[page], last = page === pages.length - 1;
   const memos = current.notes.map(text => memoLine('', 'now'));
-  $('#brief-report').append(...memos);
-  const done = () => { memos.forEach((line, i) => { line.firstChild.textContent = current.notes[i]; line.classList.remove('typing'); }); setButton(last); };
+  const report = $('#brief-report'), follow = () => { report.scrollTop = report.scrollHeight; }; // 칸 안에서만 쌓이고, 새 메모가 보이게 따라 내려간다 (2026-12-02)
+  report.append(...memos); follow();
+  const done = () => { memos.forEach((line, i) => { line.firstChild.textContent = current.notes[i]; line.classList.remove('typing'); }); follow(); setButton(last); };
   if (reduced) return done();
   let at = 0;
   current.notes.forEach((text, n) => {
     const chars = [...text], target = memos[n];
-    later(at, () => target.classList.add('typing'));
+    later(at, () => { target.classList.add('typing'); follow(); });
     chars.forEach((char, i) => {
       at += MEMO_MS * MEMO_RHYTHM[i % MEMO_RHYTHM.length] * (char === ' ' || char === '·' ? 1.8 : 1);
       later(at, () => { target.firstChild.textContent = chars.slice(0, i + 1).join(''); });
