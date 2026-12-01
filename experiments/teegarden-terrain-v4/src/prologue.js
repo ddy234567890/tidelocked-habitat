@@ -23,6 +23,7 @@ const OPEN_MS = 600;    // 영상 속 띠가 벌어지는 시간
 const OPEN_STEPS = 6;   // 영상은 초당 10장으로 끊겨 움직인다 → 0.6초에 6단계
 const PRELOAD_S = 2.5;  // 영상이 이만큼 남으면 접속 화면을 미리 불러 둔다
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CONFIRM_MS = 1600; // '목적지 확정' 문구를 읽을 시간 (2026-12-02). 그 뒤 접속 화면이 0.5초에 걸쳐 걷히며 이동 화면으로
 
 export function openPrologue(onDone) {
   const params = new URLSearchParams(window.startParams ?? location.search);
@@ -155,13 +156,13 @@ function wire(frame, onDone) {
     window.dispatchEvent(new CustomEvent('prologue:done', { detail: { ...e.detail } }));
     // 다른 행성: 접속 화면(목적지 확정)을 띄운 채 새로 불러온다. 파일로 연 시안(startParams)은 주소가 없어 그대로 시작한다
     const next = window.startParams == null ? planetSearch(e.detail.planet, location.search) : null;
-    if (next) {
-      try { sessionStorage.setItem(KEY, JSON.stringify(e.detail)); } catch { /* 저장이 막혀 있으면 이름 없이 */ }
-      location.href = location.pathname + next;
-      return;
-    }
-    frame.remove();
-    onDone();
+    if (next) try { sessionStorage.setItem(KEY, JSON.stringify(e.detail)); } catch { /* 저장이 막혀 있으면 이름 없이 */ }
+    setTimeout(() => {
+      if (next) { location.href = location.pathname + next; return; }
+      if (reduced) { frame.remove(); onDone(); return; }
+      frame.style.transition = 'opacity .5s ease'; frame.style.opacity = '0';
+      setTimeout(() => { frame.remove(); onDone(); }, 500);
+    }, reduced ? 300 : CONFIRM_MS);
   }, { once: true });
 }
 
