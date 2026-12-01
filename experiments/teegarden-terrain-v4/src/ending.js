@@ -427,15 +427,15 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   root.className = `ending ending-${code}`; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'ending-title');
   root.innerHTML = `
     <div class="ending-frame">
-      <p class="ending-tag rv" style="--d:.3s">${esc(final.tag)}</p>
+      <div class="ending-text">
+        <p class="ending-tag rv" style="--d:.3s">${esc(final.tag)}</p>
+        <p class="ending-code rv" style="--d:.7s">결말 ${ENDINGS[code].n} · ${esc(ENDINGS[code].name)}</p>
+        <h2 id="ending-title" class="rv" style="--d:1.1s">${esc(final.title)}</h2>
+        <p class="ending-line rv" style="--d:1.7s">${esc(final.line)}</p>
+        <p class="ending-cost rv" style="--d:2.3s">${esc(final.cost)}</p>
+        <div class="ending-epilogue rv" style="--d:3.2s"><small>10년 뒤</small><p>${esc(STORY.epilogue[code])}</p></div>
+      </div>
       <div class="ending-main">
-        <div class="ending-text">
-          <p class="ending-code rv" style="--d:.7s">결말 ${ENDINGS[code].n} · ${esc(ENDINGS[code].name)}</p>
-          <h2 id="ending-title" class="rv" style="--d:1.1s">${esc(final.title)}</h2>
-          <p class="rv" style="--d:1.7s">${esc(final.line)}</p>
-          <p class="ending-cost rv" style="--d:2.3s">${esc(final.cost)}</p>
-          <div class="ending-epilogue rv" style="--d:3.2s"><small>10년 뒤</small><p>${esc(STORY.epilogue[code])}</p></div>
-        </div>
         <div class="ending-report rv" style="--d:2s" aria-label="이번 판 기록">
           <h3>이번 판 기록</h3>
           <ul class="ending-gauges">${gauges}</ul>
@@ -444,15 +444,16 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
             <div><dt>쓰러진 사람</dt><dd data-to="${story.peakDown ?? 0}">0</dd></div>
             <div><dt>버틴 기간</dt><dd>${esc(story.report.span)}</dd></div>
           </dl>
-          ${badges.length ? `<h3>얻은 칭호</h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.6 + n * 0.4}s"><b>${esc(title)}</b><small>${esc(why)}</small></li>`).join('')}</ul>` : ''}
+        </div>
+        ${badges.length ? `<div class="ending-badges-box rv" style="--d:3.6s"><h3>얻은 칭호</h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.6 + n * 0.4}s"><b>${esc(title)}</b><small>${esc(why)}</small></li>`).join('')}</ul></div>` : ''}
+        <div class="ending-collect rv" style="--d:4.4s">
+          <h3>결말 모으기 <b>${seen.length} / 5</b></h3>
+          <ul>${slots}</ul>
         </div>
       </div>
-      <div class="ending-collect rv" style="--d:4.4s">
-        <h3>결말 모으기 <b>${seen.length} / 5</b></h3>
-        <ul>${slots}</ul>
-      </div>
-      <div class="ending-actions rv" style="--d:4.8s">
-        <button type="button" class="decide" id="ending-restart">▶ 다른 결말 찾으러 가기</button>
+      <div class="ending-actions" hidden>
+        <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
+        <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
         <details class="ending-story"><summary>되짚어 보기</summary>
           ${cause && code !== 'E5' ? `<p class="ending-cause">${cause.week}주차 「${esc(cause.label)}」에서 ${esc(particle(name, '이', '가'))} 부족해지기 시작했다.</p>` : ''}
           ${verdict ? `<p class="ending-verdict">${esc(verdict)}</p>` : ''}
@@ -461,9 +462,20 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
     </div>`;
   document.body.append(root);
   countUp(root);
-  const button = root.querySelector('#ending-restart');
-  button.addEventListener('click', () => { location.href = location.pathname + restartQuery; });
-  button.focus({ preventScroll: true });
+  // 다시 하기: 같은 행성을 접속 화면 없이 1주차부터 (이름은 이어 쓴다). 우주로 돌아가기: 접속 화면(우주)부터 새로
+  root.querySelector('#ending-restart').addEventListener('click', () => {
+    try { if (window.prologue) sessionStorage.setItem('tidelocked.prologue', JSON.stringify(window.prologue)); } catch { /* 이름 없이 */ }
+    const params = new URLSearchParams(restartQuery);
+    params.set('prologue', '0');
+    location.href = location.pathname + '?' + params;
+  });
+  root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
+  // 글이 다 뜨고 약 5초 뒤 단추가 나타난다
+  const actions = root.querySelector('.ending-actions');
+  setTimeout(() => {
+    actions.hidden = false;
+    actions.querySelector('#ending-restart').focus({ preventScroll: true });
+  }, reducedMotion ? 0 : 5000);
 }
 
 // 5주차 마지막 단계(입주) 결정 버튼: 고른 입주 방식과 게이지를 읽고, 게이지가 다시 그려진 뒤 엔딩을 띄운다
