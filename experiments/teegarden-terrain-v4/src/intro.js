@@ -39,10 +39,15 @@ function finish() {
 }
 function later(ms, run) { timers.push(setTimeout(run, ms)); }
 function stopMotion() { timers.forEach(clearTimeout); timers = []; const done = settle; settle = null; done?.(); }
+// 2026-12-01: 한 장에 한 번만 누르게. 설명이 끝나면 메모는 저절로 적히고,
+// 아직 움직이는 중에 누르면 그 장(설명 + 메모)을 한꺼번에 끝까지 보여 준다
+function completePage() {
+  stopMotion();
+  if (phase === 'talk') { writeMemo(); stopMotion(); }
+}
 function forward() {
   if (!pages) return finish();
-  if (settle) return stopMotion();             // 움직이는 중: 바로 끝까지
-  if (phase === 'talk') return writeMemo();    // 설명 다 들음: 메모하기
+  if (settle || phase === 'talk') return completePage();
   if (page < pages.length - 1) return showPage(page + 1);
   finish();
 }
@@ -103,7 +108,7 @@ function showPage(index, { instant = false } = {}) {
   lines.forEach(line => line.classList.add('wait'));
   chars.forEach((_, i) => later(i * SAY_MS, () => { say.textContent = chars.slice(0, i + 1).join(''); }));
   lines.forEach((line, i) => later(chars.length * SAY_MS + 150 + i * LINE_MS, () => line.classList.replace('wait', 'rise')));
-  later(chars.length * SAY_MS + 150 + lines.length * LINE_MS + 300, () => { settle = null; });
+  later(chars.length * SAY_MS + 150 + lines.length * LINE_MS + 300, () => { settle = null; writeMemo(); }); // 설명이 끝나면 메모는 저절로
   settle = () => { say.textContent = current.say; lines.forEach(line => line.classList.remove('wait', 'rise')); };
 }
 

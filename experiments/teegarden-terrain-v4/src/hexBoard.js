@@ -369,7 +369,7 @@ export function createHexBoard(root, { onPick, onDecide }) {
       return placeTip(node, at);
     }
     tip.classList.remove('locked');
-    const hint = step.status !== 'open' || state.busy ? '' : chosen ? '' : step.selected ? '누르면 이걸로 바꿔요.' : '누르면 이걸로 골라요.';
+    const hint = ''; // 2026-12-01: '누르면 ~' 안내 문장은 넣지 않는다
     tip.innerHTML = `<div class="t-step">STEP ${k + 1} · ${esc(step.short)}${chosen ? ' · <b>고름</b>' : ''}</div>
       <div class="t-name">${esc(c.label)}</div>
       ${c.line ? `<p>${esc(c.line)}</p>` : ''}
@@ -379,16 +379,16 @@ export function createHexBoard(root, { onPick, onDecide }) {
     tip.classList.add('on');
     placeTip(node, at);
   }
-  // 설명은 커서 오른쪽 아래에 붙어 다닌다. 화면 밖으로 넘치면 커서 왼쪽·위로 넘긴다 (화면 좌표, position: fixed)
-  const CURSOR_GAP = 16;
-  function placeTip(node, at) {
-    if (!at) { const r = node.getBoundingClientRect(); at = [r.right - 6, r.top + 6]; }
+  // 2026-12-01: 설명은 육각형 판 바깥(판 위쪽, 자리가 없으면 아래쪽)에 고른 육각형 가운데에 맞춰 띄운다.
+  // 커서를 따라다니면 옆 육각형을 덮어 다른 선택지를 보기 어려웠다 (화면 좌표, position: fixed)
+  const BOARD_GAP = 10;
+  function placeTip(node) {
     tip.classList.add('at-cursor');
-    const w = tip.offsetWidth, h = tip.offsetHeight, [x, y] = at;
-    let left = x + CURSOR_GAP, top = y + CURSOR_GAP;
-    if (left + w > innerWidth - 8) left = x - CURSOR_GAP - w;
-    if (top + h > innerHeight - 8) top = y - CURSOR_GAP - h;
-    tip.style.setProperty('--tx', `${Math.max(8, left)}px`); tip.style.setProperty('--ty', `${Math.max(8, top)}px`);
+    const w = tip.offsetWidth, h = tip.offsetHeight, r = node.getBoundingClientRect(), board = svg.getBoundingClientRect();
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+    let top = board.top - BOARD_GAP - h;
+    if (top < 8) top = Math.min(board.bottom + BOARD_GAP, innerHeight - h - 8);
+    tip.style.setProperty('--tx', `${left}px`); tip.style.setProperty('--ty', `${Math.max(8, top)}px`);
   }
   let touchTimer = 0;
   function hideTip() { tip.classList.remove('on'); clearTimeout(touchTimer); }

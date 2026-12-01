@@ -3,7 +3,8 @@ import { PLANET_SUN, planetRadius } from './planet.js';
 import { starDirection } from './terrain.js';
 
 // 첨부 이미지의 행성 원판 중심과 반지름을 기준으로 읽은 목표 위치다.
-export const PIN_DISK = { plain: [-0.43, 0.52], lavaTube: [-0.30, -0.19], basin: [-0.60, 0.30], rift: [-0.34, -0.24], shore: [0.10, 0.20] };
+// ridge(C 황혼 능선)도 2026-12-01 부터 원판 앞면에 둔다: 예전 각도로는 처음 행성 화면에서 뒤쪽에 숨어 A · B 만 보였다
+export const PIN_DISK = { plain: [-0.43, 0.52], lavaTube: [-0.30, -0.19], ridge: [0.38, 0.12], basin: [-0.60, 0.30], rift: [-0.34, -0.24], shore: [0.10, 0.20] };
 export const LOCAL_SCALE = 0.025;
 export const LOCAL_VIEWS = {
   plain: [10.8, 12.8, 19.2], ridge: [10.8, 12.8, 19.2], lavaTube: [8.5, 3.6, 18.5], basin: [9.5, 14, 20], rift: [-13, 15, 13], shore: [-13.5, 12.5, 15.5],
