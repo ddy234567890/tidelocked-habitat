@@ -75,6 +75,13 @@ body.explore .hud{visibility:visible;opacity:1}
 #dragHint{position:fixed;left:50%;top:62%;transform:translate(-50%,0);z-index:26;pointer-events:none;white-space:nowrap;
   font-family:"NeoDunggeunmo","UniPix",monospace;font-size:20px;line-height:28px;color:#D1E6FF;padding:8px 18px;
   background:rgba(2,4,12,.55);text-shadow:0 0 10px rgba(30,110,255,.7);opacity:0;transition:opacity 1.6s ease}
+#storyCap{position:fixed;left:50%;top:70%;transform:translate(-50%,0);z-index:26;pointer-events:none;max-width:calc(100vw - 32px);text-align:center;
+  font-family:"NeoDunggeunmo","UniPix",monospace;font-size:20px;line-height:30px;color:#D1E6FF;padding:8px 18px;background:rgba(2,4,12,.55);text-shadow:0 0 10px rgba(30,110,255,.7);opacity:0;transition:opacity 1.2s ease}
+#storyCap.on{opacity:1;transition:opacity .3s ease}
+#storyCap.typing::after{content:"▌";margin-left:2px;color:#8FC1FF;animation:capCaret .9s steps(1) infinite}
+@keyframes capCaret{50%{opacity:0}}
+#storyCap.off{opacity:0}
+@media (max-width:700px){#storyCap{font-size:16px;line-height:24px}}
 #dragHint.on{opacity:1;animation:hintBreath 2.4s ease-in-out infinite}
 #dragHint.off{opacity:0!important;animation:none;transition:opacity 2.2s ease}
 @keyframes hintBreath{50%{opacity:.65}}
@@ -284,6 +291,7 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 
 <aside id="info" aria-live="polite" aria-label="천체 기록"></aside>
 <svg id="lead" aria-hidden="true"><polyline points=""/><circle r="3.5"/></svg>
+<div id="storyCap" role="status" aria-live="polite"></div>
 <div id="dragHint" role="status" aria-live="polite">드래그해서 이주 적합 행성을 관측하세요.</div>
 <div id="earthRing" aria-hidden="true"></div>
 
@@ -566,9 +574,9 @@ void main(){
    float sea=mix(.11+.04*sh,(.3+.2*sh)*(.4+.75*max(dif,0.)),day);
    float land=mix(.3,(.74+.24*tx.g)*clamp(.45+.6*dif+(hx*1.4-hy*1.1)*3.,.3,1.),day);
    // 해수면 (2026-12-01): uSea 0 = 지금의 지구 대륙(tx.r) · 1 = 7777년 남은 땅(tx.g). 그 사이는 물이 차오르며 해안선이 안으로 밀려오고, 물가가 밝게 빛난다
-   float th=mix(.42,1.08,uSea),now=smoothstep(.03,.09,tx.g),old=smoothstep(th,th+.07,tx.r)*(1.-step(.999,uSea));
+   float th=mix(.38,1.12,uSea),now=smoothstep(.03,.09,tx.g),old=smoothstep(th,th+.13,tx.r)*(1.-smoothstep(.97,1.,uSea));
    pv=mix(sea,land,max(now,old));
-   pv+=.2*(smoothstep(th-.06,th,tx.r)-smoothstep(th,th+.06,tx.r))*(1.-step(.999,uSea))*(.3+.7*day);
+   pv+=.16*(smoothstep(th-.1,th+.02,tx.r)-smoothstep(th+.02,th+.14,tx.r))*(1.-smoothstep(.97,1.,uSea))*(.3+.7*day);
    float cl=smoothstep(.6,.8,fbm(w*3.2+vec3(uT*.01,0.,0.)))*(1.-.5*smoothstep(.75,1.,abs(w.y)));
    pv=mix(pv,.12+.5*max(dif,0.),cl*.6);
    if(tx.a>.35&&b4(fc)<.5)pv=max(pv,(.5+.35*day)*uCoast);
@@ -615,7 +623,8 @@ addEventListener('resize',resize);
 const st={ctr:[0,0,0],tour:null,phase:'idle',scene:'earth',yaw:0,pitch:0,dist:4.3,vy:0,vp:0,look:null,anim:null,travel:null,sel:null,
   dim:.6,rev:0,trev:0,cx:null,cy:0,F:0,ship:0,name:'',spin0:2.2,coast:0,tcoast:0,sea:1,tsea:1};
 {const h=ypOf(SCN.earth.home);st.yaw=h.yaw;st.pitch=h.pitch;}
-const SEA_SEC=7; // 접속 뒤 지금의 지구가 7777년 모습으로 잠기는 시간 (초)
+const SEA_SEC=10; // (2026-12-01) 잠기는 동안 카메라가 지구에 다가가 있으므로 더 천천히
+const DCLOSE=2.1; // 잠기는 동안 카메라 거리 (클로즈업) // 접속 뒤 지금의 지구가 7777년 모습으로 잠기는 시간 (초)
 const DMIN=1.9,DMAX=40,DHOME=3.4;
 // 아래 안내 글 바꾸기: 새 글은 다시 보인다
 function setHint(t){const h=$('#hint');if(h.textContent!==t){h.textContent=t;h.classList.remove('fade');}}
@@ -635,8 +644,8 @@ async function enterLogin(){ // 프롤로그 종료·건너뛰기·접속 종료
   if(st.phase==='login'||st.phase==='auth'||st.phase==='open')return;
   const my=++loginSeq;
   $$('video,audio').forEach(m=>{try{m.pause();m.muted=true;}catch(_){}});
-  $('#dragHint').classList.remove('on','off');$('#earthRing').classList.remove('on');
-  Object.assign(st,{guided:false,ctr:[0,0,0],tour:null,phase:'login',scene:'earth',travel:null,look:null,sel:null,anim:null,trev:0,rev:0,sea:0,tsea:0,coast:1,tcoast:1,dim:.6,cx:null,dist:4.3}); // 로그인 화면 뒤: 와이어프레임 지구 + 선으로 그린 옛 대륙
+  $('#dragHint').classList.remove('on','off');$('#earthRing').classList.remove('on');$('#storyCap').classList.remove('on','off');
+  Object.assign(st,{guided:false,ctr:[0,0,0],tour:null,phase:'login',scene:'earth',travel:null,look:null,sel:null,anim:null,trev:0,rev:0,sea:0,tsea:0,seaT0:null,coast:1,tcoast:1,dim:.6,cx:null,dist:4.3}); // 로그인 화면 뒤: 와이어프레임 지구 + 선으로 그린 옛 대륙
   {const h=ypOf(SCN.earth.home);st.yaw=h.yaw;st.pitch=h.pitch;}
   buildMarks();
   openInfo(false);document.body.classList.remove('explore','loginOn','frame');$('#endv').classList.remove('show');
@@ -679,6 +688,27 @@ async function connect(name){
 function whenFlooded(fn){const chk=()=>st.sea>=.999?setTimeout(fn,400):setTimeout(chk,150);chk();}
 // 다 잠기면 옛 해안선 선을 끈다 ('옛 해안선' 단추로 다시 켤 수 있다)
 function afterFlood(){whenFlooded(()=>{if(st.phase==='login')return;st.tcoast=0;$('#coast').setAttribute('aria-pressed','false');});}
+// 잠긴 뒤 이야기 (2026-12-01): 자막 두 줄을 차례로 보여 준 뒤 카메라가 물러나고(롱샷), 그다음 드래그 안내와 기록 카드
+const STORY=['7777년 12월 16일 현재 지구의 모습입니다.','해수면은 약 5500년 전인 2026년 12월 16일 대비 5300m 상승하였습니다.'];
+async function floodStory(){
+  const cap=$('#storyCap'),alive=()=>st.phase==='explore'&&st.scene==='earth'&&!st.travel;
+  for(const line of STORY){
+    if(!alive())break;
+    // 타자 치듯 한 글자씩 (끝에 커서 ▌ 가 깜빡이다 사라진다)
+    cap.textContent='';cap.classList.remove('off');cap.classList.add('on','typing');
+    for(let i=1;i<=line.length;i++){if(!alive())break;cap.textContent=line.slice(0,i);await wait(RM?0:line[i-1]===' '?40:62);}
+    await wait(RM?1800:2200);cap.classList.remove('typing');
+    cap.classList.remove('on');cap.classList.add('off');
+    await wait(RM?200:1300);
+  }
+  cap.classList.remove('on');
+  if(!alive())return;
+  if(!st.anim&&!st.tour)animCam(orbit(st.yaw,st.pitch),DHOME,2600); // 롱샷: 지금 보는 방향 그대로 물러난다
+  await wait(RM?0:2400);
+  if(!alive())return;
+  if(!st.guided){$('#dragHint').classList.add('on');$('#earthRing').classList.add('on');}
+  setTimeout(autoCard,900);
+}
 function openView(){ // 로그인 창 테두리가 관측 화면 틀로 넓어져요
   const a=$('#login').getBoundingClientRect(),fx=$('#fx');st.phase='open';
   Object.assign(fx.style,{display:'block',opacity:'1',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px'});
@@ -686,8 +716,8 @@ function openView(){ // 로그인 창 테두리가 관측 화면 틀로 넓어�
   $('#mid').textContent='MIGRATION ROUTE · 이주 경로';$('#conn').textContent='● '+st.name+' 연구원';
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('#view').getBoundingClientRect();
     Object.assign(fx.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',opacity:'0'});}));
-  animCam(SCN.earth.home,DHOME,1800);renderInfo();
-  setTimeout(()=>{fx.style.display='none';if(st.phase!=='open')return;st.phase='explore';document.body.classList.add('explore');if(!st.guided)whenFlooded(()=>{if(st.guided||st.phase!=='explore')return;$('#dragHint').classList.add('on');$('#earthRing').classList.add('on');});setTimeout(autoCard,500);},RM?0:650);
+  animCam(SCN.earth.home,st.sea<.999?DCLOSE:DHOME,1800);renderInfo(); // 아직 잠기는 중이면 지구 가까이
+  setTimeout(()=>{fx.style.display='none';if(st.phase!=='open')return;st.phase='explore';document.body.classList.add('explore');whenFlooded(floodStory);},RM?0:650);
   dispatchEvent(new CustomEvent('prologue:login',{detail:{name:st.name}}));
 }
 
@@ -899,7 +929,9 @@ function frame(now){
   st.dim=ease(st.dim,on?1:(st.phase==='auth'?.9:.6),k);
   if(st.rev<st.trev)st.rev=Math.min(st.trev,st.rev+dt*.7);else st.rev=st.trev;
   st.coast=RM?st.tcoast:ease(st.coast,st.tcoast,1-Math.pow(.004,dt));
-  if(st.rev>=st.trev)st.sea=RM?st.tsea:Math.min(st.tsea,st.sea+dt/SEA_SEC); // 와이어가 다 걷힌 뒤에, 한 방향으로만 차오른다
+  if(st.rev>=st.trev&&st.sea<st.tsea){ // 와이어가 다 걷힌 뒤에, 시계 기준으로 처음과 끝을 천천히 차오른다
+    if(RM)st.sea=st.tsea;else{st.seaT0??=now;const u=Math.min(1,(now-st.seaT0)/1000/SEA_SEC);st.sea=u*u*u*(u*(u*6-15)+10);if(u>=1)st.sea=st.tsea;}
+  }
   let tg;if(on){const r=$('#view').getBoundingClientRect();tg={cx:r.left+r.width/2,cy:r.top+r.height/2,F:(isMobile()?.85:1.15)*Math.min(r.width,r.height)};}
   else tg=isMobile()?{cx:CW*.5,cy:CH*.27,F:CW*.95}:{cx:CW*.72,cy:CH*.5,F:CH*1.15};
   if(st.cx===null){st.cx=tg.cx;st.cy=tg.cy;st.F=tg.F;}
