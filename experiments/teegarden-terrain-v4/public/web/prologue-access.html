@@ -184,6 +184,8 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 #titleLogo svg{width:100%;height:auto;display:block;overflow:visible}
 @keyframes tlFlick{0%,100%{opacity:1}8%{opacity:.86}9%{opacity:1}57%{opacity:1}58%{opacity:.72}60%{opacity:1}}
 #titleLogo .flick{animation:tlFlick 3.6s infinite}
+#titleLogo .tlCaret{animation:tlCaret 1.1s steps(1) infinite}
+@keyframes tlCaret{50%{opacity:0}}
 @media (max-width:980px){#titleLogo{display:none}}
 #ask{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at center,rgba(18,31,92,.3),rgba(2,4,12,.8));-webkit-backdrop-filter:blur(10px) brightness(.6);backdrop-filter:blur(10px) brightness(.6)}
 #ask[hidden]{display:none}
@@ -207,7 +209,7 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 #ask .rings{position:absolute;right:-60px;top:-60px;width:240px;height:240px;opacity:.55;pointer-events:none}
 @keyframes askSpin{to{transform:rotate(360deg)}}
 #ask .rings g{transform-origin:120px 120px;animation:askSpin var(--t,20s) linear infinite}
-@media (prefers-reduced-motion:reduce){#ask .card,#ask .rings g,#titleLogo .flick{animation:none}}
+@media (prefers-reduced-motion:reduce){#ask .card,#ask .rings g,#titleLogo .flick,#titleLogo .tlCaret{animation:none}}
 </style>
 </head>
 <body>
@@ -272,31 +274,27 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 <div id="titleLogo" aria-hidden="true">
  <svg viewBox="0 0 640 300" role="img" aria-label="이제는 더 이상 물러날 곳이 없다 · TEEGARDEN b">
   <defs>
-   <filter id="tlWear" x="-10%" y="-20%" width="120%" height="140%">
-    <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="3" seed="77" result="n"/>
-    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.75" result="holes"/>
-    <feComposite in="SourceGraphic" in2="holes" operator="in" result="worn"/>
-    <feGaussianBlur in="worn" stdDeviation="2" result="g1"/><feGaussianBlur in="worn" stdDeviation="9" result="g2"/><feGaussianBlur in="worn" stdDeviation="24" result="g3"/>
-    <feMerge><feMergeNode in="g3"/><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="worn"/></feMerge>
+   <filter id="tlGlow" x="-10%" y="-40%" width="120%" height="180%">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="g1"/><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="g2"/><feGaussianBlur in="SourceGraphic" stdDeviation="22" result="g3"/>
+    <feMerge><feMergeNode in="g3"/><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="SourceGraphic"/></feMerge>
    </filter>
-   <linearGradient id="tlDay" x1="0" x2="1"><stop offset="0" stop-color="#FF993D"/><stop offset=".85" stop-color="#F2EBDB"/></linearGradient>
-   <linearGradient id="tlNight" x1="0" x2="1"><stop offset="0" stop-color="#73A8FF"/><stop offset="1" stop-color="#2E4DBD"/></linearGradient>
+   <pattern id="tlScan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><rect y="2" width="4" height="2" fill="#000" opacity=".42"/></pattern>
+   <mask id="tlScanMask" maskUnits="userSpaceOnUse" x="-40" y="60" width="720" height="160"><rect x="-40" y="60" width="720" height="160" fill="url(#tlScan)"/></mask>
   </defs>
-  <g class="flick" filter="url(#tlWear)" transform="translate(90 130) scale(.62)">
-   <g fill="#D1E6FF"><path d="M-12 -150L12 -150L118 -88L130 -66L114 -58L4 -122L-4 -122L-114 -58L-130 -66L-118 -88Z"/><path d="M-130 -38L-114 -46V46L-130 38Z"/><path d="M130 -38L114 -46V46L130 38Z"/><path d="M-12 150L12 150L118 88L130 66L114 58L4 122L-4 122L-114 58L-130 66L-118 88Z"/></g>
-   <path d="M0 -78A78 78 0 0 0 0 78Q-22 0 0 -78Z" fill="url(#tlDay)"/><path d="M0 -78A78 78 0 0 1 0 78Q-22 0 0 -78Z" fill="url(#tlNight)"/>
-   <path d="M0 -78Q-22 0 0 78" fill="none" stroke="#F2EBDB" stroke-width="5"/>
-   <circle r="90" fill="none" stroke="#D1E6FF" stroke-width="3" stroke-dasharray="40 10 6 10"/>
-  </g>
-  <g class="flick" filter="url(#tlWear)" font-family="UniPix,NeoDunggeunmo,monospace">
-   <text x="200" y="112" font-size="24" fill="#8FC1FF" letter-spacing="8">이제는 더 이상</text>
-   <text x="196" y="176" font-size="54" fill="#D1E6FF" letter-spacing="3">물러날 곳이 없다</text>
+  <g font-family="UniPix,NeoDunggeunmo,monospace">
+   <text x="2" y="86" font-size="24" fill="#8FC1FF" letter-spacing="10" filter="url(#tlGlow)">이제는 더 이상</text>
+   <g class="flick" mask="url(#tlScanMask)">
+    <text x="6" y="168" font-size="64" fill="#1E6BFF" opacity=".6" letter-spacing="4">물러날 곳이 없다</text>
+    <text x="0" y="164" font-size="64" fill="#EAF3FF" letter-spacing="4" filter="url(#tlGlow)">물러날 곳이 없다</text>
+   </g>
+   <rect class="tlCaret" x="622" y="116" width="16" height="50" fill="#3D8BFF" filter="url(#tlGlow)"/>
   </g>
   <g font-family="UniPix,monospace">
-   <rect x="200" y="196" width="420" height="2" fill="#D1E6FF" opacity=".85"/>
-   <text x="200" y="226" font-size="15" fill="#D1E6FF" letter-spacing="9">TEEGARDEN</text>
-   <text x="620" y="226" font-size="12" fill="#73A8FF" letter-spacing="4" text-anchor="end">YEAR 7777</text>
-   <text x="200" y="252" font-size="12" fill="#6A8CC8" letter-spacing="4">지구 멸망 후 행성 이주 시뮬레이터</text>
+   <rect x="0" y="194" width="640" height="2" fill="#8FC1FF" filter="url(#tlGlow)"/>
+   <rect x="0" y="194" width="96" height="6" fill="#3D8BFF"/>
+   <text x="0" y="230" font-size="18" fill="#DCE6FF" letter-spacing="10" filter="url(#tlGlow)">TEEGARDEN</text>
+   <text x="640" y="230" font-size="13" fill="#8FC1FF" letter-spacing="5" text-anchor="end">YEAR 7777</text>
+   <text x="0" y="258" font-size="13" fill="#6A8CC8" letter-spacing="5">지구 멸망 후 행성 이주 시뮬레이터</text>
   </g>
  </svg>
 </div>

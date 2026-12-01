@@ -16,6 +16,7 @@ import { planetSearch } from './planets/index.js';
 
 const KEY = 'tidelocked.prologue';
 const VIDEO = 'web/prologue.mp4';
+const MUTE_KEY = 'tidelocked.prologue.muted';
 const ACCESS = 'web/prologue-access.html?hold=1';
 const BLACK_MS = 200;   // 영상 속 암전 길이
 const OPEN_MS = 600;    // 영상 속 띠가 벌어지는 시간
@@ -45,11 +46,32 @@ function playVideo(stage, access) {
   video.preload = 'auto';
   video.playsInline = true;
   video.setAttribute('aria-label', '프롤로그 영상');
+  const bar = document.createElement('div');
+  bar.className = 'pro-bar';
+  const sound = document.createElement('button');
+  sound.type = 'button';
+  sound.className = 'pro-sound';
   const skip = document.createElement('button');
   skip.type = 'button';
   skip.className = 'pro-skip';
   skip.textContent = '건너뛰기 ▸';
-  stage.append(video, skip);
+  bar.append(sound, skip);
+  stage.append(video, bar);
+  // 소리 켜고 끄기 (M 키도 된다). 고른 값은 이 브라우저에 남긴다
+  try { video.muted = localStorage.getItem(MUTE_KEY) === '1'; } catch { /* 저장이 막혀 있으면 소리 켬 */ }
+  const showSound = () => {
+    sound.textContent = video.muted ? '소리 꺼짐' : '소리 켜짐';
+    sound.setAttribute('aria-pressed', String(!video.muted));
+    sound.setAttribute('aria-label', video.muted ? '소리 켜기' : '소리 끄기');
+  };
+  const toggleSound = () => {
+    video.muted = !video.muted;
+    try { localStorage.setItem(MUTE_KEY, video.muted ? '1' : '0'); } catch { /* 저장 안 됨 */ }
+    showSound();
+  };
+  sound.addEventListener('click', toggleSound);
+  video.addEventListener('volumechange', showSound);
+  showSound();
 
   let done = false;
   const finish = () => {
@@ -57,9 +79,12 @@ function playVideo(stage, access) {
     done = true;
     try { video.pause(); video.muted = true; } catch { /* 이미 멈춤 */ }
     removeEventListener('keydown', onKey, true);
-    access.reveal(() => video.remove(), () => skip.remove());
+    access.reveal(() => video.remove(), () => bar.remove());
   };
-  const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); finish(); } };
+  const onKey = e => {
+    if (e.key === 'Escape') { e.preventDefault(); finish(); }
+    else if ((e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') && !e.repeat) { e.preventDefault(); toggleSound(); }
+  };
   addEventListener('keydown', onKey, true);
   skip.addEventListener('click', finish);
   video.addEventListener('ended', finish);
@@ -68,6 +93,7 @@ function playVideo(stage, access) {
     if (video.duration && video.duration - video.currentTime < PRELOAD_S) access.load();
   });
 
+  // 소리를 꺼 둔 사람은 막힐 일이 없으니 바로 튼다
   video.play().then(() => skip.focus(), () => askToStart(stage, video, skip));
 }
 
@@ -82,7 +108,6 @@ function askToStart(stage, video, skip) {
   gate.addEventListener('click', () => {
     gate.remove();
     video.currentTime = 0;
-    video.muted = false;
     video.play().then(() => skip.focus(), () => { video.muted = true; video.play().catch(() => {}); });
   }, { once: true });
 }
@@ -150,8 +175,11 @@ function addStyle() {
   style.textContent = `
 .pro-stage{position:fixed;inset:0;z-index:999;background:#000}
 .pro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;image-rendering:pixelated;image-rendering:crisp-edges}
-.pro-skip{position:absolute;right:28px;bottom:24px;z-index:2;font:inherit;font-size:14px;letter-spacing:.08em;color:#6A8CC8;background:none;border:0;padding:6px 10px;cursor:pointer;opacity:.7}
-.pro-skip:hover,.pro-skip:focus-visible{opacity:1;color:#DCE6FF;outline:none;text-shadow:0 0 6px rgba(143,193,255,.7)}
+.pro-bar{position:absolute;right:28px;bottom:24px;z-index:2;display:flex;gap:6px}
+.pro-skip,.pro-sound{font:inherit;font-size:14px;letter-spacing:.08em;color:#6A8CC8;background:none;border:0;padding:6px 10px;cursor:pointer;opacity:.7}
+.pro-skip:hover,.pro-skip:focus-visible,.pro-sound:hover,.pro-sound:focus-visible{opacity:1;color:#DCE6FF;outline:none;text-shadow:0 0 6px rgba(143,193,255,.7)}
+.pro-sound::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;vertical-align:2px;border-radius:50%;background:#8FC1FF;box-shadow:0 0 6px rgba(30,110,255,.9)}
+.pro-sound[aria-pressed="false"]::before{background:none;box-shadow:0 0 0 1px currentColor}
 .pro-gate{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;
   background:#000;border:0;color:#DCE6FF;font:inherit;font-size:16px;letter-spacing:.12em;cursor:pointer}
 .pro-gate small{font-size:13px;color:#6A8CC8;letter-spacing:.1em}
