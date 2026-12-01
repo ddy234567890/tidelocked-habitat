@@ -63,13 +63,12 @@ const STEPS = [
     // 2026-11-28: 노드 아이콘 단추. 처음엔 고른 게 없어 창이 비어 있으니 누르게 하지 않고 무엇을 보여 주는지만 알린다
     target: ['.fn-open'], title: '지난 선택 돌아보기',
     say: ['지금까지 고른 선택을 한 화면에 펼쳐 보여 줘요.'],
-    list: ['왼쪽 → 오른쪽: 고른 차례', '선: 앞 선택이 뒤 선택에 준 영향 (굵을수록 큼)', '파랑은 얻은 게 많은 선택, 주황은 잃은 게 많은 선택', '좌우로 끌어 둘러보고, 휠로 주차마다 당겨 봐요.'],
-    todo: '몇 가지 결정한 뒤에 눌러 보세요.',
+    // 2026-12-01 사용자 요청: '이렇게 하세요' 빼고, 읽는 법(중요한 것)부터 위에. [이름, 설명, 색] 은 왼쪽에 이름표가 붙는 줄
+    list: [['파랑', '얻은 게 많은 선택', 'blue'], ['주황', '잃은 게 많은 선택', 'orange'], ['선', '앞 선택이 뒤 선택에 준 영향 · 굵을수록 커요'], ['순서', '왼쪽에서 오른쪽으로, 고른 차례대로'], ['조작', '좌우로 끌어 둘러보고, 휠로 주차마다 당겨 봐요']],
   },
   {
     target: ['.hb-decide'], title: '결정 버튼',
-    say: ['고른 선지를 확정해요.'],
-    todo: '이제 위치 A · B · C 중 하나를 골라 보세요.',
+    say: ['고른 선지를 확정해요.', '이제 위치 A · B · C 중 하나를 골라 보세요.'],
   },
 ];
 
@@ -161,7 +160,14 @@ function go(next, { fromPress = false, back = false } = {}) {
   current.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   root.querySelector('#guide-title').textContent = step.title;
   root.querySelector('.guide-say').replaceChildren(...(step.say ?? []).map(text => Object.assign(document.createElement('p'), { textContent: text })));
-  root.querySelector('.guide-list').replaceChildren(...(step.list ?? []).map(text => Object.assign(document.createElement('li'), { textContent: text })));
+  root.querySelector('.guide-list').replaceChildren(...(step.list ?? []).map(item => {
+    const li = document.createElement('li');
+    if (!Array.isArray(item)) { li.textContent = item; return li; }
+    const [key, text, tone] = item;
+    li.className = 'gk-row' + (tone ? ' gk-' + tone : '');
+    li.append(Object.assign(document.createElement('b'), { className: 'gk', textContent: key }), Object.assign(document.createElement('span'), { textContent: text }));
+    return li;
+  }));
   root.querySelector('.guide-todo span').textContent = step.todo ?? '';
   root.querySelector('.guide-todo').hidden = !step.todo;
   root.querySelector('.guide-count').textContent = `${index + 1} / ${STEPS.length}`;

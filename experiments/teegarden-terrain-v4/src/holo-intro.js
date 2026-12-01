@@ -121,11 +121,12 @@ if (view) {
     if (!rr.width) return;
     const w = Math.min(rr.width * 0.9, vr.height * 0.34), h = w * 300 / 240;   // 화면에 비해 너무 크지 않게
     Object.assign(ori.style, { left: rr.left - vr.left + (rr.width - w) / 2 + 'px', top: rr.bottom - vr.top - h + 'px', width: w + 'px', height: h + 'px' });
+    ori.classList.add('on'); // 자리를 잡은 뒤에만 보인다 (처음 한 번 엉뚱한 자리에 번쩍이던 것 수정)
   };
   const art = view.querySelector('#brief-art');
   (art ?? view.lastChild).before(holo);
   view.querySelector('canvas.scene')?.addEventListener('painted', place);
   addEventListener('resize', () => requestAnimationFrame(place));
-  new MutationObserver(() => requestAnimationFrame(place)).observe(document.querySelector('#intro-brief'), { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => { if (document.querySelector('#intro-brief').hidden) ori.classList.remove('on'); requestAnimationFrame(place); }).observe(document.querySelector('#intro-brief'), { attributes: true, attributeFilter: ['hidden'] });
   requestAnimationFrame(place);
 }
