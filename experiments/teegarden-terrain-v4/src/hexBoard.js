@@ -427,8 +427,9 @@ export function createHexBoard(root, { onPick, onDecide }) {
     showTip(n, [e.clientX, e.clientY]);
     clearTimeout(touchTimer); touchTimer = setTimeout(() => tip.classList.remove('on'), n.classList.contains('s-lock') ? 2600 : 1800);
   });
-  decideButton.addEventListener('click', () => {
+  decideButton.addEventListener('click', e => {
     if (decideButton.disabled || cheering) return;
+    if (e.isTrusted) window.sfx?.confirm(); // 확정 버튼을 직접 누를 때도 같은 효과음 (bgm.js)
     if (allDone(state)) cheer(); else onDecide();
   });
 

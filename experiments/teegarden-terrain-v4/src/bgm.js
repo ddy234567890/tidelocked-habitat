@@ -180,9 +180,10 @@ style.textContent = `
 document.head.append(style);
 
 // ── 효과음 (2026-12-02 사용자 요청) ──
-// 선택지 육각형 버튼을 마우스로 눌렀을 때만: public/web/sfx-confirm.mp3 「Holo Confirm True Echo Subtle」 (hexBoard.js 가 sfx.confirm() 을 부른다)
+// 선택지 육각형 버튼과 확정 버튼을 마우스로 눌렀을 때만: public/web/sfx-confirm.mp3 「Holo Confirm True Echo Subtle」 (hexBoard.js 가 sfx.confirm() 을 부른다)
 // BGM 끄기와는 따로 늘 켜져 있다. 바로 나도록 미리 불러 둔다
-const SFX = { confirm: { src: 'web/sfx-confirm.mp3', volume: 0.6 } };
+// 볼륨 0.25 (2026-12-02 조절): 0.6 은 배경음악보다 훨씬 컸다. 효과음 원본이 -14 LUFS 로 커서, 배경음악(약 -27)보다 살짝만 들리게 맞춤
+const SFX = { confirm: { src: 'web/sfx-confirm.mp3', volume: 0.25 } };
 const sfxBuffers = {}, sfxAudio = {};
 for (const [name, { src }] of Object.entries(SFX)) {
   fetch(src).then(r => { if (!r.ok) throw new Error(); return r.arrayBuffer(); })
