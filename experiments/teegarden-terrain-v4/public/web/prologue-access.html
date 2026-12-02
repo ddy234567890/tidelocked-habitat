@@ -257,11 +257,17 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
   background:radial-gradient(circle,rgba(115,168,255,.46) 0%,rgba(46,100,230,.26) 28%,rgba(30,110,255,.10) 52%,transparent 70%);animation:dg-breathe 4.5s ease-in-out infinite}
 .dirglow .bm{left:-4vmin;top:-11vmin;width:84vmin;height:22vmin;border-radius:50%;transform-origin:4vmin 50%;transform:rotate(var(--a,180deg));
   background:linear-gradient(90deg,rgba(61,139,255,.42),rgba(46,77,189,.2) 50%,transparent);filter:blur(20px);animation:dg-beam 4.5s ease-in-out infinite}
-  background:linear-gradient(90deg,rgba(209,230,255,.20),rgba(61,139,255,.09) 45%,transparent 90%);clip-path:polygon(0 38%,100% 0,100% 100%,0 62%);filter:blur(12px);animation:dg-beam 4.5s ease-in-out infinite}
 .dirglow .hz{position:absolute;left:-48px;top:-48px;width:96px;height:96px;border-radius:50%;pointer-events:none;cursor:var(--cur-pointer)}
 .dirglow.on .hz{pointer-events:auto}
 @keyframes dg-breathe{50%{opacity:.7;transform:scale(1.08)}}
 @keyframes dg-beam{50%{opacity:.6}}
+/* 빛무리 모으기 (2026-12-03 사용자 요청): --k(0~1) = 그쪽을 얼마나 향했는지 + 머문 시간.
+   모양·색은 그대로 두고, 퍼져 있던 빛이 작고 진하게 모이기만 한다 (화살표 같은 뚜렷한 표식은 쓰지 않는다) */
+.dirglow{--k:0}
+.dirglow .gl{scale:calc(1 - .84*var(--k));filter:brightness(calc(1 + 2.2*var(--k))) saturate(calc(1 + .4*var(--k)))}
+.dirglow .gl::after{content:"";position:absolute;inset:0;border-radius:50%;opacity:var(--k);
+  background:radial-gradient(circle,rgba(209,230,255,.95) 0%,rgba(115,168,255,.7) 14%,rgba(61,139,255,.35) 30%,transparent 55%)}
+.dirglow .bm{scale:calc(1 - .65*var(--k));opacity:calc(1 - .55*var(--k))}
 @media (prefers-reduced-motion:reduce){.dirglow .gl,.dirglow .bm{animation:none}}
 
 /* 힌트 카드 (티가든 별): 작게, 줄은 정해 둔 자리에서만 바꾼다 (2026-12-02) */
@@ -831,7 +837,7 @@ function renderInfo(){const sc=SCN[st.scene],o=st.sel;
       (sc.type?'<div class="act"><button id="pick" class="main" type="button">목적지로 확정 ▶</button></div>':'');
   }
   const pk=P||(o?null:st.scene),p=$('#pick');
-  if(p)p.onclick=()=>{const ps=SCN[pk];askGo(ps,p,()=>{$('#endT').textContent='목적지 확정: '+ps.ko+' · 난이도 '+ps.level;$('#endv').classList.add('show');
+  if(p)p.onclick=()=>{const ps=SCN[pk];askGo(ps,p,()=>{ // 2026-12-03: '목적지 확정' 글자 화면(#endv)은 띄우지 않고 바로 이동 화면으로
       dispatchEvent(new CustomEvent('prologue:done',{detail:{name:st.name,planet:pk}}));});};
   $('#info .x').onclick=()=>{st.sel=null;openInfo(false);hovKey=undefined;for(const x of SCN[st.scene].list)x.el&&x.el.classList.remove('sel');};
   $('#infoBtn').textContent=sc.type?sc.ko+' · 목적지 확정 ▸':sc.ko+' 기록 ▸';$('#infoBtn').classList.toggle('cta',!!sc.type);$('#infoBtn').style.display=st.ov?'none':''; // 전경에서는 b · c 를 직접 고르게 한다
@@ -947,6 +953,7 @@ cv.addEventListener('pointerup',e=>{if(!down||st.phase!=='explore'||st.travel||s
   const sc=SCN[st.scene],cam=camPos(),f=st.look||norm(sub(st.ctr,cam)),r=sideOf(f),u=cross(r,f);
   const d=norm(add(f,add(mul(r,(e.clientX-st.cx)/st.F),mul(u,-(e.clientY-st.cy)/st.F))));
   let best=null,bt=1e9;sc.sph.forEach((o,i)=>{const oc=sub(cam,o.p),b=dot(oc,d),c=dot(oc,oc)-o.r*o.r,h=b*b-c;if(h>0){const t=-b-Math.sqrt(h);if(t>0&&t<bt){bt=t;best=i;}}});
+  if(best!==null)window.__pressAt=performance.now(); // 행성을 누른 것도 '누를 수 있는 것' → 클릭 소리 (게임 쪽 bgm.js 가 본다)
   if(best===0&&st.ov)select(BSELF);
   else if(best===0){clearTimeout(hideT);cardAt='planet';st.sel=null;renderInfo();openInfo(true);st.pin=true;}
   else if(best!==null){const o=sc.list.find(x=>x.kind==='local'&&x.sph===best);if(o)select(o);}
@@ -1044,7 +1051,7 @@ function frame(now){
     if(on&&!st.travel){if(inside&&!occl)mode='show';else if(o.dest&&!inside)mode='edge';}
     if(o.ovOnly&&!st.ov)mode='hide';
     o.el.classList.toggle('edge',mode==='edge');
-    if(o.glow)o.glow.classList.toggle('on',mode==='edge');
+    if(o.glow)o.glow.classList.toggle('on',mode==='edge'&&!sc.type); // 빛무리는 지구에서 티가든 쪽으로 이끌 때만 (2026-12-03: 티가든 계에 도착하면 끔)
     o.el.style.opacity=mode==='show'?1:0;o.el.setAttribute('aria-hidden',mode==='hide');o.hit.style.pointerEvents=mode==='show'?'':'none';o.lab.style.pointerEvents='none';o.hit.tabIndex=mode==='show'?0:-1;
     if(mode==='edge'){let dx=X,dy=-Y;if(z<=0&&Math.hypot(dx,dy)<1e-3)dx=1;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
       const hw=vr.width/2-90,hh=vr.height/2-50,t=Math.min(Math.abs(hw/(dx||1e-6)),Math.abs(hh/(dy||1e-6)));
@@ -1053,8 +1060,13 @@ function frame(now){
       if(o.glow){const bw=vr.width/2,bh=vr.height/2,tb=Math.min(Math.abs(bw/(dx||1e-6)),Math.abs(bh/(dy||1e-6)));
         const ex=cx2+dx*tb,ey=(vr.top+vr.bottom)/2+dy*tb;   // 화면 테두리 위의 점
         o.glow.style.transform='translate('+Math.round(ex)+'px,'+Math.round(ey)+'px)';
-        o.glow.style.setProperty('--a',(Math.atan2(-dy,-dx)*180/Math.PI).toFixed(1)+'deg');}}
-    else{const P2=o.dest&&SCN[o.dest].type?SCN[o.dest]:null;
+        o.glow.style.setProperty('--a',(Math.atan2(-dy,-dx)*180/Math.PI).toFixed(1)+'deg');
+        // 빛무리 모으기: 별 쪽을 향할수록(각도) + 빛이 떠 있는 시간이 길수록 작고 진하게 모인다
+        const nowT=performance.now();if(!o._g0)o._g0=nowT;
+        const cs=dot(norm(v),f),kA=Math.min(1,Math.max(0,(cs+.55)/1.25)),kT=Math.min(1,(nowT-o._g0)/10000);
+        const kk=Math.min(1,kA*.75+kT*.3);o._k=(o._k??0)+(kk-(o._k??0))*.08;
+        o.glow.style.setProperty('--k',o._k.toFixed(3));}}
+    else{if(o.glow){o._g0=0;o._k=0;}const P2=o.dest&&SCN[o.dest].type?SCN[o.dest]:null;
       const tx=(o.dest?'▶ ':'')+o.ko+(o.goal&&o.sub?'<small>'+o.sub+'</small>':P2?'<small>난이도 '+P2.level+'</small>':'');if(o._t!==tx){o._t=tx;o.lab.innerHTML=tx;}}
     if(mode!=='hide')o.el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
     o._p=mode==='hide'?null:[x,y,mode==='edge'];

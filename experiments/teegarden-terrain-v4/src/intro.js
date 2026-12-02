@@ -2,7 +2,8 @@ import { PLANET } from './planets/index.js';
 import { WEEKS } from './choices.js';
 import { lecture, showPlanetMarks, resetPlanetMarks } from './planet-brief.js';
 import { openPrologue } from './prologue.js';
-import { warp, launchPlanet, scanReveal } from './holo-intro.js'; // 이동 화면의 초공간 도약 · 안내 흐림 (2026-11-29 홀로그램 버전)
+import { ICONS, iconOf } from './hexIcons.js';
+import { warp, slowWarp, boostStars, launchPlanet, scanReveal } from './holo-intro.js'; // 이동 화면의 초공간 도약 · 안내 흐림 (2026-11-29 홀로그램 버전)
 const { hud } = PLANET;
 
 // 시작 화면: ⓪ 이동 중 → ① 브리핑(탐사 로봇 보고) → 결정 화면. 팀 디자인 캔버스 「1주차 화면 3종」을 따른다.
@@ -109,14 +110,14 @@ function showPage(index, { instant = false } = {}) {
   const say = $('#brief-bubble'), lines = paragraphs(current.lines, 'say-line');
   $('#brief-lines').replaceChildren(...lines);
   // 아래 칸: 앞 장까지 적은 메모
-  $('#brief-report').replaceChildren(...pages.slice(0, index).flatMap(item => item.notes).map(text => memoLine(text)));
+  $('#brief-report').replaceChildren(); // 2026-12-02: 메모 줄은 쓰지 않는다
   showPlanetMarks($('#brief-art'), current.art, { animate });
   $('#brief-page').hidden = false;
   $('#brief-page').textContent = `${index + 1} / ${pages.length}`;
   setButton(false);
   if (!animate) {
     say.textContent = current.say;
-    if (instant) { phase = 'note'; $('#brief-report').append(...current.notes.map(text => memoLine(text))); setButton(index === pages.length - 1); }
+    if (instant) { phase = 'note'; setButton(index === pages.length - 1); }
     return;
   }
   // ORI 가 정보 창을 새로 띄우듯 말풍선이 빛줄기 쪽에서 펼쳐진다 (2026-12-02)
@@ -132,8 +133,12 @@ function showPage(index, { instant = false } = {}) {
   settle = () => { say.textContent = current.say; lines.forEach(line => line.classList.remove('wait', 'rise')); };
 }
 
-/** 강의 한 장의 ② 메모: 아래 칸에 그 장의 요약이 타자 치듯 천천히 적힌다 */
+/** 강의 한 장의 ② 메모. 2026-12-02: 안내 멘트가 아래 칸으로 들어가며 메모 줄은 쓰지 않는다 (사용자 요청) */
 function writeMemo() {
+  stopMotion();
+  phase = 'note'; setButton(page === pages.length - 1);
+}
+function writeMemoTyped() {
   stopMotion();
   phase = 'note';
   const current = pages[page], last = page === pages.length - 1;
@@ -163,8 +168,25 @@ document.querySelector('.brief-view canvas.scene')?.addEventListener('painted', 
   if (!brief.hidden) showPlanetMarks($('#brief-art'), pages?.[page].art, { animate: false });
 });
 
+// 2026-12-02 (사용자 요청): 다음 주차 브리핑에서 아래 칸 바로 위에 지금까지 고른 토큰을 주차 차례대로 보인다
+const HEX = Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i + Math.PI / 6; return `${(26 * Math.cos(a)).toFixed(1)},${(26 * Math.sin(a)).toFixed(1)}`; }).join(' ');
+function showPicks(picks = []) {
+  const box = $('#brief-picks');
+  box.hidden = !picks.length;
+  box.replaceChildren(...picks.map(({ week, choice }, i) => {
+    const item = document.createElement('div');
+    item.className = 'pick' + (i && picks[i - 1].week !== week ? ' new-week' : '');
+    item.style.setProperty('--i', i);
+    item.title = `WEEK ${week} · ${choice.label}`;
+    item.innerHTML = `<svg viewBox="-30 -30 60 60" aria-hidden="true"><polygon points="${HEX}"/><g transform="translate(-12 -12)">${ICONS[iconOf(choice.id)]}</g></svg><small>W${week}</small><span></span>`;
+    item.querySelector('span').textContent = choice.label;
+    return item;
+  }));
+}
+
 /** 브리핑 글과 주차 탭을 채운다. 탭은 지금까지 온 주차(reached)까지만 만든다 */
-function fillBrief(week, texts, reached, onTab) {
+function fillBrief(week, texts, reached, onTab, picks) {
+  showPicks(picks);
   if (week.week === 1) {
     pages = lecture.pages; page = 0;
     resetPlanetMarks();
@@ -172,8 +194,8 @@ function fillBrief(week, texts, reached, onTab) {
   } else {
     pages = null; stopMotion();
     $('#brief-bubble').textContent = week.brief;
-    $('#brief-lines').replaceChildren();
-    $('#brief-report').replaceChildren(...paragraphs([week.goal, ...texts]));
+    $('#brief-lines').replaceChildren(...paragraphs([week.goal, ...texts].filter(Boolean), 'say-line'));
+    $('#brief-report').replaceChildren();
     showPlanetMarks($('#brief-art'), undefined); $('#brief-page').hidden = true;
     nextButton.textContent = '▶▶'; nextButton.classList.remove('start'); nextButton.setAttribute('aria-label', '다음');
   }
@@ -188,9 +210,9 @@ function fillBrief(week, texts, reached, onTab) {
 }
 
 /** 그 주 브리핑을 띄운다. texts 는 앞 선택에 맞는 상황 문장이다 */
-export function openBriefing(week, texts, reached, onTab) {
+export function openBriefing(week, texts, reached, onTab, picks = []) {
   intro.hidden = false; travel.hidden = true; brief.hidden = false;
-  fillBrief(week, texts, reached, onTab);
+  fillBrief(week, texts, reached, onTab, picks);
   document.addEventListener('keydown', onKey);
   nextButton.focus();
 }
@@ -209,9 +231,14 @@ function startTravel() {
   const fill = $('#travel-fill'), rocket = $('#travel-rocket'), pct = $('#travel-pct'), bar = $('#travel-bar');
   if (!reduced) warp(travel, TRAVEL_MS);
   const start = performance.now();
+  // 2026-12-03 사용자 요청: 도약 끝에 행성이 뜨던 화면은 없애고, 터널이 점점 느려지다가(SLOW~END) 그대로 흐르는 별 무리(브리핑)로 넘어간다
+  const SLOW = 0.55, END = 0.84;
   const step = time => {
     if (travel.hidden) return;
-    const t = Math.min((time - start) / TRAVEL_MS, 1), percent = Math.round(t * 100);
+    const raw = (time - start) / TRAVEL_MS;
+    if (!reduced && raw > SLOW) slowWarp(travel, (raw - SLOW) / (END - SLOW));
+    if (raw >= END && !reduced) { fill.style.width = '100%'; pct.textContent = '100%'; boostStars(); showBrief(); return; }
+    const t = Math.min(reduced ? raw : raw / END, 1), percent = Math.round(t * 100);
     fill.style.width = percent + '%';
     rocket.style.left = `calc(${percent}% - ${percent / 100 * 132}px)`; // 로켓이 끝에서 트랙 밖으로 나가지 않게
     pct.textContent = percent + '%'; bar.setAttribute('aria-valuenow', String(percent));

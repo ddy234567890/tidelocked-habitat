@@ -29,19 +29,21 @@
    <!-- 행성 뒤 네모 칸과 1주차 행성 강의의 선 표시 (src/planet-brief.js) -->
    <div class="brief-panel" aria-hidden="true" hidden></div>
    <svg id="brief-art" class="brief-art" role="img" aria-label="행성 표시: 별 쪽 절반은 낮, 반대쪽 절반은 밤, 그 사이는 경계" hidden></svg>
-   <div class="bubble"><span class="who">ORI-07 · 탐사 로봇</span><p id="brief-bubble"></p>
-    <div class="bubble-lines" id="brief-lines"></div></div>
+   <!-- 다음 주차 브리핑: 지금까지 고른 토큰 (intro.js showPicks) -->
+   <div class="brief-picks" id="brief-picks" aria-label="지금까지 고른 선택" hidden></div>
   </div>
   <div class="brief-box">
    <div class="tabs" id="brief-tabs" role="tablist" aria-label="주차"></div>
    <div class="brief-body">
-    <div class="avatar" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="#9DB6FF" stroke-width="2"><rect x="13" y="7" width="14" height="14"/><path d="M6 36v-4c0-5 6-8 14-8s14 3 14 8v4"/></svg></div>
+    <div class="avatar bx-ori" aria-hidden="true"><svg viewBox="0 0 240 300"><g fill="none" stroke="#8FC1FF"><path d="M40 130Q40 30 120 30Q200 30 200 130Q200 210 120 220Q40 210 40 130Z" fill="rgba(61,139,255,.14)" stroke-width="3"/><rect x="58" y="96" width="124" height="48" rx="22" fill="#02040C" stroke="#D1E6FF" stroke-width="3"/><path class="hb-eyes" d="M80 120H106M134 120H160" stroke-width="8" stroke-linecap="round"/><path d="M40 130H28V160H40M200 130H212V160H200" stroke-width="3"/><path d="M110 220V244H130V220" stroke-width="3"/></g><path d="M110 246L120 286L130 246Z" fill="rgba(143,193,255,.55)"/></svg></div>
+    <!-- 2026-12-02: ORI 안내 멘트를 아래 칸 안으로 (예전 위쪽 말풍선 자리에서 옮김) -->
+    <div class="bubble bx-say"><span class="who">ORI-07 · 탐사 로봇</span><p id="brief-bubble"></p>
+     <div class="bubble-lines" id="brief-lines"></div></div>
     <div class="report" id="brief-report"></div>
     <span class="brief-page" id="brief-page" hidden></span>
     <button type="button" class="next" id="intro-next" aria-label="다음">▶▶</button>
    </div>
   </div>
-  <p class="foot-keys">다음 ▶ · 확정 <kbd>OK</kbd></p>
  </section>
 </div>
 

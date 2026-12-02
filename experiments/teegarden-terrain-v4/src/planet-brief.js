@@ -46,11 +46,7 @@ export function showPlanetMarks(svg, level, { animate = true } = {}) {
   const target = level ? LEVELS.indexOf(level) : -1;
   const place = planetOnScreen(svg.parentElement);
   placePanel(svg.parentElement, place);
-  const bubble = svg.parentElement.querySelector('.bubble');
-  bubble.style.maxWidth = '';
-  // 말풍선 글이 행성 칸에 닿지 않게 (넓은 화면에서만. 좁은 화면은 말풍선이 아래에 있다)
-  const room = place?.box ? place.box[0] - 24 - bubble.offsetLeft : 0;
-  if (innerWidth > 1100 && room > 280) bubble.style.maxWidth = room + 'px';
+  // 2026-12-02: 말풍선은 아래 칸으로 옮겨 행성 칸과 겹칠 일이 없다
   if (target < 0 || !place) { svg.toggleAttribute('hidden', true); svg.replaceChildren(); shown = -1; return; }
   const { width, height, cx, cy, r } = place, { art } = lecture;
   svg.toggleAttribute('hidden', false);
