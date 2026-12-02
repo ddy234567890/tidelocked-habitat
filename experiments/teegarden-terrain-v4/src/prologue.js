@@ -135,6 +135,7 @@ function makeAccess(onDone, stage) {
     afterBlack();
     beforeOpen();               // 영상을 내리면 검은 바탕만 남는다 (영상 끝도 검은 화면이라 이어진다)
     await load();
+    window.dispatchEvent(new CustomEvent('prologue:access', { detail: { frame } })); // 접속 곡을 튼다 (bgm.js)
     const inner = frame.contentWindow;
     // 접속 화면은 0.2초 검게 있다가 밝아진다. 그 0.2초를 암전으로 쓰고, 밝아지는 동안 띠가 벌어진다 (영상 속 전환과 같은 순서)
     try { inner.PrologueLogin?.start(); } catch { /* 접속 화면이 다른 판이면 스스로 시작한다 */ }
