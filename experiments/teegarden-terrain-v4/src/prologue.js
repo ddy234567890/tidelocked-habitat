@@ -23,7 +23,7 @@ const OPEN_MS = 600;    // 영상 속 띠가 벌어지는 시간
 const OPEN_STEPS = 6;   // 영상은 초당 10장으로 끊겨 움직인다 → 0.6초에 6단계
 const PRELOAD_S = 2.5;  // 영상이 이만큼 남으면 접속 화면을 미리 불러 둔다
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const CONFIRM_MS = 1600; // '목적지 확정' 문구를 읽을 시간 (2026-12-02). 그 뒤 접속 화면이 0.5초에 걸쳐 걷히며 이동 화면으로
+const CONFIRM_MS = 150; // 2026-12-03: '목적지 확정' 문구 화면을 없애 바로 넘어간다 (전엔 1.6초). 그 뒤 접속 화면이 0.5초에 걸쳐 걷히며 이동 화면으로
 
 export function openPrologue(onDone) {
   const params = new URLSearchParams(window.startParams ?? location.search);

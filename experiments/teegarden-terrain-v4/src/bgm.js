@@ -182,7 +182,8 @@ document.head.append(style);
 
 // ── 효과음 (2026-12-02 사용자 요청) ──
 // 선택지 육각형 버튼과 확정 버튼을 마우스로 눌렀을 때만: public/web/sfx-confirm.mp3 「Holo Confirm True Echo Subtle」 (hexBoard.js 가 sfx.confirm() 을 부른다)
-// 그 밖의 클릭(다른 버튼, 빈 곳, 접속 화면 안까지)은 모두 public/web/sfx-ping.mp3 「Tidelocked 02 Holo Ping」 (2026-12-02 요청).
+// 그 밖의 버튼 클릭(접속 화면 안까지)은 public/web/sfx-ping.mp3 「Tidelocked 02 Holo Ping」 (2026-12-02 요청).
+//   2026-12-03 사용자 요청: 빈 곳 · 글자 · 배경을 누른 건 소리 없음. 실제로 누를 수 있는 버튼 · 탭 · 표시를 눌렀을 때만 (pressable).
 //   같은 클릭에서 확인음이 났으면 ping 은 내지 않는다. 끌어서 돌리기(드래그)는 클릭이 아니라 소리 없음.
 // BGM 끄기와는 따로 늘 켜져 있다. 바로 나도록 미리 불러 둔다
 // 볼륨 0.25 (2026-12-02 조절): 0.6 은 배경음악보다 훨씬 컸다. 효과음 원본이 -14 LUFS 로 커서, 배경음악(약 -27)보다 살짝만 들리게 맞춤
@@ -239,6 +240,14 @@ window.sfx = { confirm: () => { lastConfirm = performance.now(); playSfx('confir
 const DRAG = 6; // px: 이보다 많이 움직였다 뗀 것은 드래그
 // 2026-12-02 수정: 예전엔 setTimeout 뒤에 냈는데, Safari 는 그때를 사용자 동작 밖으로 봐서 소리를 막았다 →
 //   클릭 시작(capture)에 시각만 적고, 클릭이 다 퍼진 끝(bubble)에서 그 자리에서 바로 낸다
+// 누를 수 있는 것: 버튼 · 링크 · 탭 · 버튼 역할을 하는 표시 · 접속 화면의 천체 이름표(.mk span). 꺼진(disabled) 버튼은 빼고.
+// 접속 화면에서 3D 행성을 직접 누른 것은 그 화면이 __pressAt 에 시각을 적어 알려 준다 (prologue-access.html)
+const PRESSABLE = 'button,a[href],summary,select,input[type="button"],input[type="submit"],input[type="checkbox"],input[type="radio"],[role="button"],[role="tab"],[role="link"],[role="option"],[role="menuitem"],[role="switch"],.mk span';
+function pressable(target, win) {
+  if (performance.now() - (win.__pressAt ?? -1e9) < 400) return true;
+  const el = target?.closest?.(PRESSABLE);
+  return !!el && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
+}
 function listenClicks(win) {
   let down = null, clickAt = -1;
   win.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; }, true);
@@ -247,6 +256,7 @@ function listenClicks(win) {
     if (!e.isTrusted) return; // 코드가 대신 누른 클릭은 소리 없음
     if (down && e.detail > 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > DRAG) return;
     if (lastConfirm >= clickAt) return; // 이 클릭에서 확인음이 났다
+    if (!pressable(e.target, win)) return;   // 2026-12-03: 빈 곳 · 글자 · 화면을 누른 건 소리 없음. 누를 수 있는 버튼만
     playSfx('ping');
   });
 }

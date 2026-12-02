@@ -643,7 +643,9 @@ try {
   // 주차 브리핑: 다음 주로 넘어갈 때 뜨고, 왼쪽 주차 탭이나 브리핑의 탭으로 지난 주 것을 다시 본다
   const showBrief = number => {
     const shown = WEEKS[number - 1];
-    openBriefing(shown, [...textsFor(shown.situation, selection), ...(number === week ? events.hintFor(week) : [])], week, showBrief);
+    // 그 주 전까지 결정한 토큰 (브리핑 아래 칸 위에 보인다)
+    const picks = WEEKS.slice(0, number - 1).flatMap(w => w.steps.map(s => ({ week: w.week, choice: decided[s.id] && s.choices.find(c => c.id === selection[s.id]) }))).filter(p => p.choice);
+    openBriefing(shown, [...textsFor(shown.situation, selection), ...(number === week ? events.hintFor(week) : [])], week, showBrief, picks);
   };
   // 왼쪽 탭: '현재'는 게이지·기온·산소, W1·W2… 는 그 주차로 돌아가거나 브리핑을 띄우지 않고 그 주 요약을 보여 준다
   $('#hud .tab-now').addEventListener('click', () => { summaryWeek = null; updateHud(mode === 'local' && !transition); });

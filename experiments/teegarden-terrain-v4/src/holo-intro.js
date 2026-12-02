@@ -14,12 +14,25 @@ const RING_COLORS = ['#D1E6FF', '#8FC1FF', '#73A8FF', '#3D8BFF', '#D1E6FF', '#8F
 const RING_DASH = ['14 4 3 9 22 6 2 12 9 19', '0.4 1.6 0.4 1.6 0.4 9 0.4 22', '30 8 6 14 20 22', '8 12 3 20 14 43', '2 3', '40 6 4 50', '6 94', '18 5 3 11 26 37', '3 7', '50 50'];
 const RING_W = [1, 3, 1.4, 6, 1, 2, 1, 4, 1.2, 2.5];
 
+/** 도약이 끝날 때 (2026-12-03 사용자 요청): 터널의 별줄기 · 고리가 점점 느려진다. u: 0(원래 속도) → 1(거의 멈춤) */
+export function slowWarp(travel, u) {
+  const e = 1 - (1 - Math.min(1, Math.max(0, u))) ** 2;
+  travel.querySelector('.hw-hyper')?.getAnimations({ subtree: true }).forEach(a => {
+    if (a.effect?.target?.classList?.contains('hw-hyper')) return; // 터널 전체가 나타나고 사라지는 흐름은 그대로
+    a.playbackRate = 1 - 0.82 * e;
+  });
+}
+/** 브리핑의 흐르는 별 무리를 빠르게 시작해 천천히 늦춘다 — 도약 감속이 그대로 이어지게 */
+let starBoost = null;
+export function boostStars(from = 7, ms = 2800) { starBoost = { from, ms, t0: performance.now() }; }
+
 export function warp(travel, ms) {
   travel.querySelector('.hw')?.remove();
   const root = document.createElement('div');
   root.className = 'hw'; root.setAttribute('aria-hidden', 'true');
   root.style.setProperty('--hw-ms', ms + 'ms');
-  const rings = RING_COLORS.map((c, i) => `<g class="hw-zoom" style="--dl:${(-i * 0.13).toFixed(2)}s;--t:${(0.9 + rnd(i) * 0.5).toFixed(2)}s;--rot:${Math.round((rnd(i + 9) - 0.5) * 60)}deg"><circle cx="800" cy="450" r="${80 + (i % 3) * 12}" stroke="${c}" stroke-width="${RING_W[i]}" pathLength="100" stroke-dasharray="${RING_DASH[i]}"/></g>`).join('');
+  // 2026-12-03 사용자 요청: 원이 너무 많고 세서 과하다 → 터널 고리는 절반(5개)만, 힘 모음 고리는 2개만
+  const rings = RING_COLORS.map((c, i) => i % 2 ? '' : `<g class="hw-zoom" style="--dl:${(-i * 0.13).toFixed(2)}s;--t:${(0.9 + rnd(i) * 0.5).toFixed(2)}s;--rot:${Math.round((rnd(i + 9) - 0.5) * 60)}deg"><circle cx="800" cy="450" r="${80 + (i % 3) * 12}" stroke="${c}" stroke-width="${RING_W[i]}" pathLength="100" stroke-dasharray="${RING_DASH[i]}"/></g>`).join('');
   const spokes = Array.from({ length: 36 }, (_, i) => {
     const a = (i * 10 + rnd(i) * 6) * Math.PI / 180;
     return `<path d="M${(800 + Math.cos(a) * 60).toFixed(0)} ${(450 + Math.sin(a) * 60).toFixed(0)}L${(800 + Math.cos(a) * 1000).toFixed(0)} ${(450 + Math.sin(a) * 1000).toFixed(0)}"/>`;
@@ -30,7 +43,6 @@ export function warp(travel, ms) {
     <svg class="hw-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><g fill="none">
      <g class="hw-charge" style="--dl:0s"><circle cx="800" cy="450" r="160" stroke="#D1E6FF" stroke-width="1.4" pathLength="100" stroke-dasharray="20 5 3 12 30 30"/></g>
      <g class="hw-charge" style="--dl:.15s"><circle cx="800" cy="450" r="160" stroke="#8FC1FF" stroke-width="4" pathLength="100" stroke-dasharray="8 12 3 20 14 43"/></g>
-     <g class="hw-charge" style="--dl:.3s"><circle cx="800" cy="450" r="160" stroke="#73A8FF" stroke-dasharray="2 5"/></g>
     </g></svg>
     <div class="hw-hyper">
      <div class="hw-vortex"></div>
@@ -168,21 +180,25 @@ if (view) {
     })));
     return true;
   };
-  const drawStars = (dt, time) => {
+  const drawStars = (dt, time, m = 1) => {
     const c = stars.getContext('2d');
     c.clearRect(0, 0, W, H);
     for (const d of dots) {
-      d.x -= d.v * dt;
+      d.x -= d.v * dt * m;
       if (d.x < -3) { d.x += W + 6; d.y = Math.random() * H; }
       c.globalAlpha = d.a * (0.8 + 0.2 * Math.sin(time / 700 + d.tw));
-      c.fillStyle = d.c;
-      c.beginPath(); c.arc(d.x, d.y, d.r, 0, 6.283); c.fill();
+      c.fillStyle = c.strokeStyle = d.c;
+      if (m > 1.3) { // 빠를 때는 짧은 줄로 끌린다
+        c.lineWidth = d.r * 1.6; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x + d.v * (m - 1) * 0.05, d.y); c.stroke();
+      } else { c.beginPath(); c.arc(d.x, d.y, d.r, 0, 6.283); c.fill(); }
     }
     c.globalAlpha = 1;
   };
   // ORI 눈(가리개) → 말풍선 왼쪽 가장자리로 퍼지는 빛줄기 (넓은 화면에서만. 좁은 화면은 말풍선이 아래에 있다)
   const bubble = view.querySelector('.bubble');
   const drawBeam = () => {
+    if (!bubble) return; // 2026-12-02: 말풍선이 아래 칸으로 옮겨 빛줄기는 쓰지 않는다
     const vr = view.getBoundingClientRect(), o = ori.getBoundingClientRect(), b = bubble.getBoundingClientRect();
     const ex = o.left - vr.left + o.width * 0.74, ey = o.top - vr.top + o.height * 0.4, bx = b.left - vr.left, top = b.top - vr.top + 8, bottom = b.bottom - vr.top - 8;
     const show = ori.classList.contains('on') && b.width > 0 && bx > ex + 24 && bottom > top;
@@ -195,7 +211,9 @@ if (view) {
   const frame = time => {
     const dt = Math.min(0.05, (time - (last || time)) / 1000); last = time;
     if (W !== view.clientWidth || H !== view.clientHeight) sizeStars();
-    drawStars(reduced ? 0 : dt, reduced ? 0 : time);
+    let m = 1;
+    if (starBoost) { const u = (performance.now() - starBoost.t0) / starBoost.ms; if (u >= 1) starBoost = null; else m = 1 + (starBoost.from - 1) * (1 - u) ** 2; }
+    drawStars(reduced ? 0 : dt, reduced ? 0 : time, m);
     drawBeam();
     loop = reduced ? 0 : requestAnimationFrame(frame);
   };
