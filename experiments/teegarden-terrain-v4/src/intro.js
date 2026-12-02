@@ -2,7 +2,7 @@ import { PLANET } from './planets/index.js';
 import { WEEKS } from './choices.js';
 import { lecture, showPlanetMarks, resetPlanetMarks } from './planet-brief.js';
 import { openPrologue } from './prologue.js';
-import { warp } from './holo-intro.js'; // 이동 화면의 초공간 도약 · 안내 흐림 (2026-11-29 홀로그램 버전)
+import { warp, launchPlanet, scanReveal } from './holo-intro.js'; // 이동 화면의 초공간 도약 · 안내 흐림 (2026-11-29 홀로그램 버전)
 const { hud } = PLANET;
 
 // 시작 화면: ⓪ 이동 중 → ① 브리핑(탐사 로봇 보고) → 결정 화면. 팀 디자인 캔버스 「1주차 화면 3종」을 따른다.
@@ -25,14 +25,25 @@ const nextButton = $('#intro-next');
 let pages = null, page = 0, phase = 'talk'; // 강의 중이면 pages 가 있다
 let timers = [], settle = null; // 진행 중인 움직임과, 바로 끝낼 때 부르는 함수
 
+let finishing = false;
 function finish() {
+  if (finishing) return;
   document.removeEventListener('keydown', onKey);
   const hud = $('#hud');
-  if (reduced) intro.hidden = true;
-  else {
-    // 로딩 화면은 서서히 사라지고, 그 뒤에서 메인 창들이 홀로그램처럼 투사된다 (holo-boot.css)
+  if (reduced) { launchPlanet(); intro.hidden = true; intro.classList.remove('bs-window'); document.body.classList.remove('bs-hold', 'bs-dim'); }
+  else if (intro.classList.contains('bs-window')) {
+    // 2026-12-02 (1주차 첫 브리핑): ORI 는 이미 빠져 있고, 시야가 행성 쪽으로 돈다(main.js). 그동안 브리핑 화면이 걷히고,
+    // 행성이 가운데 오면 스캔선이 아래에서 위로 올라가며 선택지 창들이 뜨고 흐릿하던 행성이 또렷해진다 (holo-intro.js scanReveal)
+    finishing = true;
+    const lift = launchPlanet();
+    setTimeout(() => intro.classList.add('leaving'), lift * 0.55);
+    setTimeout(() => { intro.hidden = true; intro.classList.remove('leaving', 'bs-window'); }, lift * 0.55 + 700);
+    setTimeout(() => { scanReveal(); finishing = false; }, lift);
+  } else {
+    // 다른 주차 브리핑: 로딩 화면이 서서히 사라지며 그 뒤에서 메인 창들이 홀로그램처럼 투사된다 (holo-boot.css)
+    finishing = true;
     intro.classList.add('leaving'); hud.classList.add('booting');
-    setTimeout(() => { intro.hidden = true; intro.classList.remove('leaving'); }, 700);
+    setTimeout(() => { intro.hidden = true; intro.classList.remove('leaving'); finishing = false; }, 700);
     setTimeout(() => hud.classList.remove('booting'), 2300);
   }
   hud.querySelector('.site')?.focus({ preventScroll: true });
@@ -54,6 +65,7 @@ function forward() {
 function showBrief() {
   if (travel.hidden || travel.classList.contains('leaving')) return; // 이미 브리핑이다
   // 2026-12-02: 검은 화면으로 끊기지 않게, 브리핑을 먼저 깔고 이동 화면이 그 위에서 서서히 걷힌다
+  intro.classList.add('bs-window'); document.body.classList.add('bs-hold', 'bs-dim'); // 브리핑 칸 너머로 게임의 3D 행성이 창밖처럼 다가온다 (holo-intro.js · main.js)
   brief.hidden = false;
   if (reduced) travel.hidden = true;
   else { travel.classList.add('leaving'); setTimeout(() => { travel.hidden = true; travel.classList.remove('leaving'); }, 900); }
@@ -79,6 +91,8 @@ function setButton(start) {
   nextButton.textContent = start ? lecture.button : '▶▶';
   nextButton.classList.toggle('start', start);
   nextButton.setAttribute('aria-label', start ? lecture.button : '다음');
+  // 설명이 다 끝나면 ORI 는 왼쪽 위로 빠져 시야 밖으로 (2026-12-02 사용자 요청). 앞 장으로 돌아가면 다시 들어온다
+  brief.classList.toggle('bs-ori-out', start && intro.classList.contains('bs-window'));
 }
 function memoLine(text, cls = '') {
   const line = document.createElement('p');
@@ -105,6 +119,9 @@ function showPage(index, { instant = false } = {}) {
     if (instant) { phase = 'note'; $('#brief-report').append(...current.notes.map(text => memoLine(text))); setButton(index === pages.length - 1); }
     return;
   }
+  // ORI 가 정보 창을 새로 띄우듯 말풍선이 빛줄기 쪽에서 펼쳐진다 (2026-12-02)
+  const box = say.closest('.bubble');
+  box.classList.remove('bs-proj'); void box.offsetWidth; box.classList.add('bs-proj');
   // 첫마디를 한 글자씩, 그다음 설명을 한 줄씩
   const chars = [...current.say];
   say.textContent = '';

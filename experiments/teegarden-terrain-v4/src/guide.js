@@ -211,7 +211,7 @@ function close() {
 /** 메인 창들이 홀로그램처럼 다 뜬 뒤(holo-boot.css 의 booting 이 끝난 뒤)에 연다 */
 function openWhenReady() {
   const hud = $('#hud');
-  const wait = () => (hud.classList.contains('booting') || !$('#intro').hidden ? setTimeout(wait, 150) : setTimeout(open, 250));
+  const wait = () => (hud.classList.contains('booting') || document.body.classList.contains('bs-scan') || !$('#intro').hidden ? setTimeout(wait, 150) : setTimeout(open, 250)); // bs-scan: 도착 스캔선 (holo-intro.js)
   setTimeout(wait, 300);
 }
 

@@ -147,3 +147,58 @@
 #intro-brief .brief-box{min-height:0}
 #intro-brief .brief-body{min-height:0;overflow:hidden}
 #intro-brief .report{max-height:100%;overflow-y:auto;align-self:stretch;justify-content:flex-start;padding-block:14px;scrollbar-width:thin;scrollbar-color:#3D8BFF transparent}
+
+/* ══ 도착 브리핑 우주 (2026-12-02 사용자 요청, holo-intro.js) ══
+   멈춘 망점 풍경은 숨기고(행성 자리 계산용으로만 남김) 흐르는 별 무리 · 오른쪽에서 들어오는 행성 · 떠다니는 ORI */
+#intro-brief .brief-view>.scene{opacity:0!important}
+.bs-stars{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.bs-beam{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible;opacity:0;transition:opacity .4s ease}
+.bs-beam.on{opacity:1}
+.bs-beam polygon{animation:bs-beam 2.6s ease-in-out infinite}
+@keyframes bs-beam{0%,100%{opacity:.75}50%{opacity:1}}
+/* ORI: 받침대 없이 빈 우주를 천천히 떠다닌다 */
+.hb-ori{animation:bs-drift 12s ease-in-out infinite!important}
+@keyframes bs-drift{0%,100%{transform:translate(0,0) rotate(-2deg)}25%{transform:translate(22px,-18px) rotate(2deg)}50%{transform:translate(34px,6px) rotate(3deg)}75%{transform:translate(10px,16px) rotate(-1deg)}}
+.hb-ori .bs-jet{transform-origin:120px 246px;animation:bs-jet .18s steps(2) infinite alternate}
+@keyframes bs-jet{from{transform:scaleY(.8);opacity:.75}to{transform:scaleY(1.1);opacity:1}}
+/* 말풍선 = ORI 가 띄운 홀로그램 정보 창 */
+#intro-brief .bubble{z-index:2;background:linear-gradient(180deg,rgba(20,80,216,.18),rgba(2,4,12,.74))!important;border:1px solid rgba(143,193,255,.55)!important;padding:18px 22px!important;
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:inset 0 0 30px rgba(61,139,255,.15)!important}
+#intro-brief .bubble.bs-proj{transform-origin:left center;animation:bs-proj .55s cubic-bezier(.2,.8,.2,1) both!important}
+@keyframes bs-proj{0%{opacity:0;transform:scaleX(.05) scaleY(.4);filter:brightness(2.2)}55%{opacity:1;transform:scaleX(1.02) scaleY(.96)}100%{opacity:1;transform:none;filter:none}}
+/* 들어올 때: 행성은 오른쪽 밖에서 천천히, ORI 는 왼쪽에서 날아 들어온다. 행성 칸과 표시는 행성이 자리 잡은 뒤에 */
+.bs-enter .hb-planet{animation:bs-planet-in 3.6s cubic-bezier(.12,.7,.22,1) both}
+@keyframes bs-planet-in{from{translate:62vw 0}to{translate:0 0}}
+.bs-enter .hb-ori{animation:bs-drift 12s ease-in-out infinite,bs-ori-in 1.8s cubic-bezier(.2,.8,.25,1) .3s both!important}
+@keyframes bs-ori-in{from{translate:-34vw 12vh;opacity:0}to{translate:0 0;opacity:1}}
+.bs-enter .brief-panel,.bs-enter #brief-art{animation:bs-fade .9s ease 2.8s both}
+@keyframes bs-fade{from{opacity:0}to{opacity:1}}
+/* '선택 시작': 행성만 남아 가운데로 떠오르고 나머지는 걷힌다. ORI 는 위로 날아간다 */
+#intro-brief.bs-launch .brief-view{overflow:visible}
+#intro-brief.bs-launch .hb-planet{z-index:6}
+#intro-brief.bs-launch .brief-box,#intro-brief.bs-launch .bubble,#intro-brief.bs-launch .brief-panel,#intro-brief.bs-launch #brief-art,#intro-brief.bs-launch .bs-beam,
+#intro-brief.bs-launch .cam-l,#intro-brief.bs-launch .cam-r,#intro-brief.bs-launch .foot-keys{opacity:0!important;transition:opacity .5s ease}
+#intro-brief.bs-launch .hb-ori{translate:-24vw -60vh;opacity:0!important;transition:translate 1.2s cubic-bezier(.5,0,.8,.4),opacity 1s ease .2s}
+#intro-brief.bs-launch .bs-stars{opacity:.5;transition:opacity 1.2s ease}
+@media (prefers-reduced-motion:reduce){.hb-ori .bs-jet,.bs-beam polygon{animation:none}}
+
+/* ══ 창밖 행성 (2026-12-02): 1주차 브리핑은 칸을 비워 그 뒤 게임의 3D 행성이 보이게 (main.js 가 카메라를 움직임) ══ */
+#intro.bs-window,#intro.bs-window #intro-brief,#intro.bs-window .brief-view{background:transparent!important}
+#intro.bs-window .hb-planet{display:none}
+#intro.bs-window .brief-panel{background:transparent!important}
+/* 브리핑 동안 게임 화면의 창 · 버튼은 숨기고 3D 화면만 (선택 시작 뒤 걷힐 때 다시 켜짐) */
+body.bs-hold #hud>:not(#stage),body.bs-hold #stage>:not(.window-body),body.bs-hold #stage .window-body>:not(#canvas-host),body.bs-hold #stage-ui{visibility:hidden!important;opacity:0!important}
+/* 행성이 화면 오른쪽 끝에 걸쳐 있으니 행성 뒤 네모 칸 · 선 표시는 쓰지 않는다 */
+#intro.bs-window .brief-panel,#intro.bs-window #brief-art{display:none!important}
+
+/* 2026-12-02 다시 수정: 브리핑 동안 행성은 어렴풋이 (스캔선이 지나가며 또렷해짐, holo-intro.js scanReveal) */
+#canvas-host{transition:opacity 1.6s linear,filter 1.6s linear}
+body.bs-dim #canvas-host{opacity:.3;filter:blur(.5px)}
+/* 설명이 끝나면 ORI 는 왼쪽 위로 빠져 시야 밖으로 */
+#intro-brief.bs-ori-out .hb-ori{animation:bs-drift 12s ease-in-out infinite!important;translate:-30vw -75vh;opacity:0!important;
+  transition:translate 2s cubic-bezier(.45,0,.7,.4),opacity .5s ease 1.5s}
+#intro-brief.bs-ori-out .bs-beam{opacity:0!important}
+/* 도착 스캔선: 아래에서 위로 */
+.bs-scanline{position:fixed;left:0;right:0;top:0;height:2px;z-index:60;pointer-events:none;background:linear-gradient(90deg,transparent,#8FC1FF 15%,#D1E6FF 50%,#8FC1FF 85%,transparent);
+  box-shadow:0 0 14px 3px rgba(30,110,255,.6),0 0 40px 8px rgba(30,110,255,.25)}
+@media (prefers-reduced-motion:reduce){#canvas-host{transition:none}#intro-brief.bs-ori-out .hb-ori{transition:none}}
