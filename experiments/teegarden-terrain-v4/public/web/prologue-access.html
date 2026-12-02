@@ -263,6 +263,13 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 @keyframes dg-breathe{50%{opacity:.7;transform:scale(1.08)}}
 @keyframes dg-beam{50%{opacity:.6}}
 @media (prefers-reduced-motion:reduce){.dirglow .gl,.dirglow .bm{animation:none}}
+
+/* 힌트 카드 (티가든 별): 작게, 줄은 정해 둔 자리에서만 바꾼다 (2026-12-02) */
+body.floatInfo #info.hintCard{width:248px}
+#info .hd b.hint{font-size:17px!important;line-height:27px!important;letter-spacing:.02em;margin-top:4px}
+#info .hd b.hint span{display:block;white-space:nowrap}
+#info .hd b.hint span:last-child{color:var(--text)}
+@media (max-width:760px){#info .hd b.hint{font-size:15px!important;line-height:23px!important}}
 </style>
 <style id="cursors">/* 자동 생성: scripts/build-cursors.mjs */
 :root{
@@ -530,7 +537,7 @@ const SCN={
   objs:()=>[
    {id:'sun',ko:'태양',en:'SUN',kind:'sys',dir:EARTH_L,rows:[['TYPE','종류','항성 (지구의 주성)']],note:'지구의 주성. 이주 대상이 아니다.'},
    {id:'moon',ko:'달',en:'MOON',kind:'local',sph:1,rows:[['TYPE','종류','자연 위성'],['MIGRATION','이주','불가']],note:'지구의 유일한 자연 위성. 대기와 물이 없어 이주 불가 천체다.'},
-   {id:'teeg',ko:'티가든 별',en:"TEEGARDEN'S STAR",kind:'star',dir:dT,mag:.85,dest:'b',goal:true,sub:'이주 목적지',hint:'저 별 근처에 이주할 만한 행성이 있을 것 같다…?',
+   {id:'teeg',ko:'티가든 별',en:"TEEGARDEN'S STAR",kind:'star',dir:dT,mag:.85,dest:'b',goal:true,sub:'이주 목적지',hint:'12.5광년 너머,|붉은 별의 궤도에서|새 땅의 신호가 잡혔다.',
     dests:['b','c'],rows:[['TYPE','종류','적색왜성']],note:'이주 후보 행성 b와 c의 주성. 두 행성 중 하나를 골라 이동하라. 처음이라면 b를 권한다.'},
    ...nearFrom([0,0,0])]},
  b:{type:1,pos:84,en:"TEEGARDEN'S STAR b",ko:'티가든 b',level:'쉬움',L:TEEG_L,sunR:.075,
@@ -797,13 +804,16 @@ $('#info').addEventListener('pointerleave',hideSoon);
 // 난이도 줄은 맨 위, 쉬움은 초록빛 · 어려움은 붉은빛 (2026-12-01 사용자 요청, CLAUDE.md 색 예외)
 const lvClass=(k,v)=>k==='LEVEL'?(v==='쉬움'?' lv easy':v==='어려움'?' lv hard':' lv'):'';
 const rowsHTML=rows=>rows.map(([k,ko,v,tag])=>'<div class="r'+lvClass(k,v)+'"><span class="k">'+k+'<small>'+ko+'</small></span><span class="v">'+v+(tag?'<span class="chip">'+tag+'</span>':'')+'</span></div>').join('');
+// 힌트 문장: '|' 자리에서만 줄을 바꾼다 (낱말이 줄 끝에서 잘리지 않게, 2026-12-02)
+const hintHTML=o=>o.hint?'<b class="hint">'+o.hint.split('|').map(l=>'<span>'+l+'</span>').join('')+'</b>':'<b>'+o.ko+'</b>';
 function renderInfo(){const sc=SCN[st.scene],o=st.sel;
   $('#vEn').textContent=st.ov?"TEEGARDEN'S STAR SYSTEM":sc.en;$('#vKo').textContent=st.ov?'티가든 계 · b / c':sc.ko;
   const X='<button class="x" type="button" aria-label="닫기">닫기 ×</button>',P=o&&o.dest&&SCN[o.dest].type?o.dest:null;
   // 마우스 화면에서는 이동 버튼 대신 '누르면 이동' 한 줄만 (누르는 건 표시 · 행성 자체). 휴대폰은 예전처럼 버튼
   const fl=FLOAT(),tap=()=>''; // 안내 문장은 넣지 않는다 (가리키면 정보, 누르면 이동)
+  $('#info').classList.toggle('hintCard',!!(o&&o.hint));
   if(o&&o.dests){ // 티가든 별: 이동만 (2026-12-01)
-    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+o.en+'</span><b>'+(o.hint||o.ko)+'</b></div>'+ // 2026-12-02: 이름 반복 대신 힌트
+    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+o.en+'</span>'+hintHTML(o)+'</div>'+ // 2026-12-02: 이름 반복 대신 힌트
       (fl?tap('누르면 티가든 별로 이동 ▸'):'<div class="act"><button id="goObj" class="main" type="button">티가든 별로 이동 ▶</button></div>');
     if(!fl)$('#goObj').onclick=()=>travel('b',true);
   }else if(P){ // b · c 행성 표시: 그 행성 기록 + 확정 (+ 멀리 있으면 누르면 다가감)
@@ -813,7 +823,7 @@ function renderInfo(){const sc=SCN[st.scene],o=st.sel;
       (near||!fl?'':tap('행성을 누르면 가까이 이동 ▸'));
     if(!near&&!fl)$('#goObj').onclick=()=>approach(P);
   }else if(o){
-    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+o.en+'</span><b>'+(o.hint||o.ko)+'</b></div>'+rowsHTML(o.rows)+'<p class="note">'+o.note+'</p>'+
+    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+o.en+'</span>'+hintHTML(o)+'</div>'+rowsHTML(o.rows)+'<p class="note">'+o.note+'</p>'+
       (fl?(o.dest?tap('누르면 이동 ▸'):''):'<div class="act">'+(o.dest?'<button id="goObj" class="main" type="button">이 좌표로 이동 ▶</button>':'')+'<button id="unsel" type="button">◀ '+sc.ko+' 기록으로 복귀</button></div>');
     if(!fl){if(o.dest)$('#goObj').onclick=()=>travel(o.dest);$('#unsel').onclick=deselect;}
   }else{
