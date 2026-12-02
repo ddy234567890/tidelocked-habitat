@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { ALL_STEPS, availableChoices, choose } from '../src/choices.js';
 import { gaugeState } from '../src/gauges.js';
-import { judge, verify, stress, DEMAND, ACCEPT, MARGIN, SHOCK } from '../src/endingJudge.js';
+import { judge, verify, stress, DEMAND, ACCEPT, MARGIN, SHOCK, END_MIN } from '../src/endingJudge.js';
 
 // 모든 선택 조합을 돌려 결말이 어떻게 나뉘는지 센다 (돌발 사건 제외)
 const paths = [];
@@ -21,8 +21,9 @@ for (const sel of paths) {
   assert.ok(['air', 'water', 'food', 'power'].includes(j.key), `${j.code} 중심 게이지`);
   if (j.code === 'E2') assert.ok(j.M < ACCEPT);
   if (j.code === 'E3') assert.ok(j.M >= ACCEPT && !j.H.ok && j.week >= 1 && j.week <= 4);
-  if (j.code === 'E4') assert.ok(j.H.ok && (j.M < MARGIN || j.B.B < SHOCK));
-  if (j.code === 'E5') assert.ok(j.H.ok && j.M >= MARGIN && j.B.B >= SHOCK);
+  const endMin = j.H ? Math.min(...Object.values(j.H.trace.at(-1))) : 0;   // 4주 뒤 가장 낮은 게이지
+  if (j.code === 'E4') assert.ok(j.H.ok && (j.M < MARGIN || j.B.B < SHOCK || endMin < END_MIN));
+  if (j.code === 'E5') assert.ok(j.H.ok && j.M >= MARGIN && j.B.B >= SHOCK && endMin >= END_MIN);
 }
 // 돌발 사건 없이도 결말 2~5 는 모두 나올 수 있어야 한다
 for (const code of ['E2', 'E3', 'E4', 'E5']) assert.ok(count[code] > 0, `${code} 가 나오는 선택이 있다`);

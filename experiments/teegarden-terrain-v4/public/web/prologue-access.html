@@ -37,6 +37,8 @@ button.main:hover{background:var(--hi)}
 body.frame #top{opacity:1}
 #top .sp{flex:1}
 #title{text-shadow:var(--glow)}
+/* 2026-12-02 사용자: 왼쪽 위 ORI-TERMINAL 03 · TERMINAL ACCESS 글을 없앤다 (스크립트가 #mid 글을 바꾸므로 칸은 두고 숨긴다) */
+#title,#mid{display:none!important}
 
 /* 로그인 */
 #login{position:fixed;left:max(48px,8vw);top:50%;transform:translateY(-50%);width:min(520px,calc(100vw - 96px));z-index:20;background:var(--panel);border:1px solid var(--line);box-shadow:var(--glow-s);opacity:0;visibility:hidden;transition:opacity .3s steps(3)}
@@ -275,7 +277,7 @@ button:disabled:active{cursor:var(--cur-not-allowed)}
 </header>
 
 <section id="login" aria-label="연구원 접속">
-  <div class="bar"><span class="en">OBSERVER LOGIN</span><span class="dim">궤도연구소</span></div>
+  <div class="bar"><span class="en">OBSERVER LOGIN</span></div>
   <div class="body">
     <div id="sys" aria-live="polite"></div>
     <form id="form" autocomplete="off" novalidate>
