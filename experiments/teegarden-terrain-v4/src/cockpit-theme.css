@@ -144,3 +144,6 @@ body:has(> .guide:not([hidden])) .p-right{transform:none!important;transition:no
 /* 얼굴 위 도는 고리: 더 얇고 흐리게 (얼굴을 가리지 않게) */
 .ck-face-wrap:has(#crew-big) .ck-rings{opacity:.38;width:118%}
 .ck-face-wrap:has(#crew-big) .ck-rings circle,.ck-face-wrap:has(#crew-big) .ck-rings path{stroke-width:.7px}
+
+/* 2026-12-02 사용자: 왼쪽 위 주황 점(별빛 플레어)은 없앤다 */
+.ck-flare { display: none !important; }

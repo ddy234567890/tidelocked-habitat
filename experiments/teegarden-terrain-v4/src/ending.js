@@ -433,7 +433,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
         <h2 id="ending-title" class="rv" style="--d:1.1s">${esc(final.title)}</h2>
         <p class="ending-line rv" style="--d:1.7s">${esc(final.line)}</p>
         <p class="ending-cost rv" style="--d:2.3s">${esc(final.cost)}</p>
-        <div class="ending-epilogue rv" style="--d:3.2s"><small>10년 뒤</small><p>${esc(STORY.epilogue[code])}</p></div>
+        <div class="ending-epilogue rv" style="--d:3.2s"><small>일주일 뒤</small><p>${esc(STORY.epilogue[code])}</p></div>
       </div>
       <div class="ending-main">
         ${badges.length ? `<div class="ending-badges-box rv" style="--d:3.2s"><h3>얻은 칭호 <b>${badges.length}</b></h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.4 + n * 0.45}s"><span class="eb-medal" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 2L37 12V32L20 42L3 32V12Z"/><path d="M20 9L31 15.5V28.5L20 35L9 28.5V15.5Z"/><path d="M20 14L22.6 19.6L28.5 20.2L24 24.2L25.3 30L20 27L14.7 30L16 24.2L11.5 20.2L17.4 19.6Z"/></svg></span><span class="eb-text"><b>${esc(title)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul></div>` : ''}

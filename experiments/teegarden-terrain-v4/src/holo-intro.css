@@ -148,6 +148,11 @@
 #intro-brief .brief-body{min-height:0;overflow:hidden}
 #intro-brief .report{max-height:100%;overflow-y:auto;align-self:stretch;justify-content:flex-start;padding-block:14px;scrollbar-width:thin;scrollbar-color:#3D8BFF transparent}
 
+/* 2026-12-02 사용자: 처음 들어갈 때 · 접속 화면이 걷힐 때 옛 '이동 중' 화면이 잠깐 비치던 것.
+   초공간 도약(.hw)이 붙기 전까지 이동 화면은 그냥 검은 화면으로 둔다 */
+#intro-travel:not(:has(> .hw)) { background: #000 !important; }
+#intro-travel:not(:has(> .hw))::before, #intro-travel:not(:has(> .hw))::after { display: none !important; }
+#intro-travel:not(:has(> .hw)) > * { visibility: hidden !important; }
 /* ══ 도착 브리핑 우주 (2026-12-02 사용자 요청, holo-intro.js) ══
    멈춘 망점 풍경은 숨기고(행성 자리 계산용으로만 남김) 흐르는 별 무리 · 오른쪽에서 들어오는 행성 · 떠다니는 ORI */
 #intro-brief .brief-view>.scene{opacity:0!important}

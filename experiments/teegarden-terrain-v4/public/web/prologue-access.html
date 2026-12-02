@@ -321,7 +321,7 @@ button:disabled:active{cursor:var(--cur-not-allowed)}
   </div>
 </nav>
 
-<div id="endv"><h2 id="endT"></h2><button id="endBack" type="button">경로로 복귀</button></div>
+<div id="endv"><h2 id="endT"></h2></div>
 <div id="titleLogo" aria-hidden="true">
  <svg viewBox="0 0 640 300" role="img" aria-label="이제는 더 이상 물러날 곳이 없다 · 지구 멸망 후 행성 이주 시뮬레이터">
   <defs>
@@ -795,7 +795,7 @@ function renderInfo(){const sc=SCN[st.scene],o=st.sel;
       (sc.type?'<div class="act"><button id="pick" class="main" type="button">목적지로 확정 ▶</button></div>':'');
   }
   const pk=P||(o?null:st.scene),p=$('#pick');
-  if(p)p.onclick=()=>{const ps=SCN[pk];askGo(ps,p,()=>{$('#endT').textContent='목적지 확정: '+ps.ko+' · 난이도 '+ps.level;$('#endv').classList.add('show');$('#endBack').focus();
+  if(p)p.onclick=()=>{const ps=SCN[pk];askGo(ps,p,()=>{$('#endT').textContent='목적지 확정: '+ps.ko+' · 난이도 '+ps.level;$('#endv').classList.add('show');
       dispatchEvent(new CustomEvent('prologue:done',{detail:{name:st.name,planet:pk}}));});};
   $('#info .x').onclick=()=>{st.sel=null;openInfo(false);hovKey=undefined;for(const x of SCN[st.scene].list)x.el&&x.el.classList.remove('sel');};
   $('#infoBtn').textContent=sc.type?sc.ko+' · 목적지 확정 ▸':sc.ko+' 기록 ▸';$('#infoBtn').classList.toggle('cta',!!sc.type);$('#infoBtn').style.display=st.ov?'none':''; // 전경에서는 b · c 를 직접 고르게 한다
@@ -856,7 +856,6 @@ $$('.stop').forEach(s=>s.onclick=()=>travel(s.dataset.b));
 $('#infoBtn').onclick=()=>{clearTimeout(hideT);cardAt='btn';st.sel=null;renderInfo();openInfo(true);st.pin=true;$('#info .x').focus();};
 $('#infoBtn').addEventListener('pointerenter',()=>{if(st.sel||!$('#info').classList.contains('open'))cardAt='btn';hoverCard(null);});
 $('#infoBtn').addEventListener('pointerleave',hideSoon);
-$('#endBack').onclick=()=>$('#endv').classList.remove('show');
 $('#logout').onclick=()=>{st.phase='idle';enterLogin();};
 const ease=(a,b,k)=>a+(b-a)*k, eio=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
 function stepGlide(now){ // b↔c: 출발 행성 둘레에서 살짝 물러나며 다음 행성 쪽으로 몸을 돌리고, 그 행성을 보며 곧장 다가간다 (출발 행성 좌표)
