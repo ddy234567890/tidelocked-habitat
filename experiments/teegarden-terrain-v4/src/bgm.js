@@ -181,9 +181,15 @@ document.head.append(style);
 
 // ── 효과음 (2026-12-02 사용자 요청) ──
 // 선택지 육각형 버튼과 확정 버튼을 마우스로 눌렀을 때만: public/web/sfx-confirm.mp3 「Holo Confirm True Echo Subtle」 (hexBoard.js 가 sfx.confirm() 을 부른다)
+// 그 밖의 클릭(다른 버튼, 빈 곳, 접속 화면 안까지)은 모두 public/web/sfx-ping.mp3 「Tidelocked 02 Holo Ping」 (2026-12-02 요청).
+//   같은 클릭에서 확인음이 났으면 ping 은 내지 않는다. 끌어서 돌리기(드래그)는 클릭이 아니라 소리 없음.
 // BGM 끄기와는 따로 늘 켜져 있다. 바로 나도록 미리 불러 둔다
 // 볼륨 0.25 (2026-12-02 조절): 0.6 은 배경음악보다 훨씬 컸다. 효과음 원본이 -14 LUFS 로 커서, 배경음악(약 -27)보다 살짝만 들리게 맞춤
-const SFX = { confirm: { src: 'web/sfx-confirm.mp3', volume: 0.25 } };
+// ping 0.35: 그 밖의 모든 클릭. 자주 나는 소리라 확인음보다 조금 작게 (짧은 소리 기준 확인음 약 -22, ping 약 -28 LUFS)
+const SFX = {
+  confirm: { src: 'web/sfx-confirm.mp3', volume: 0.25 },
+  ping: { src: 'web/sfx-ping.mp3', volume: 0.35 },
+};
 const sfxBuffers = {}, sfxAudio = {};
 for (const [name, { src }] of Object.entries(SFX)) {
   fetch(src).then(r => { if (!r.ok) throw new Error(); return r.arrayBuffer(); })
@@ -205,7 +211,23 @@ function playSfx(name) {
     audio.volume = volume; audio.play().catch(() => {});
   }
 }
-window.sfx = { confirm: () => playSfx('confirm') };
+let lastConfirm = -1;
+window.sfx = { confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); }, ping: () => playSfx('ping') };
+
+// 그 밖의 클릭 → ping. 클릭을 먼저(capture) 듣고, 그 클릭 처리가 다 끝난 뒤 확인음이 안 났으면 ping 을 낸다
+const DRAG = 6; // px: 이보다 많이 움직였다 뗀 것은 드래그
+function listenClicks(win) {
+  let down = null;
+  win.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; }, true);
+  win.addEventListener('click', e => {
+    if (!e.isTrusted) return; // 코드가 대신 누른 클릭은 소리 없음
+    if (down && e.detail > 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > DRAG) return;
+    const at = performance.now();
+    setTimeout(() => { if (lastConfirm < at) playSfx('ping'); }, 0);
+  }, true);
+}
+listenClicks(window);
+window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenClicks(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
 
 // 확인용: 콘솔에서 bgm.stage, bgm.level, bgm.toggle()
 window.bgm = { toggle, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
