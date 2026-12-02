@@ -108,51 +108,115 @@ function baseCloud() {
   return positions.length ? { positions, levels: colors, count: positions.length / 3 } : null;
 }
 
-/** 복제할 자리: 기지 둘레 격자(살짝 흔들림), 가까운 곳부터. 지형 밖과 기지 자리는 비운다 */
-function plots(cx, cz, size, { spanX = 42, spanZ = 32, many = true } = {}) {
-  const step = size * 1.08, out = [];
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let gx = -6; gx <= 6; gx++) for (let gz = -6; gz <= 6; gz++) {
-    if (!gx && !gz) continue;
-    const x = cx + gx * step + (rnd() - 0.5) * step * 0.25, z = cz + gz * step * 0.9 + (rnd() - 0.5) * step * 0.25;
-    if (Math.abs(x) > spanX || Math.abs(z) > spanZ) continue;
-    out.push({ x, z, turn: Math.floor(rnd() * 4) * Math.PI / 2 + (rnd() - 0.5) * 0.3, d: Math.hypot(x - cx, z - cz) });
+// 레이어별로 나눠 모으기: 레이어 하나 = 에셋 한 종류(주거 모듈, 태양광 단지, 물탱크 …). 마을을 짤 때 같은 종류끼리 모은다
+function baseLayers() {
+  const parent = stage().parent, holder = parent.children.find(c => c.isGroup && c.children.some(o => o.isPoints && o.geometry.getAttribute('position')?.count > 500));
+  if (!holder) return [];
+  parent.updateMatrixWorld(true);
+  const inverse = new THREE.Matrix4().copy(parent.matrixWorld).invert(), m = new THREE.Matrix4(), v = new THREE.Vector3();
+  const out = [];
+  for (const layer of holder.children) {
+    const pos = layer.isPoints && layer.geometry.getAttribute('position'), col = pos && (layer.geometry.getAttribute('aColor') ?? layer.geometry.getAttribute('color'));
+    if (!pos || !col || pos.count < 40) continue;
+    m.multiplyMatrices(inverse, layer.matrixWorld);
+    let top = 1e-6, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < pos.count; i++) top = Math.max(top, col.getX(i), col.getY(i), col.getZ(i));
+    const positions = new Float32Array(pos.count * 3), levels = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      positions.set([v.x, v.y, v.z], i * 3); levels[i] = Math.max(col.getX(i), col.getY(i), col.getZ(i)) / top;
+      minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); minZ = Math.min(minZ, v.z); maxZ = Math.max(maxZ, v.z);
+    }
+    const w = maxX - minX, d = maxZ - minZ;
+    if (w > 24 || d > 24) continue;   // 지형 전체에 걸친 것(흐름 · 봉쇄막 등)은 마을 칸에 넣지 않는다
+    out.push({ positions, levels, count: pos.count, cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, w: Math.max(w, 1.2), d: Math.max(d, 1.2), minX, maxX, minZ, maxZ });
   }
-  out.sort((a, b) => a.d - b.d);
-  return many ? out : out.slice(0, 4);
+  return out;
+}
+
+// 마을 짜기 (2026-12-01 사용자: 무작위 배치는 어지럽다 → 진짜 마을처럼 집은 집끼리, 태양광은 태양광끼리).
+// 지형을 길로 나뉜 네모 구역(블록)으로 나누고, 처음 기지가 있는 구역은 비운다. 가까운 구역부터
+//   주거(점이 가장 많은 레이어) → 넓은 시설(태양광 단지처럼 자리를 많이 쓰는 것)은 종류마다 한 구역 → 작은 장치는 '시설 구역'에 종류마다 한 줄씩.
+// 같은 구역 안에서는 같은 방향으로 줄 맞춰 세운다.
+const BLOCK = 18, STREET = 4, SPAN_X = 44, SPAN_Z = 33, GAP = 1.4;
+function villagePlan(layers, scale) {
+  if (!layers.length) return null;
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const l of layers) { minX = Math.min(minX, l.minX); maxX = Math.max(maxX, l.maxX); minZ = Math.min(minZ, l.minZ); maxZ = Math.max(maxZ, l.maxZ); }
+  const bx = (minX + maxX) / 2, bz = (minZ + maxZ) / 2, step = BLOCK + STREET;
+  // 구역 격자: 처음 기지 가운데를 기준으로 줄을 맞춘다
+  const blocks = [];
+  for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) {
+    const x = bx + i * step, z = bz + j * step;
+    if (Math.abs(x) + BLOCK / 2 > SPAN_X || Math.abs(z) + BLOCK / 2 > SPAN_Z) continue;
+    const clear = x + BLOCK / 2 < minX - 1 || x - BLOCK / 2 > maxX + 1 || z + BLOCK / 2 < minZ - 1 || z - BLOCK / 2 > maxZ + 1;
+    if (clear) blocks.push({ x, z, d: Math.hypot(x - bx, z - bz) });
+  }
+  blocks.sort((p, q) => p.d - q.d);
+  const kinds = [...layers].sort((p, q) => q.count - p.count);
+  const homes = kinds[0], others = kinds.slice(1);
+  const big = others.filter(k => k.w * k.d > 30), small = others.filter(k => k.w * k.d <= 30);
+  const plan = [];
+  const take = () => blocks.shift();
+  if (scale === 'few') {   // 결말 4: 둘레 두세 구역만
+    const b1 = take(); if (b1) plan.push({ block: b1, rows: [homes] });
+    const b2 = take(); if (b2 && (big[0] ?? small[0])) plan.push({ block: b2, rows: [big[0] ?? small[0]] });
+  } else {
+    const homeBlocks = Math.max(3, Math.min(6, blocks.length - big.length - Math.ceil(small.length / 3)));
+    for (let i = 0; i < homeBlocks && blocks.length; i++) plan.push({ block: take(), rows: [homes] });
+    for (const k of big) { const b = take(); if (b) plan.push({ block: b, rows: [k] }); }
+    for (let i = 0; i < small.length; i += 3) { const b = take(); if (b) plan.push({ block: b, rows: small.slice(i, i + 3) }); }
+    while (blocks.length) plan.push({ block: take(), rows: [homes] });   // 남은 구역은 주거
+  }
+  return { plan, bx, bz, step };
+}
+// 한 구역 안에 줄 맞춰 놓을 자리 (kind 마다 한 줄 또는 구역을 꽉 채운 격자)
+function cells(block, rows) {
+  const out = [];
+  const bandH = BLOCK / rows.length;
+  rows.forEach((k, r) => {
+    const z0 = block.z - BLOCK / 2 + r * bandH;
+    const nx = Math.max(1, Math.floor((BLOCK + GAP) / (k.w + GAP))), nz = Math.max(1, Math.floor((bandH + GAP) / (k.d + GAP)));
+    const usedX = nx * k.w + (nx - 1) * GAP, usedZ = nz * k.d + (nz - 1) * GAP;
+    for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) {
+      out.push({ kind: k, x: block.x - usedX / 2 + k.w / 2 + a * (k.w + GAP), z: z0 + (bandH - usedZ) / 2 + k.d / 2 + b * (k.d + GAP) });
+    }
+  });
+  return out;
 }
 
 let grown = null;
 /**
- * 넓어진 정착지를 더하고 가까운 곳부터 퍼지게 그린다.
- * scale: 'city'(결말 5: 지형 끝까지) · 'few'(결말 4: 둘레 몇 곳만)
+ * 넓어진 정착지를 더하고 가까운 구역부터 퍼지게 그린다.
+ * scale: 'city'(결말 5: 지형 끝까지) · 'few'(결말 4: 둘레 몇 구역만)
  */
 export async function growSettlement(scale = 'city', ms = 5200, reduced = false) {
   const s = stage();
   if (!s || grown) return null;
   const site = s.site?.();
   if (!site) return null;
-  const base = baseCloud();
-  if (!base) return null;
-  if (site === 'lavaTube') return growCaves(base, scale, ms, reduced);   // 동굴은 땅 위가 아니라 땅속으로 갈래를 친다
-  // 기지 가운데와 크기 (바닥 평면)
-  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (let i = 0; i < base.count; i++) { const x = base.positions[i * 3], z = base.positions[i * 3 + 2]; minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-  const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, size = Math.max(maxX - minX, maxZ - minZ, 8);
-  const spots = plots(cx, cz, size, { many: scale === 'city' });
-  // 멀수록 점을 덜 쓴다 (복제 한 벌에 원래 점의 1/12 ~ 1/28)
+  if (site === 'lavaTube') { const base = baseCloud(); return base ? growCaves(base, scale, ms, reduced) : null; }   // 동굴은 땅속으로 갈래를 친다
+  const layers = baseLayers(), village = villagePlan(layers, scale);
+  if (!village?.plan.length) return null;
   const ground = (x, z) => { const y = floorAt(site, x, z); return Number.isFinite(y) ? y : 0; };
-  const baseGround = new Float32Array(base.count);
-  for (let i = 0; i < base.count; i++) baseGround[i] = ground(base.positions[i * 3], base.positions[i * 3 + 2]);
+  const spots = village.plan.flatMap(p => cells(p.block, p.rows));
+  // 점 수를 25만 개 안쪽으로: 복제가 많으면 한 벌에 쓰는 점을 줄인다
+  const total = spots.reduce((n, c) => n + c.kind.count, 0), every = Math.max(2, Math.ceil(total / 250000));
   const pos = [], col = [];
-  for (const spot of spots) {
-    const every = Math.round(12 + Math.min(16, spot.d / 3)), c = Math.cos(spot.turn), sn = Math.sin(spot.turn);
-    for (let i = (spot.x * 7 | 0) & 7; i < base.count; i += every) {
-      const lx = base.positions[i * 3] - cx, lz = base.positions[i * 3 + 2] - cz;
-      const x = spot.x + lx * c - lz * sn, z = spot.z + lx * sn + lz * c;
-      pos.push(x, base.positions[i * 3 + 1] - baseGround[i] + ground(x, z), z);
-      col.push(...tone(base.levels[i]));
+  // 길: 구역 사이 길 가장자리를 옅은 점선으로 (구역이 생기는 곳만)
+  for (const { block } of village.plan) {
+    const h = BLOCK / 2 + STREET * 0.35;
+    for (let t = -h; t <= h; t += 0.45) for (const [x, z] of [[block.x + t, block.z - h], [block.x + t, block.z + h], [block.x - h, block.z + t], [block.x + h, block.z + t]]) {
+      pos.push(x, ground(x, z) + 0.05, z); col.push(...blueStep(0.5));
+    }
+  }
+  for (const c of spots) {
+    const k = c.kind;
+    for (let i = (c.x * 13 | 0) & (every - 1 || 1); i < k.count; i += every) {
+      const px = k.positions[i * 3], py = k.positions[i * 3 + 1], pz = k.positions[i * 3 + 2];
+      const x = c.x + px - k.cx, z = c.z + pz - k.cz;
+      pos.push(x, py - ground(px, pz) + ground(x, z), z);
+      col.push(...tone(k.levels[i]));
     }
   }
   if (!pos.length) return null;
