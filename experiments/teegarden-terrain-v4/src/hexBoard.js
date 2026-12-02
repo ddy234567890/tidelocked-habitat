@@ -403,7 +403,12 @@ export function createHexBoard(root, { onPick, onDecide }) {
     if (node.matches(':hover')) hideTip(); else tip.classList.remove('on');
     onPick(node.dataset.step, node.dataset.id);
   };
-  svg.addEventListener('click', e => pick(e.target.closest('.hb-node')));
+  svg.addEventListener('click', e => {
+    const node = e.target.closest('.hb-node');
+    // 육각형 버튼을 직접 클릭할 때만 효과음 (bgm.js). 키보드 ◀ ▶ 로 고를 때 main.js 가 보내는 가짜 클릭(isTrusted false)은 소리 없음
+    if (e.isTrusted && node?.classList.contains('can') && !state.busy) window.sfx?.confirm();
+    pick(node);
+  });
   svg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target.closest('.hb-node')); } });
   svg.addEventListener('pointerover', e => { const n = e.target.closest('.hb-node'); if (n && e.pointerType !== 'touch') showTip(n, [e.clientX, e.clientY]); });
   svg.addEventListener('pointerout', e => { const n = e.target.closest('.hb-node'); if (n && !n.contains(e.relatedTarget)) hideTip(); });
