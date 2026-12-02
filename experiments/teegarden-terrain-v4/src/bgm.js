@@ -3,7 +3,7 @@
 //     프롤로그 영상이 끝나고 접속 화면(로그인 → 우주 탐사 → 행성 선택)이 열릴 때부터 행성 이동(초공간 도약)까지.
 //     (?prologue=0 으로 새로 불러온 경우엔 이동 화면이 시작될 때부터)
 //  ② 플레이 곡 public/web/bgm-play.mp3 「Tidelocked Orbital Pulse」 (2분)
-//     이동이 끝나고 도착 브리핑이 뜰 때(brief:planet) ①에서 이어받아(교차) 1~5주차 내내.
+//     이동이 끝나고 도착 브리핑이 뜰 때(brief:planet) ①은 1.2초 만에 완전히 멈추고, ②가 이어서 1~5주차 내내.
 //     엔딩이 시작되면(body.ending-mode) 서서히 줄어 멈춘다.
 //   ?intro=0 으로 브리핑을 건너뛰면 처음 클릭하거나 키를 누를 때 ②를 시작한다.
 // 소리 끄기: 오른쪽 아래 'BGM' 버튼 또는 M 키. 끈 상태는 이 브라우저에 기억한다.
@@ -16,7 +16,8 @@ const TRACKS = {
   access: { src: 'web/bgm-access.mp3', volume: 0.2 },
   play: { src: 'web/bgm-play.mp3', volume: 0.55 },
 };
-const FADE_IN = 2.5, FADE_OUT = 3, CROSS = 2.5; // 초
+const FADE_IN = 2.5, FADE_OUT = 3; // 초
+const ACCESS_OUT = 1.2, PLAY_DELAY = 0.8; // 도착 브리핑: 접속 곡 1.2초에 꺼짐, 플레이 곡은 0.8초 뒤부터 커짐
 
 let muted = false;
 try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch { /* 저장이 막혀 있으면 켬 */ }
@@ -28,9 +29,11 @@ function context() {
   return ctx;
 }
 
-/** 곡 하나: 불러오기 · 반복 재생 · 서서히 키우고 줄이기 */
+/** 곡 하나: 불러오기 · 반복 재생 · 서서히 키우고 줄이기.
+ *  2026-12-02 수정: Safari 에서 접속 곡이 플레이 곡과 겹쳐 계속 들렸다 → 소리 크기를 브라우저 예약 기능(automation)에 맡기지 않고
+ *  직접 조금씩 바꾸고, 곡이 끝나면(kill) 재생을 멈추고 연결을 끊어 다시는 소리가 나지 않게 한다 */
 function makeTrack({ src, volume }) {
-  let wanted = false, gain = null, source = null, buffer = null, loading = null, fallback = null, timer = 0;
+  let wanted = false, dead = false, gain = null, source = null, buffer = null, loading = null, fallback = null, timer = 0, current = 0;
   const load = () => loading ??= (async () => {
     try {
       const ac = context();
@@ -44,44 +47,45 @@ function makeTrack({ src, volume }) {
       fallback = new Audio(src); fallback.loop = true; fallback.preload = 'auto'; fallback.volume = 0;
     }
   })();
-  const level = () => wanted && !muted && !document.hidden ? volume : 0;
+  const level = () => wanted && !dead && !muted && !document.hidden ? volume : 0;
+  const set = v => { current = v; if (gain) gain.gain.value = v; if (fallback) fallback.volume = Math.max(0, Math.min(1, v)); };
+  /** 완전히 끝낸다: 소리 0, 재생 멈춤, 연결 끊기. 다시 틀지 않는다 */
+  function kill() {
+    dead = true; wanted = false; clearInterval(timer); set(0);
+    if (source) { try { source.stop(); } catch { /* 이미 멈춤 */ } try { source.disconnect(); } catch { /* 이미 끊김 */ } source = null; }
+    if (fallback) { try { fallback.pause(); } catch { /* 이미 멈춤 */ } }
+  }
   async function apply(seconds) {
-    if (!wanted && !source && !fallback) return; // 한 번도 안 틀었다
+    if (dead || (!wanted && !source && !fallback)) return; // 끝났거나 한 번도 안 틀었다
     await load();
+    if (dead) return;
     const to = level();
-    if (gain) {
-      if (to > 0 && !source) {
-        source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
-        source.connect(gain); source.start();
-      }
-      if (to > 0 && ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const now = ctx.currentTime;
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setValueAtTime(gain.gain.value, now);
-      gain.gain.linearRampToValueAtTime(to, now + seconds);
-      if (!wanted && source) { // 이 곡은 끝났다: 다 줄어든 뒤 멈춘다
-        const old = source; source = null;
-        setTimeout(() => { try { old.stop(); } catch { /* 이미 멈춤 */ } }, seconds * 1000 + 100);
-      }
-    } else if (fallback) {
-      if (to > 0 && fallback.paused) fallback.play().catch(() => {});
-      clearInterval(timer);
-      const from = fallback.volume, begin = performance.now();
-      timer = setInterval(() => {
-        const t = Math.min((performance.now() - begin) / (seconds * 1000), 1);
-        fallback.volume = from + (to - from) * t;
-        if (t >= 1) { clearInterval(timer); if (to === 0) fallback.pause(); }
-      }, 50);
+    if (gain && to > 0 && !source) {
+      source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
+      source.connect(gain); source.start();
     }
+    if (gain && to > 0 && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (fallback && to > 0 && fallback.paused) fallback.play().catch(() => {});
+    clearInterval(timer);
+    const from = current, begin = performance.now();
+    const step = () => {
+      const t = seconds > 0 ? Math.min((performance.now() - begin) / (seconds * 1000), 1) : 1;
+      set(from + (to - from) * t);
+      if (t >= 1) {
+        clearInterval(timer);
+        if (!wanted) kill();                          // 이 곡의 차례가 끝났다
+        else if (to === 0 && fallback) fallback.pause(); // 잠깐 끔 (소리 끄기 · 다른 탭)
+      }
+    };
+    timer = setInterval(step, 40); step();
   }
   return {
-    load,
-    get on() { return wanted; },
-    start(seconds = FADE_IN) { if (wanted) return; wanted = true; apply(seconds); },
-    stop(seconds = FADE_OUT) { if (!wanted) return; wanted = false; apply(seconds); },
+    load, kill,
+    start(seconds = FADE_IN) { if (wanted || dead) return; wanted = true; apply(seconds); },
+    stop(seconds = FADE_OUT) { if (dead) return; wanted = false; if (!source && !fallback) { kill(); return; } apply(seconds); },
     apply,
-    unlock() { if (wanted && !muted && fallback?.paused) fallback.play().catch(() => {}); },
-    get level() { return gain ? ctx.state + ' ' + gain.gain.value.toFixed(2) : fallback ? 'audio ' + fallback.volume.toFixed(2) : 'not loaded'; },
+    unlock() { if (wanted && !dead && !muted && fallback?.paused) fallback.play().catch(() => {}); },
+    get level() { return dead ? 'stopped' : gain ? ctx.state + ' ' + gain.gain.value.toFixed(2) : fallback ? 'audio ' + fallback.volume.toFixed(2) : 'not loaded'; },
   };
 }
 
@@ -97,12 +101,15 @@ function toAccess() {
 function toPlay() {
   if (stage === 'play' || stage === 'ended') return;
   stage = 'play'; button.hidden = false;
-  access.stop(CROSS); play.start(CROSS);
+  // 접속 곡은 빨리 줄여 끝내고, 플레이 곡은 조금 늦게 커지게 해 두 곡이 겹치는 시간을 줄인다
+  access.stop(ACCESS_OUT);
+  setTimeout(access.kill, ACCESS_OUT * 1000 + 300); // 어떤 경우에도 여기서 접속 곡은 완전히 멈춘다
+  setTimeout(() => { if (stage === 'play') play.start(FADE_IN); }, PLAY_DELAY * 1000);
 }
 function toEnding() {
   if (stage === 'ended') return;
   stage = 'ended'; button.hidden = true;
-  access.stop(FADE_OUT); play.stop(FADE_OUT);
+  access.kill(); play.stop(FADE_OUT);
 }
 
 // 막혔던 소리는 다음 클릭·키 입력 때 다시 튼다 (사용자 동작 안에서 resume/play 해야 풀린다)
