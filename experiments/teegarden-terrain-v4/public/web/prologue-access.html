@@ -86,6 +86,7 @@ body.explore .hud{visibility:visible;opacity:1}
 #dragHint.off{opacity:0!important;animation:none;transition:opacity 2.2s ease}
 @keyframes hintBreath{50%{opacity:.65}}
 /* 지구 테두리 빛 (2026-12-01): 처음엔 지구 둘레가 살짝씩 빛나 누르고 끌도록 이끈다. 첫 드래그나 다른 곳으로 가면 꺼진다 */
+body.storyLock #view,body.storyLock #marks{pointer-events:none!important} /* 첫 지구 이야기 동안 (2026-12-02) */
 #earthRing{position:fixed;left:0;top:0;width:0;height:0;border-radius:50%;pointer-events:none;z-index:4;opacity:0;transition:opacity .6s ease}
 #earthRing.on{opacity:1;animation:ringGlow 2.2s ease-in-out infinite}
 @keyframes ringGlow{0%,100%{box-shadow:0 0 0 2px rgba(143,193,255,.45),0 0 18px 4px rgba(30,110,255,.45),0 0 40px 10px rgba(30,110,255,.15)}50%{box-shadow:0 0 0 3px rgba(209,230,255,1),0 0 34px 10px rgba(61,139,255,.85),0 0 80px 24px rgba(30,110,255,.4)}}
@@ -642,7 +643,7 @@ async function typeLine(box,text,cls,ms=18){const p=document.createElement('p');
   for(let i=1;i<=ch.length;i++){p.textContent=ch.slice(0,i).join('');await wait(ms);}p.classList.remove('typing');}
 async function enterLogin(){ // 프롤로그 종료·건너뛰기·접속 종료가 모두 이 함수로 와요
   if(st.phase==='login'||st.phase==='auth'||st.phase==='open')return;
-  const my=++loginSeq;
+  const my=++loginSeq;storyLock(false);
   $$('video,audio').forEach(m=>{try{m.pause();m.muted=true;}catch(_){}});
   $('#dragHint').classList.remove('on','off');$('#earthRing').classList.remove('on');$('#storyCap').classList.remove('on','off');
   Object.assign(st,{guided:false,ctr:[0,0,0],tour:null,phase:'login',scene:'earth',travel:null,look:null,sel:null,anim:null,trev:0,rev:0,sea:0,tsea:0,seaT0:null,coast:1,tcoast:1,dim:.6,cx:null,dist:4.3}); // 로그인 화면 뒤: 와이어프레임 지구 + 선으로 그린 옛 대륙
@@ -673,7 +674,7 @@ $('#form').addEventListener('submit',e=>{e.preventDefault();if(composing||st.pha
 $('#guest').addEventListener('click',()=>connect('게스트'));
 async function connect(name){
   if(st.phase!=='login')return; // 중복 클릭 방지
-  st.phase='auth';st.name=name;loginSeq++;
+  st.phase='auth';st.name=name;loginSeq++;storyLock(true); // 2026-12-02 사용자 요청: 첫 지구 이야기 동안은 눌러도 반응하지 않고 이야기만
   $('#go').disabled=$('#guest').disabled=true;$('#go').textContent='확인 중';
   await wait(400);
   $('#form').hidden=true;const seq=$('#seq');seq.hidden=false;seq.innerHTML='';
@@ -688,8 +689,11 @@ async function connect(name){
 function whenFlooded(fn){const chk=()=>st.sea>=.999?setTimeout(fn,400):setTimeout(chk,150);chk();}
 // 다 잠기면 옛 해안선 선을 끈다 ('옛 해안선' 단추로 다시 켤 수 있다)
 function afterFlood(){whenFlooded(()=>{if(st.phase==='login')return;st.tcoast=0;$('#coast').setAttribute('aria-pressed','false');});}
+// 2026-12-02 사용자 요청: 자막은 다 잠길 때까지 기다리지 않고 로그인 창이 걷힌 뒤 약 1초에 시작 (물이 차오르는 동안 함께)
 // 잠긴 뒤 이야기 (2026-12-01): 자막 두 줄을 차례로 보여 준 뒤 카메라가 물러나고(롱샷), 그다음 드래그 안내와 기록 카드
 const STORY=['7777년 12월 16일 현재 지구의 모습입니다.','해수면은 약 5500년 전인 2026년 12월 16일 대비 5300m 상승하였습니다.'];
+// 이야기 잠금: 지구를 끌기 · 누르기 · 휠 · 방향키 · 화면 단추 모두 쉰다 (body.storyLock)
+function storyLock(on){st.story=on;document.body.classList.toggle('storyLock',on);if(on){hovKey=undefined;clearTimeout(cvT);}}
 async function floodStory(){
   const cap=$('#storyCap'),alive=()=>st.phase==='explore'&&st.scene==='earth'&&!st.travel;
   for(const line of STORY){
@@ -702,9 +706,11 @@ async function floodStory(){
     await wait(RM?200:1300);
   }
   cap.classList.remove('on');
-  if(!alive())return;
+  if(!alive())return storyLock(false);
+  await new Promise(r=>whenFlooded(r));if(!alive())return storyLock(false); // 자막은 물이 차오르는 동안 나오고, 롱샷은 다 잠긴 뒤에
   if(!st.anim&&!st.tour)animCam(orbit(st.yaw,st.pitch),DHOME,2600); // 롱샷: 지금 보는 방향 그대로 물러난다
   await wait(RM?0:2400);
+  storyLock(false); // 이야기 끝: 이제 끌고 눌러 볼 수 있다
   if(!alive())return;
   if(!st.guided){$('#dragHint').classList.add('on');$('#earthRing').classList.add('on');}
   setTimeout(autoCard,900);
@@ -717,7 +723,7 @@ function openView(){ // 로그인 창 테두리가 관측 화면 틀로 넓어�
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('#view').getBoundingClientRect();
     Object.assign(fx.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',opacity:'0'});}));
   animCam(SCN.earth.home,st.sea<.999?DCLOSE:DHOME,1800);renderInfo(); // 아직 잠기는 중이면 지구 가까이
-  setTimeout(()=>{fx.style.display='none';if(st.phase!=='open')return;st.phase='explore';document.body.classList.add('explore');whenFlooded(floodStory);},RM?0:650);
+  setTimeout(()=>{fx.style.display='none';if(st.phase!=='open')return;st.phase='explore';document.body.classList.add('explore');setTimeout(floodStory,RM?0:350);},RM?0:650);
   dispatchEvent(new CustomEvent('prologue:login',{detail:{name:st.name}}));
 }
 
@@ -740,7 +746,7 @@ const FLOAT=()=>!isMobile()&&matchMedia('(hover:hover)').matches;
 const syncFloat=()=>document.body.classList.toggle('floatInfo',FLOAT());
 addEventListener('resize',syncFloat);syncFloat();
 let hideT=0,cvT=0,hovKey,cardAt='planet'; // cardAt: 행성 기록 카드를 행성 옆('planet')에 둘지, 위 버튼 아래('btn')에 둘지
-function hoverCard(o){if(!FLOAT()||st.phase!=='explore'||st.travel)return;clearTimeout(hideT);clearTimeout(cvT);
+function hoverCard(o){if(!FLOAT()||st.phase!=='explore'||st.travel||st.story)return;clearTimeout(hideT);clearTimeout(cvT);
   const open=$('#info').classList.contains('open');
   if(open&&st.sel===o)return;st.sel=o;st.pin=false;renderInfo();openInfo(true);} // 다른 것을 가리키면 고정된 카드도 그쪽으로 바뀐다
 function hideSoon(){if(!FLOAT())return;clearTimeout(hideT);hideT=setTimeout(()=>{if(st.pin)return;hovKey=undefined;st.sel=null;openInfo(false);renderInfo();},380);}
@@ -783,7 +789,7 @@ function renderInfo(){const sc=SCN[st.scene],o=st.sel;
   $$('.stop').forEach(s=>{s.setAttribute('aria-current',!st.ov&&s.dataset.b===st.scene);s.classList.remove('next');});
   for(const x of SCN[st.scene].list)x.el&&x.el.classList.toggle('sel',x===o);}
 const objDir=o=>o.kind==='local'?norm(SCN[st.scene].sph[o.sph].p):o.dir;
-function select(o){if(st.phase!=='explore'||st.travel)return;
+function select(o){if(st.phase!=='explore'||st.travel||st.story)return;
   // 마우스 화면: 갈 수 있는 곳(행성 · 티가든 별 · 태양)은 누르면 바로 간다. 버튼 없이 '가리키면 정보, 누르면 이동'
   if(FLOAT()&&(o.dests||o.dest)){clearTimeout(cvT);clearTimeout(hideT);if(o.dests)travel('b',true);else approach(o.dest);return;}
   st.sel=o;st.look=null;
@@ -816,7 +822,7 @@ function approach(k){ // 전경에서 b 로 다가가기 (c 는 travel 의 b↔c
   if(!st.ov||st.travel)return;st.ov=false;openInfo(false);setHint('드래그: 시점 회전 · 휠: 거리 조절');animCam(SCN[k].home,DHOME,1900);st.anim.c0=[...st.ctr];st.anim.c1=[0,0,0];
   st.sel=null;renderInfo();setTimeout(autoCard,2000);}
 function travel(to,ov){
-  if(st.phase!=='explore'||st.travel||to===st.scene)return;endGuide();st.ov=false;setHint('드래그: 시점 회전 · 휠: 거리 조절');
+  if(st.phase!=='explore'||st.travel||st.story||to===st.scene)return;endGuide();st.ov=false;setHint('드래그: 시점 회전 · 휠: 거리 조절');
   const a=SCN[st.scene],b=SCN[to],far=!a.type||!b.type;
   const dir=far?(a.type?norm(mul(Tpos,-1)):dT):norm(a.sph[1].p);
   if(RM){setScene(to);const h=ypOf(b.home);st.yaw=h.yaw;st.pitch=h.pitch;st.dist=DHOME;return;}
@@ -876,7 +882,7 @@ function stepTravel(now){
 /* ───────── 9. 조작 ───────── */
 const ptr=new Map();let pinch=null;
 const viewMin=()=>{const r=$('#view').getBoundingClientRect();return Math.max(200,Math.min(r.width,r.height));};
-cv.addEventListener('pointerdown',e=>{if(st.phase!=='explore'||st.travel)return;cv.setPointerCapture(e.pointerId);
+cv.addEventListener('pointerdown',e=>{if(st.phase!=='explore'||st.travel||st.story)return;cv.setPointerCapture(e.pointerId);
   ptr.set(e.pointerId,[e.clientX,e.clientY,performance.now()]);st.anim=null;stopTour();document.body.classList.add('dragging');
   if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:st.dist};}});
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
@@ -886,7 +892,7 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
   st.yaw-=dx*k;st.pitch=clamp(st.pitch+dy*k,-1.35,1.35);st.vy=-dx*k/dt*1000;st.vp=dy*k/dt*1000;ptr.set(e.pointerId,[e.clientX,e.clientY,now]);});
 let down=null;
 cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,performance.now()];});
-cv.addEventListener('pointerup',e=>{if(!down||st.phase!=='explore'||st.travel)return;const [x0,y0,t0]=down;down=null;
+cv.addEventListener('pointerup',e=>{if(!down||st.phase!=='explore'||st.travel||st.story)return;const [x0,y0,t0]=down;down=null;
   if(Math.hypot(e.clientX-x0,e.clientY-y0)>5||performance.now()-t0>400)return;
   const sc=SCN[st.scene],cam=camPos(),f=st.look||norm(sub(st.ctr,cam)),r=sideOf(f),u=cross(r,f);
   const d=norm(add(f,add(mul(r,(e.clientX-st.cx)/st.F),mul(u,-(e.clientY-st.cy)/st.F))));
@@ -896,7 +902,7 @@ cv.addEventListener('pointerup',e=>{if(!down||st.phase!=='explore'||st.travel)re
   else if(best!==null){const o=sc.list.find(x=>x.kind==='local'&&x.sph===best);if(o)select(o);}
   else if($('#info').classList.contains('open')){st.sel=null;hovKey=undefined;openInfo(false);renderInfo();}}); // 빈 하늘을 누르면 카드를 닫는다
 // 마우스를 행성 위에 올리면 그 행성 기록 카드를 옆에 띄운다 (끌고 있을 때는 무시)
-cv.addEventListener('pointermove',e=>{if(e.buttons||!FLOAT()||st.phase!=='explore'||st.travel)return;
+cv.addEventListener('pointermove',e=>{if(e.buttons||!FLOAT()||st.phase!=='explore'||st.travel||st.story)return;
   const sc=SCN[st.scene],cam=camPos(),f=st.look||norm(sub(st.ctr,cam)),r=sideOf(f),u=cross(r,f);
   const d=norm(add(f,add(mul(r,(e.clientX-st.cx)/st.F),mul(u,-(e.clientY-st.cy)/st.F))));
   let best=null,bt=1e9;sc.sph.forEach((o,i)=>{const oc=sub(cam,o.p),b=dot(oc,d),c=dot(oc,oc)-o.r*o.r,h=b*b-c;if(h>0){const t=-b-Math.sqrt(h);if(t>0&&t<bt){bt=t;best=i;}}});
@@ -907,12 +913,12 @@ cv.addEventListener('pointermove',e=>{if(e.buttons||!FLOAT()||st.phase!=='explor
 cv.addEventListener('pointerleave',()=>{clearTimeout(cvT);if(hovKey){hovKey=undefined;hideSoon();}});
 const pup=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(!ptr.size)document.body.classList.remove('dragging');};
 cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
-cv.addEventListener('wheel',e=>{if(st.phase!=='explore'||st.travel)return;e.preventDefault();st.anim=null;stopTour();st.dist=clamp(st.dist*Math.exp(e.deltaY*.0006),DMIN,DMAX);},{passive:false});
+cv.addEventListener('wheel',e=>{if(st.phase!=='explore'||st.travel||st.story)return;e.preventDefault();st.anim=null;stopTour();st.dist=clamp(st.dist*Math.exp(e.deltaY*.0006),DMIN,DMAX);},{passive:false});
 const zoomBy=f=>{if(st.travel)return;animCam(orbit(st.yaw,st.pitch),clamp(st.dist*f,DMIN,DMAX),550);};
 $('#coast').onclick=()=>{st.tcoast=st.tcoast?0:1;$('#coast').setAttribute('aria-pressed',String(!!st.tcoast));};
 $('#zIn').onclick=()=>zoomBy(.72);$('#zOut').onclick=()=>zoomBy(1.4);
 $('#home').onclick=()=>{if(st.travel)return;if(st.ov)return approach(st.scene);deselect();animCam(SCN[st.scene].home,DHOME,1900);};
-addEventListener('keydown',e=>{if(st.phase!=='explore'||st.travel||e.target.tagName==='INPUT')return;
+addEventListener('keydown',e=>{if(st.phase!=='explore'||st.travel||st.story||e.target.tagName==='INPUT')return;
   const m={ArrowLeft:[.08,0],ArrowRight:[-.08,0],ArrowUp:[0,-.06],ArrowDown:[0,.06]}[e.key];
   if(m&&!(e.target.closest&&e.target.closest('#route,#info'))){e.preventDefault();st.anim=null;stopTour();st.yaw+=m[0];st.pitch=clamp(st.pitch+m[1],-1.35,1.35);}
   else if(e.key==='Escape')deselect();else if(e.key==='+'||e.key==='=')zoomBy(.72);else if(e.key==='-')zoomBy(1.4);});

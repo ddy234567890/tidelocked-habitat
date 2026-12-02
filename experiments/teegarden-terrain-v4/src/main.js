@@ -17,7 +17,7 @@ import { gaugeState, GAUGE_KEYS, GAUGE_LABELS, GAUGE_WARN } from './gauges.js';
 import { createEvents } from './events.js'; // 돌발 사건 (체험판)
 import { createEventStage } from './eventStage.js'; // 돌발 사건 3D 연출 (2026-11-27)
 import { buildModule, buildOverlay, tintLayer, TINT, faceColors } from './placement.js';
-import { buildPlanet, PLANET_SUN } from './planet.js';
+import { buildPlanet, PLANET_SUN, PLANET_RADIUS } from './planet.js';
 import { smooth, clamp, mulberry32 } from './terrain.js';
 import { orange } from './palette.js';
 import { siteFrame, surfacePose, LOCAL_SCALE, poseQuaternion, prepareFlight, flightSample } from './navigation.js';
@@ -960,6 +960,37 @@ try {
     }
   });
   events.setStage(eventStage);
+  // ── 도착 브리핑: 창밖으로 다가오는 행성 (2026-12-02 사용자 요청) ──
+  // 1주차 브리핑 동안 바로 이 게임 행성을, 우주선 창밖처럼 멀리 오른쪽에서 천천히 다가오게 보여 준다 (holo-intro.js 'brief:planet').
+  // 같은 날 사용자 요청으로 멈출 자리를 바꿈: 게임 첫 화면과 같은 크기로, 화면 오른쪽 끝에 절반쯤 걸쳐 보인다.
+  // '선택 시작'('brief:launch')이면 그 자리에서 그대로 옆으로 밀려 게임 첫 화면 자리(overviewPose)로 이어지고, 그 뒤 평소처럼 조작한다
+  // 다시 수정 (사용자 요청): 축소 · 확대 느낌 없이 — 행성은 그대로 있고 우리 시야(카메라 방향)가 돈다.
+  //   등장(14초): 시야가 왼쪽을 보고 있다가 아주 천천히 오른쪽으로 돌아, 행성이 오른쪽 끝에서 스르르 들어와 절반쯤 걸친 채 멈춘다 (크기는 4%만 다가옴).
+  //   선택 시작: 시야가 행성 쪽으로 돌아가며(살짝 기울었다 펴짐) 행성이 가운데로 온다
+  const APPROACH_MS = 14000, LAUNCH_MS = 2200, ROLL = THREE.MathUtils.degToRad(4);
+  let arrival = null;
+  document.addEventListener('brief:planet', () => { arrival ??= { start: performance.now() }; });
+  document.addEventListener('brief:launch', () => { if (arrival) arrival.launch ??= performance.now(); });
+  const arrivalTarget = new THREE.Vector3(), arrivalLook = new THREE.Vector3(), worldUp = new THREE.Vector3(0, 1, 0);
+  /** 브리핑 중 카메라. 배경 별(3D) 밝기를 돌려준다 (브리핑 동안은 흐르는 별 그림이 따로 있어 0) */
+  function arrivalFrame(time) {
+    const home = overviewPose(), near = home.position.distanceTo(home.target);
+    const halfWide = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect); // 화면 가로 절반의 각도
+    const edge = halfWide, outside = halfWide + Math.asin(Math.min(1, (PLANET_RADIUS * 1.15) / near)); // 행성 가운데가 오른쪽 끝 / 행성이 완전히 화면 밖
+    const t = reducedMotion ? 1 : clamp((time - arrival.start) / APPROACH_MS), e = Math.sin(t * Math.PI / 2); // 천천히 들어와 더 천천히 멈춘다
+    let yaw = outside + (edge - outside) * e, roll = 0, amount = 0;
+    camera.position.copy(home.position).sub(home.target).multiplyScalar(1 + 0.04 * (1 - e)).add(home.target);
+    if (arrival.launch != null) {
+      const l = reducedMotion ? 1 : smooth(0, 1, (time - arrival.launch) / LAUNCH_MS);
+      yaw *= 1 - l; roll = -ROLL * Math.sin(Math.PI * l); amount = l;
+      if (l >= 1) { arrival = null; setPose(home); return 1; }
+    }
+    // 행성 쪽 방향에서 yaw 만큼 왼쪽으로 돌린 곳을 본다 (행성은 그만큼 화면 오른쪽에)
+    arrivalLook.copy(home.target).sub(camera.position).applyAxisAngle(worldUp, yaw).add(camera.position);
+    camera.up.copy(worldUp); camera.lookAt(arrivalLook); camera.rotateZ(roll);
+    controls.target.copy(home.target);
+    return amount;
+  }
   function frame(time) {
     requestAnimationFrame(frame);
     let backgroundAmount = mode === 'planet' ? 1 : 0;
@@ -1010,7 +1041,8 @@ try {
         controls.target.lerpVectors(focusTween.fromTarget, focusTween.target, e);
         if (t >= 1) { focusTween = null; controls.autoRotate = !reducedMotion; controls.autoRotateSpeed = ORBIT_SPEED; }
       }
-      controls.update(); stage.dataset.phase = 'idle';
+      if (arrival && mode === 'planet') backgroundAmount = arrivalFrame(time); else controls.update();
+      stage.dataset.phase = 'idle';
       if (pastFades.size && $('#intro').hidden) {
         for (const layer of pastFades) {
           layer.fade.start ??= time;
