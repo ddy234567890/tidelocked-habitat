@@ -139,7 +139,7 @@ export function buildStory({ selection, start, failed = null, move = selection.a
   const test = j.B?.worst, tg = test ? GAUGE_LABELS[test.low] : '';
   const week1 = j.H?.trace ? valueAt(j.H.trace, test?.low ?? key, 7) : start[key];
   const bmin = test ? Math.max(0, Math.round(week1 - (start[test.low] - test.min))) : 0;
-  const testValues = { g, value: start[key], test: test?.name ?? '', tg, bmin, strategy: strategy(selection), week: j.week };
+  const testValues = { g, value: start[key], end: Math.max(0, Math.round(j.H?.trace?.at(-1)?.[key] ?? 0)), test: test?.name ?? '', tg, bmin, strategy: strategy(selection), week: j.week };
   let final;
 
   if (j.code === 'E1') {   // 준비 중 바닥: 이주민은 오지 않는다
@@ -176,7 +176,7 @@ export function buildStory({ selection, start, failed = null, move = selection.a
     add(dayLabel(0), start[key], [STORY.arrive[move], STORY.place[selection.module]], 'arrive', 0);
     add(dayLabel(3), at(3), [steady], 'calm', 3);
     if (j.code === 'E4') {
-      const low = j.weakBy === 'low';
+      const low = j.weakBy !== 'test';   // 'low' 입주 날 빠듯 · 'end' 4주 뒤 바닥 근처 (같은 '아끼며 버팀' 장면)
       add(dayLabel(7), test && test.low === key ? bmin : at(7), [fill(E.shock, testValues)], 'shock', 7, shocked);
       add(dayLabel(14), at(14), [fill(low ? E.weekLow : E.weekTest, testValues), low && sym.parts[1]], 'symptom', 14);
       add(dayLabel(21), at(21), [fill(low ? E.rationLow : E.rationTest, testValues), move === 'M2' && STORY.ration.M2], low ? 'strain' : 'calm', 21);

@@ -4,9 +4,12 @@
 //   E1 생존 실패      5주 준비 중 어느 게이지든 0 (게임의 '기지 운영 실패')
 //   E2 수용 준비 미달  살아남았지만 입주 날 최저 게이지 ACCEPT(40) 미만
 //   E3 시한부 정착     최저 40 이상, 입주 후 4주 운영 검증에서 무언가 0 이 됨
-//   E4 취약한 정착     검증 통과, 그러나 최저 MARGIN(50) 미만 또는 고장 시험 최저 SHOCK(25) 미만
-//   E5 안정적 이주     최저 50 이상, 검증 통과, 고장 시험 25 이상
+//   E4 취약한 정착     검증 통과, 그러나 최저 MARGIN(50) 미만 · 고장 시험 최저 SHOCK(16) 미만 · 4주 뒤 최저 END_MIN(20) 미만
+//   E5 안정적 이주     최저 50 이상, 검증 통과, 고장 시험 16 이상, 4주 뒤에도 모든 게이지 END_MIN(20) 이상
+//                    (2026-12-02 사용자: 물 8 로 끝났는데 안정적 이주로 나왔다 → 4주 뒤 남은 양도 본다. 못 넘으면 E4 weakBy 'end')
 // 기준값 (2026-11-23 사용자: 결말 4 가 81% 라 너무 많다 → 플레이테스트의 30·60·30 에서 40·50·25 로 바꿈).
+// 2026-12-02: 4주 뒤 20 기준을 더하면서 결말 5 가 너무 드물어져 SHOCK 를 25 → 16 으로 낮췄다
+//   (balance.mjs 신중 결말 5: b 14% · c 6.5%, 두 행성 목표 안. 모든 선택: 2 13% · 3 10% · 4 60% · 5 18%)
 //   돌발 사건 없이 모든 선택: 결말 2 약 16% · 3 약 9% · 4 약 56% · 5 약 19%. 입주 날 최저 게이지가 45~49 에 몰려 있어
 //   MARGIN 을 45 근처로 내리면 결말 5 가 갑자기 절반을 넘는다
 //
@@ -19,7 +22,7 @@ import { PLANET } from './planets/index.js';
 
 const data = PLANET.judge; // 행성별 수요·검증·고장 시험 (planets/<행성>/judge.json)
 export const DEMAND = data.demand;
-export const ACCEPT = 40, MARGIN = 50, SHOCK = 25;
+export const ACCEPT = 40, MARGIN = 50, SHOCK = 16, END_MIN = 20;
 export const ENDINGS = {
   E1: { n: 1, name: '생존 실패' },
   E2: { n: 2, name: '수용 준비 미달' },
@@ -89,6 +92,8 @@ export function judge(selection, start, failed = null, ease = 0) {
     const weakBy = B.B < SHOCK ? 'test' : 'low';
     return { code: 'E4', key: weakBy === 'test' ? B.worst.low : Mk, weakBy, M, H, B };
   }
+  const end = H.trace.at(-1), Ek = lowestKey(end);
+  if (end[Ek] < END_MIN) return { code: 'E4', key: Ek, weakBy: 'end', M, H, B };
   return { code: 'E5', key: Mk, M, H, B };
 }
 
