@@ -15,7 +15,7 @@ import { Person, INDOOR } from './peopleSim.js';
 import { judge, ENDINGS, strategy } from './endingJudge.js';
 import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
-import { orbitCenter, closeUp, pullBack, growSettlement } from './settlement.js';
+import { orbitCenter, closeUp } from './settlement.js';
 import { snapshot, drawCard } from './shareCard.js';
 import './ending.css';
 
@@ -292,32 +292,14 @@ async function finale(code) {
     await snapshot();   // 빈 기지
   } else {
     body.dataset.endingDim = code === 'E5' ? '0' : '1';
-    // 2026-12-01 사용자: 1억 명이 오는 이야기라 실제 이주 뒤엔 규모가 커져야 한다 → 결말 5 · 4 는 카메라가 높이 빠지며
-    // 지은 기지가 지형 곳곳으로 퍼진 정착지가 드러난다 (5: 지형 끝까지, 4: 둘레 몇 곳). 그다음 사람들 곁으로 다가가 결과 글이 그 위에 뜬다
+    // 결과창 뒤로 사람들이 크게 보이게 사람들 곁으로 다가간다 (2026-12-01). 정착지가 넓어지는 장면은 2026-12-02 사용자 요청으로 뺐다
     const center = await orbitCenter();
-    const cave = window.people?.stage?.site?.() === 'lavaTube', growth = STORY.growth?.[(cave ? 'cave' : '') + code];
-    if (center && (code === 'E5' || code === 'E4')) {
-      await pullBack(center, 3200, reducedMotion);
-      const line = growth ? caption(growth) : null;
-      await growSettlement(code === 'E5' ? 'city' : 'few', 5200, reducedMotion);
-      await wait(2600);
-      line?.classList.add('out'); setTimeout(() => line?.remove(), 1200);
-    }
     if (center) await closeUp(center, 3000, reducedMotion);   // 결과창 뒤로 사람들이 크게 보인다
     await wait(600);
     await snapshot();   // 공유 카드 위쪽 큰 사진
   }
   if (code === 'E5') body.classList.add('ending-bright');
   body.classList.add('ending-final');
-}
-// 넓어진 정착지를 보여 줄 때 아래에 한 줄 (자막과 같은 모양)
-function caption(text) {
-  const box = document.createElement('div');
-  box.className = 'ending-subs ending-growth';
-  box.innerHTML = '<p class="ending-sub in"></p>';
-  box.querySelector('p').textContent = text;
-  document.body.append(box);
-  return box;
 }
 
 // 위 시계: 날짜 · 게이지 4개(공기·물·식량·전력, 이야기의 중심 게이지는 주황 테두리) · 기지 인원
