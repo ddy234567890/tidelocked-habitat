@@ -15,6 +15,8 @@ import { Person, INDOOR } from './peopleSim.js';
 import { judge, ENDINGS, strategy } from './endingJudge.js';
 import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
+import { orbitCenter, closeUp } from './settlement.js';
+import { snapshot, drawCard } from './shareCard.js';
 import './ending.css';
 
 const STORY = PLANET.story;
@@ -137,7 +139,7 @@ export function buildStory({ selection, start, failed = null, move = selection.a
   const test = j.B?.worst, tg = test ? GAUGE_LABELS[test.low] : '';
   const week1 = j.H?.trace ? valueAt(j.H.trace, test?.low ?? key, 7) : start[key];
   const bmin = test ? Math.max(0, Math.round(week1 - (start[test.low] - test.min))) : 0;
-  const testValues = { g, value: start[key], test: test?.name ?? '', tg, bmin, strategy: strategy(selection), week: j.week };
+  const testValues = { g, value: start[key], end: Math.max(0, Math.round(j.H?.trace?.at(-1)?.[key] ?? 0)), test: test?.name ?? '', tg, bmin, strategy: strategy(selection), week: j.week };
   let final;
 
   if (j.code === 'E1') {   // 준비 중 바닥: 이주민은 오지 않는다
@@ -174,7 +176,7 @@ export function buildStory({ selection, start, failed = null, move = selection.a
     add(dayLabel(0), start[key], [STORY.arrive[move], STORY.place[selection.module]], 'arrive', 0);
     add(dayLabel(3), at(3), [steady], 'calm', 3);
     if (j.code === 'E4') {
-      const low = j.weakBy === 'low';
+      const low = j.weakBy !== 'test';   // 'low' 입주 날 빠듯 · 'end' 4주 뒤 바닥 근처 (같은 '아끼며 버팀' 장면)
       add(dayLabel(7), test && test.low === key ? bmin : at(7), [fill(E.shock, testValues)], 'shock', 7, shocked);
       add(dayLabel(14), at(14), [fill(low ? E.weekLow : E.weekTest, testValues), low && sym.parts[1]], 'symptom', 14);
       add(dayLabel(21), at(21), [fill(low ? E.rationLow : E.rationTest, testValues), move === 'M2' && STORY.ration.M2], low ? 'strain' : 'calm', 21);
@@ -281,12 +283,21 @@ async function finale(code) {
   const body = document.body;
   body.classList.remove('ending-flicker');
   if (code === 'E5' || code === 'E4' || code === 'E2') { hardship = null; hardLevel = 0; }   // 남은 사람들은 숨을 고르고 다시 일어난다
-  await dolly(1, 900, 18);
   if (code === 'E3' || code === 'E1') {   // 철수: 사람들이 모두 떠나 빈 기지만 남는다
+    await dolly(1, 900, 18);
     await wait(800);
     window.people?.evacuate();
     body.dataset.endingDim = code === 'E1' ? '3' : '1';
-  } else body.dataset.endingDim = code === 'E5' ? '0' : '1';
+    await wait(1200);
+    await snapshot();   // 빈 기지
+  } else {
+    body.dataset.endingDim = code === 'E5' ? '0' : '1';
+    // 결과창 뒤로 사람들이 크게 보이게 사람들 곁으로 다가간다 (2026-12-01). 정착지가 넓어지는 장면은 2026-12-02 사용자 요청으로 뺐다
+    const center = await orbitCenter();
+    if (center) await closeUp(center, 3000, reducedMotion);   // 결과창 뒤로 사람들이 크게 보인다
+    await wait(600);
+    await snapshot();   // 공유 카드 위쪽 큰 사진
+  }
   if (code === 'E5') body.classList.add('ending-bright');
   body.classList.add('ending-final');
 }
@@ -446,6 +457,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
         <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
         <button type="button" class="ending-space ending-log-open" id="ending-log-open">되짚어 보기 ▸</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
+        <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
       </div>
     </div>`;
   // 되짚어 보기 (2026-12-01 사용자 요청): 단추를 누르면 코딩 창 같은 기록 창이 뜬다. 맨 위에 이번 판 기록, 아래에 날짜별 이야기
@@ -490,12 +502,35 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
     location.href = location.pathname + '?' + params;
   });
   root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
+  root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
   // 글이 다 뜨고 약 5초 뒤 단추가 나타난다
   const actions = root.querySelector('.ending-actions');
   setTimeout(() => {
     actions.hidden = false;
     actions.querySelector('#ending-restart').focus({ preventScroll: true });
   }, reducedMotion ? 0 : 5000);
+}
+
+// 결과 이미지 공유 (2026-12-01 사용자: 사람들끼리 결과를 공유할 수 있게, 사람이 나오게, 단순하게).
+// 카드는 src/shareCard.js 가 그린다 (결말 장면 사진 + 결말 · 제목 · 게이지). 휴대폰은 공유 창(카톡 · 인스타 등), 공유 창이 없으면 PNG 로 내려받는다
+async function shareCard(button, r) {
+  const old = button.textContent;
+  button.textContent = '이미지 만드는 중…'; button.disabled = true;
+  const blob = await drawCard({
+    planetName: PLANET.name ?? 'Teegarden', code: ENDINGS[r.code], title: r.final.title, line: r.final.line,
+    values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url: location.host + location.pathname,
+  });
+  button.disabled = false; button.textContent = old;
+  if (!blob) return;
+  const file = new File([blob], `teegarden-ending-${ENDINGS[r.code].n}.png`, { type: 'image/png' });
+  const words = `${ENDINGS[r.code].name} — ${r.final.title}`;
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: words, text: `${words} · ${location.origin + location.pathname}` }); return; }
+  } catch (error) { if (error?.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  button.textContent = '이미지를 저장했어요'; setTimeout(() => { button.textContent = old; }, 2400);
 }
 
 // 5주차 마지막 단계(입주) 결정 버튼: 고른 입주 방식과 게이지를 읽고, 게이지가 다시 그려진 뒤 엔딩을 띄운다

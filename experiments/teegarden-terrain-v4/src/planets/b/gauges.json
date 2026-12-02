@@ -15,7 +15,7 @@
   "weekly": { "air": -2, "water": -2, "food": -3, "power": -2 },
   "choices": {
     "A": [{ "now": { "power": -2 }, "weekly": { "power": -2 } }],
-    "B": [{ "now": { "power": -6 } }],
+    "B": [{ "now": { "power": -6 }, "weekly": { "power": 1 } }],
     "C": [{ "now": { "power": -4 }, "weekly": { "power": -1 } }],
     "A1": [{ "weekly": { "power": -1 } }],
     "A2": [{ "now": { "power": -7 }, "weekly": { "power": 1 } }],
