@@ -6,7 +6,7 @@
 //     이동이 끝나고 도착 브리핑이 뜰 때(brief:planet) ①은 1.2초 만에 완전히 멈추고, ②가 이어서 1~5주차 내내.
 //     엔딩이 시작되면(body.ending-mode) 서서히 줄어 멈춘다.
 //   ?intro=0 으로 브리핑을 건너뛰면 처음 클릭하거나 키를 누를 때 ②를 시작한다.
-// 소리 끄기: 오른쪽 아래 'BGM' 버튼 또는 M 키. 끈 상태는 이 브라우저에 기억한다.
+// 소리 끄기: 오른쪽 아래 'BGM' 버튼 또는 M 키. 끈 상태는 이 탭에서만 기억한다.
 // 끊김 없는 반복을 위해 Web Audio 로 재생하고, 파일로 열어 불러오지 못하면 <audio> 로 대신한다.
 // 브라우저는 사용자가 한 번도 누르지 않은 페이지에서 소리를 막는다: 막히면 다음 클릭·키 입력 때 다시 튼다.
 
@@ -20,7 +20,8 @@ const FADE_IN = 2.5, FADE_OUT = 3; // 초
 const ACCESS_OUT = 1.2, PLAY_DELAY = 0.8; // 도착 브리핑: 접속 곡 1.2초에 꺼짐, 플레이 곡은 0.8초 뒤부터 커짐
 
 let muted = false;
-try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch { /* 저장이 막혀 있으면 켬 */ }
+// 끈 상태는 이 탭에서만 기억한다 (2026-12-02: 예전처럼 브라우저에 계속 남기면, 한 번 꺼 둔 뒤 다시 들어와도 소리가 안 나 고장처럼 보였다)
+try { localStorage.removeItem(MUTE_KEY); muted = sessionStorage.getItem(MUTE_KEY) === '1'; } catch { /* 저장이 막혀 있으면 켬 */ }
 
 let ctx = null;
 function context() {
@@ -64,7 +65,7 @@ function makeTrack({ src, volume }) {
       source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
       source.connect(gain); source.start();
     }
-    if (gain && to > 0 && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (gain && to > 0 && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
     if (fallback && to > 0 && fallback.paused) fallback.play().catch(() => {});
     clearInterval(timer);
     const from = current, begin = performance.now();
@@ -113,15 +114,15 @@ function toEnding() {
 }
 
 // 막혔던 소리는 다음 클릭·키 입력 때 다시 튼다 (사용자 동작 안에서 resume/play 해야 풀린다)
+// 2026-12-02 수정: Safari 는 pointerdown 을 '사용자 동작'으로 치지 않아 소리가 계속 막혀 있었다 →
+//   Safari 가 인정하는 click·mousedown·touchend·keydown 에서도 풀고, BGM 을 꺼 둔 상태나 프롤로그 중에도 소리 장치(효과음용)는 늘 풀어 둔다
 function unlock() {
+  if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
   if (muted || stage === 'before' || stage === 'ended') return;
-  if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
   access.unlock(); play.unlock();
 }
-function listenFor(win) {
-  win.addEventListener('pointerdown', unlock, true);
-  win.addEventListener('keydown', unlock, true);
-}
+const UNLOCK_EVENTS = ['pointerdown', 'mousedown', 'touchend', 'click', 'keydown'];
+function listenFor(win) { for (const type of UNLOCK_EVENTS) win.addEventListener(type, unlock, true); }
 listenFor(window);
 
 // ── ① 접속 곡: 접속 화면이 열릴 때 (prologue.js 가 prologue:access 를 보낸다) ──
@@ -158,7 +159,7 @@ const show = () => {
 };
 function toggle() {
   muted = !muted;
-  try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* 저장 안 됨 */ }
+  try { sessionStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* 저장 안 됨 */ }
   show(); access.apply(0.6); play.apply(0.6);
 }
 button.addEventListener('click', toggle);
@@ -189,6 +190,7 @@ document.head.append(style);
 const SFX = {
   confirm: { src: 'web/sfx-confirm.mp3', volume: 0.25 },
   ping: { src: 'web/sfx-ping.mp3', volume: 0.35 },
+  type: { src: 'web/sfx-type.mp3', volume: 0.8 },
 };
 const sfxBuffers = {}, sfxAudio = {};
 for (const [name, { src }] of Object.entries(SFX)) {
@@ -197,13 +199,13 @@ for (const [name, { src }] of Object.entries(SFX)) {
     .then(buffer => { sfxBuffers[name] = buffer; })
     .catch(() => { sfxAudio[name] = new Audio(src); sfxAudio[name].preload = 'auto'; });
 }
-function playSfx(name) {
-  const { volume } = SFX[name];
+function playSfx(name, { rate = 1, gain = 1 } = {}) {
+  const volume = SFX[name].volume * gain;
   const ac = context(), buffer = sfxBuffers[name];
   if (ac && buffer) {
-    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {});
     const node = ac.createBufferSource(), level = ac.createGain();
-    node.buffer = buffer; level.gain.value = volume;
+    node.buffer = buffer; node.playbackRate.value = rate; level.gain.value = volume;
     node.connect(level); level.connect(ac.destination); node.start();
     node.onended = () => { node.disconnect(); level.disconnect(); };
   } else {
@@ -213,34 +215,9 @@ function playSfx(name) {
 }
 // ── 타자 소리 (2026-12-02 요청): 접속 화면 이름 칸(#nick)에서 키를 하나 칠 때마다 한 번 ──
 // 한글은 자모 하나가 키 하나라 '홍길동' = ㅎㅗㅇㄱㅣㄹㄷㅗㅇ = 9번. 글자 조합(IME) 중에도 keydown 은 키마다 한 번 온다.
-// 소리 파일 없이 코드로 만든 짧은 '딸깍' (팀 음원이 생기면 SFX 에 type 을 넣고 synthKey 대신 playSfx('type') 으로 바꾸면 된다).
-// 크기: 짧은 소리 기준 약 -31 LUFS 로 ping 보다 조금 작게. 키마다 높낮이를 조금씩 달리해 실제 타자처럼 들리게 한다
-const KEY_VOLUME = 0.9;
-let keyBuffer = null;
-function makeKeyBuffer(ac) {
-  const sr = ac.sampleRate, n = Math.round(sr * 0.045), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
-  let prevIn = 0, prevOut = 0, peak = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / sr, noise = Math.random() * 2 - 1;
-    prevOut = 0.85 * (prevOut + noise - prevIn); prevIn = noise; // 높은 소리만 남기기 (딸깍 느낌)
-    d[i] = prevOut * Math.exp(-t / 0.006) * 0.9 + Math.sin(2 * Math.PI * 1900 * t) * Math.exp(-t / 0.004) * 0.35
-      + Math.sin(2 * Math.PI * 420 * t) * Math.exp(-t / 0.010) * 0.25;
-    peak = Math.max(peak, Math.abs(d[i]));
-  }
-  for (let i = 0; i < n; i++) d[i] *= 0.5 / peak;
-  return b;
-}
-function synthKey() {
-  const ac = context();
-  if (!ac) return;
-  if (ac.state === 'suspended') ac.resume().catch(() => {});
-  keyBuffer ??= makeKeyBuffer(ac);
-  const node = ac.createBufferSource(), level = ac.createGain();
-  node.buffer = keyBuffer; node.playbackRate.value = 0.88 + Math.random() * 0.24;
-  level.gain.value = KEY_VOLUME * (0.85 + Math.random() * 0.15);
-  node.connect(level); level.connect(ac.destination); node.start();
-  node.onended = () => { node.disconnect(); level.disconnect(); };
-}
+// 소리: public/web/sfx-type.mp3 「Keyboard Single Click Fixed」 (팀이 ChatGPT로 만든 음원, 2026-12-02 교체. 전엔 코드로 만든 소리).
+// 크기 0.8: 짧은 소리 기준 약 -31 LUFS 로 ping 보다 조금 작게. 키마다 높낮이·크기를 조금씩 달리해 실제 타자처럼 들리게 한다
+function typeKey() { playSfx('type', { rate: 0.94 + Math.random() * 0.12, gain: 0.9 + Math.random() * 0.1 }); }
 const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'HangulMode', 'HanjaMode', 'Hangul', 'Hanja', 'Lang1', 'Lang2']);
 function listenTyping(win) {
   let last = { code: '', at: -1 };
@@ -250,25 +227,28 @@ function listenTyping(win) {
     const now = performance.now();
     if (e.code && e.code === last.code && now - last.at < 25) return; // 브라우저가 한 키에 두 번 보내는 경우(Safari 한글 조합) 막기
     last = { code: e.code, at: now };
-    synthKey();
+    typeKey();
   }, true);
 }
 window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenTyping(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
 
 let lastConfirm = -1;
-window.sfx = { confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); }, ping: () => playSfx('ping'), key: synthKey };
+window.sfx = { confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); }, ping: () => playSfx('ping'), key: typeKey };
 
 // 그 밖의 클릭 → ping. 클릭을 먼저(capture) 듣고, 그 클릭 처리가 다 끝난 뒤 확인음이 안 났으면 ping 을 낸다
 const DRAG = 6; // px: 이보다 많이 움직였다 뗀 것은 드래그
+// 2026-12-02 수정: 예전엔 setTimeout 뒤에 냈는데, Safari 는 그때를 사용자 동작 밖으로 봐서 소리를 막았다 →
+//   클릭 시작(capture)에 시각만 적고, 클릭이 다 퍼진 끝(bubble)에서 그 자리에서 바로 낸다
 function listenClicks(win) {
-  let down = null;
+  let down = null, clickAt = -1;
   win.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; }, true);
+  win.addEventListener('click', e => { clickAt = performance.now(); }, true);
   win.addEventListener('click', e => {
     if (!e.isTrusted) return; // 코드가 대신 누른 클릭은 소리 없음
     if (down && e.detail > 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > DRAG) return;
-    const at = performance.now();
-    setTimeout(() => { if (lastConfirm < at) playSfx('ping'); }, 0);
-  }, true);
+    if (lastConfirm >= clickAt) return; // 이 클릭에서 확인음이 났다
+    playSfx('ping');
+  });
 }
 listenClicks(window);
 window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenClicks(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
