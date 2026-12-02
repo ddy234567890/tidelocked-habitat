@@ -1,4 +1,5 @@
 import { PLANET } from './planets/index.js';
+import { planetDiagram } from './planet-data-viz.js';
 // 칸의 창 버튼 (PLANET_DATA, CREW_LINK): _ · × 는 칸을 접고 펴고, □ 는 자세한 내용을 큰 창으로 띄운다.
 // CREW_LINK 의 큰 창은 crew.js 의 대원 상태 창을 그대로 연다.
 // PLANET_DATA 의 수치는 칸(#planet-facts)의 값을 읽고, MEANING 은 그 뜻을 쉬운 말로 적은 것이다.
@@ -30,46 +31,34 @@ dialog.className = 'data-modal'; dialog.hidden = true;
 dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true'); dialog.setAttribute('aria-labelledby', 'data-title');
 dialog.innerHTML = `
  <div class="data-card">
-  <div class="titlebar"><span id="data-title">PLANET_DATA · 행성 정보</span><span class="wbtns"><button type="button" class="wbtn" id="data-close" aria-label="큰 창 닫기">×</button></span></div>
-  <div class="data-body">
-   <header class="data-hero"><div class="data-globe" aria-hidden="true"></div><div class="data-meta"></div></header>
-   <section><h2>기본 수치</h2><div class="data-stats"></div></section>
-   <section><h2>조석 고정</h2>
-    <ul class="data-points">
-     <li>행성이 늘 같은 면만 별을 향해요.</li>
-     <li>낮 쪽은 계속 낮, 밤 쪽은 계속 밤이에요.</li>
-     <li>그 사이, 해가 지평선에 걸린 곳이 황혼 지대예요.</li>
-     <li>${PLANET.ui?.sitesLine ?? '현무암 평원과 용암동굴은 낮 쪽에, 황혼 능선은 그 경계에 있어요.'}</li>
-    </ul>
-   </section>
-  </div>
+  <div class="titlebar"><span id="data-title">${PLANET.ui?.target ?? "TEEGARDEN'S STAR b"} · 행성 정보</span><span class="wbtns"><button type="button" class="wbtn" id="data-close" aria-label="큰 창 닫기">×</button></span></div>
+  <div class="data-body pd-body"></div>
  </div>`;
 document.body.append(dialog);
 
+// 2026-12-03 사용자 요청: 글 · 설명이 많아 어지럽다 → 가운데 행성 하나, 그 둘레에 짧은 수치 표시만 (planet-data-viz.js).
+// 쉬운 설명(MEANING)은 화면에 늘어놓지 않고 화면 읽기 프로그램용 목록으로만 둔다
 function fill() {
-  dialog.querySelector('.data-stats').replaceChildren(...[...$('#planet-facts').querySelectorAll('li')].map(item => {
-    const label = item.querySelector('span').textContent.trim(), value = item.querySelector('b').textContent.trim();
-    const tile = document.createElement('div');
-    tile.className = 'data-stat';
-    tile.innerHTML = '<span></span><b></b><p></p>';
-    tile.querySelector('span').textContent = label;
-    tile.querySelector('b').textContent = value;
-    tile.querySelector('p').textContent = MEANING[label] ?? '';
-    return tile;
-  }));
-  dialog.querySelector('.data-meta').replaceChildren(...[...$('.p-right .meta').children].map(node => node.cloneNode(true)));
-  const small = $('.globe canvas');
-  if (small) {
-    const copy = document.createElement('canvas');
-    copy.width = small.width; copy.height = small.height;
-    copy.getContext('2d').drawImage(small, 0, 0);
-    dialog.querySelector('.data-globe').replaceChildren(copy);
-  }
+  const facts = [...$('#planet-facts').querySelectorAll('li')].map(item => [item.querySelector('span').textContent.trim(), item.querySelector('b').textContent.trim()]);
+  dialog.querySelector('.pd-body').replaceChildren(planetDiagram(facts, MEANING));
 }
 let opener = null;
 const open = () => { fill(); opener = document.activeElement; dialog.hidden = false; $('#data-close').focus(); };
 const close = () => { dialog.hidden = true; opener?.focus?.(); };
 $('#planet-max').addEventListener('click', open);
+$('#planet-info')?.addEventListener('click', open); // 2026-12-03: 행성 정보 칸 대신 화면 오른쪽 버튼 하나로
+// 행성 정보 단추와 현장 화면 버튼들(← 행성으로 · 단면 보기 …)을 한 줄(flex)에 묶는다.
+// 따로 자리를 잡으면 버튼 수 · 글자 길이에 따라 겹쳤다 (2026-12-03 사용자 제보) → 한 줄이면 늘 옆으로 비켜 선다
+{
+  let front = $('#stage-ui');
+  if (!front) { front = document.createElement('div'); front.id = 'stage-ui'; document.body.append(front); }
+  const tools = document.createElement('div');
+  tools.className = 'right-tools';
+  front.append(tools);
+  const nav = $('#local-nav');
+  if (nav) tools.append(nav); // hexBoard.js 가 먼저 옮겨 둔 경우. 나중이면 hexBoard.js 가 이 줄 맨 앞에 넣는다
+  if ($('#planet-info')) tools.append($('#planet-info'));
+}
 $('#data-close').addEventListener('click', close);
 dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dialog.hidden) close(); });

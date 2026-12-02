@@ -121,7 +121,9 @@ export function createHexBoard(root, { onPick, onDecide }) {
   let front = document.querySelector('#stage-ui');
   if (!front) { front = document.createElement('div'); front.id = 'stage-ui'; document.body.append(front); }
   const siteNav = document.querySelector('#local-nav');
-  if (siteNav) front.append(siteNav);
+  // 2026-12-03: 행성 정보 단추와 한 줄(.right-tools, panel-windows.js)에 묶어 서로 겹치지 않게
+  const tools = front.querySelector('.right-tools');
+  if (siteNav) { if (tools) tools.prepend(siteNav); else front.append(siteNav); }
   let state = null, lastOpen = null;
   // 카메라: 판 좌표에서 지금 비추는 가운데 x 와 위아래 흔들림 y
   let L = null, cam = null, focus = -1, lookAt = null, tween = null, sig = '', lastWant = -1;

@@ -56,8 +56,12 @@ function drawLeads() {
 // ── 화면 장식: 제목 블록 · 모서리 꺾쇠 · 위쪽 계기선 (글은 장식이고 기능은 없음) ──
 if (hud) {
   const t = document.createElement('div'); t.className = 'k-title'; t.setAttribute('aria-hidden', 'true');
-  t.innerHTML = '<span class="k-name">TEEGARDEN <b>' + PLANET.id + '</b></span><span class="k-sub"><i></i>SITE SURVEY · <em>YEAR 7777</em></span>';
+  // 2026-12-03 사용자 요청: 'SITE SURVEY · YEAR 7777' 같은 장식 글 대신 행성 이름 옆에 지금 주차만 (main.js 가 #hud 의 data-week 를 바꾼다)
+  t.innerHTML = '<span class="k-name">TEEGARDEN <b>' + PLANET.id + '</b><span class="k-week">WEEK <em>1</em></span></span>';
   hud.appendChild(t);
+  const syncWeek = () => { t.querySelector('.k-week em').textContent = hud.dataset.week || '1'; };
+  new MutationObserver(syncWeek).observe(hud, { attributes: true, attributeFilter: ['data-week'] });
+  syncWeek();
   ['tl', 'tr', 'bl', 'br'].forEach(c => { const e = document.createElement('i'); e.className = 'k-corner ' + c; e.setAttribute('aria-hidden', 'true'); hud.appendChild(e); });
   const line = document.createElement('i'); line.className = 'k-topline'; line.setAttribute('aria-hidden', 'true'); hud.appendChild(line);
 }
