@@ -14,7 +14,7 @@ button{font:inherit;color:inherit;cursor:var(--cur-pointer)}
 a{color:var(--text)}a:hover{color:var(--hover)}
 button:focus-visible,a:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
 [hidden]{display:none!important}
-button:disabled{cursor:var(--cur-default);opacity:.45}
+button:disabled{cursor:var(--cur-not-allowed);opacity:.45}
 .scanlines{position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
 kbd{font:inherit;border:2px solid var(--edge);padding:0 6px}
 
