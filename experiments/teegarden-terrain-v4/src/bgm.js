@@ -211,8 +211,52 @@ function playSfx(name) {
     audio.volume = volume; audio.play().catch(() => {});
   }
 }
+// ── 타자 소리 (2026-12-02 요청): 접속 화면 이름 칸(#nick)에서 키를 하나 칠 때마다 한 번 ──
+// 한글은 자모 하나가 키 하나라 '홍길동' = ㅎㅗㅇㄱㅣㄹㄷㅗㅇ = 9번. 글자 조합(IME) 중에도 keydown 은 키마다 한 번 온다.
+// 소리 파일 없이 코드로 만든 짧은 '딸깍' (팀 음원이 생기면 SFX 에 type 을 넣고 synthKey 대신 playSfx('type') 으로 바꾸면 된다).
+// 크기: 짧은 소리 기준 약 -31 LUFS 로 ping 보다 조금 작게. 키마다 높낮이를 조금씩 달리해 실제 타자처럼 들리게 한다
+const KEY_VOLUME = 0.9;
+let keyBuffer = null;
+function makeKeyBuffer(ac) {
+  const sr = ac.sampleRate, n = Math.round(sr * 0.045), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
+  let prevIn = 0, prevOut = 0, peak = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, noise = Math.random() * 2 - 1;
+    prevOut = 0.85 * (prevOut + noise - prevIn); prevIn = noise; // 높은 소리만 남기기 (딸깍 느낌)
+    d[i] = prevOut * Math.exp(-t / 0.006) * 0.9 + Math.sin(2 * Math.PI * 1900 * t) * Math.exp(-t / 0.004) * 0.35
+      + Math.sin(2 * Math.PI * 420 * t) * Math.exp(-t / 0.010) * 0.25;
+    peak = Math.max(peak, Math.abs(d[i]));
+  }
+  for (let i = 0; i < n; i++) d[i] *= 0.5 / peak;
+  return b;
+}
+function synthKey() {
+  const ac = context();
+  if (!ac) return;
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+  keyBuffer ??= makeKeyBuffer(ac);
+  const node = ac.createBufferSource(), level = ac.createGain();
+  node.buffer = keyBuffer; node.playbackRate.value = 0.88 + Math.random() * 0.24;
+  level.gain.value = KEY_VOLUME * (0.85 + Math.random() * 0.15);
+  node.connect(level); level.connect(ac.destination); node.start();
+  node.onended = () => { node.disconnect(); level.disconnect(); };
+}
+const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'HangulMode', 'HanjaMode', 'Hangul', 'Hanja', 'Lang1', 'Lang2']);
+function listenTyping(win) {
+  let last = { code: '', at: -1 };
+  win.addEventListener('keydown', e => {
+    if (!e.isTrusted || e.repeat || e.target?.id !== 'nick') return; // 이름 칸에서만, 꾹 누르고 있을 땐 한 번만
+    if (MODIFIERS.has(e.key) || MODIFIERS.has(e.code)) return;      // Shift·한영 키 같은 보조 키는 소리 없음
+    const now = performance.now();
+    if (e.code && e.code === last.code && now - last.at < 25) return; // 브라우저가 한 키에 두 번 보내는 경우(Safari 한글 조합) 막기
+    last = { code: e.code, at: now };
+    synthKey();
+  }, true);
+}
+window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenTyping(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
+
 let lastConfirm = -1;
-window.sfx = { confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); }, ping: () => playSfx('ping') };
+window.sfx = { confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); }, ping: () => playSfx('ping'), key: synthKey };
 
 // 그 밖의 클릭 → ping. 클릭을 먼저(capture) 듣고, 그 클릭 처리가 다 끝난 뒤 확인음이 안 났으면 ping 을 낸다
 const DRAG = 6; // px: 이보다 많이 움직였다 뗀 것은 드래그
