@@ -112,20 +112,16 @@ export function createHexBoard(root, { onPick, onDecide }) {
   const svg = root.querySelector('.hb-map'), content = root.querySelector('.hb-content');
   const tip = root.querySelector('.hb-tip'), decideButton = root.querySelector('.hb-decide');
   const viewBox = root.querySelector('.hb-view'), stepNav = root.querySelector('.hb-steps');
-  // 메모장 창: 주차별로 이어 온 노드만 모아 보는 창 (src/fieldNotes.js)
-  // 지난 선택 돌아보기 단추 (2026-11-28): 노드 셋이 이어진 아이콘. 현장 화면 오른쪽 아래(예전 단면 보기 자리)에 두고, 단면 보기 줄은 그 왼쪽으로 비킨다
-  const notes = createFieldNotes(), notesButton = document.createElement('button');
-  notesButton.type = 'button'; notesButton.className = 'fn-open'; notesButton.setAttribute('aria-haspopup', 'dialog');
-  notesButton.setAttribute('aria-label', '지난 선택 돌아보기'); notesButton.title = '지난 선택 돌아보기';
-  notesButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 16.4 10.6 8.2M13.6 7.9l4 7.2M7.6 18.2h8.8"/><circle cx="5.2" cy="18.2" r="2.4"/><circle cx="12" cy="5.8" r="2.4"/><circle cx="18.8" cy="17.6" r="2.4"/></svg>';
-  // 2026-12-02: 현장 화면 버튼들(← 행성으로 · 동굴 보기 · 단면 보기 · 지난 선택)을 3D 화면 칸(#stage, 맨 아래 층) 밖의 앞쪽 층으로 꺼낸다.
+  // 지난 선택 돌아보기 (src/fieldNotes.js): 주차별 결정을 적어 두었다가 결과 화면 '되짚어 보기'의 선택 지도 칸에 보여 준다.
+  // 2026-12-02 사용자 요청: 게임 중 노드 보기 단추는 없애고 결과 화면으로 옮겼다 (ending.js 가 window.fieldNotes 로 꺼내 쓴다)
+  const notes = createFieldNotes();
+  window.fieldNotes = notes;
+  // 2026-12-02: 현장 화면 버튼들(← 행성으로 · 동굴 보기 · 단면 보기)을 3D 화면 칸(#stage, 맨 아래 층) 밖의 앞쪽 층으로 꺼낸다.
   // 칸 안에 있으면 조종석 틀 · 화면 효과(빛 번짐 · 비네트) 층이 그 위를 덮어 묻혀 보였다. 자리는 그대로 (#stage 가 화면 전체라 좌표가 같다)
   let front = document.querySelector('#stage-ui');
   if (!front) { front = document.createElement('div'); front.id = 'stage-ui'; document.body.append(front); }
   const siteNav = document.querySelector('#local-nav');
   if (siteNav) front.append(siteNav);
-  front.append(notesButton);
-  notesButton.addEventListener('click', () => notes.open());
   let state = null, lastOpen = null;
   // 카메라: 판 좌표에서 지금 비추는 가운데 x 와 위아래 흔들림 y
   let L = null, cam = null, focus = -1, lookAt = null, tween = null, sig = '', lastWant = -1;
@@ -216,11 +212,9 @@ export function createHexBoard(root, { onPick, onDecide }) {
   }
 
   function update(next) {
-    const wasDone = allDone(state);
     state = next;
     hideTip();
     notes.record(next.steps, next.history);   // 메모장에 주차별 결정을 적어 둔다
-    if (!wasDone && allDone(next)) { notesButton.classList.remove('new'); void notesButton.offsetWidth; notesButton.classList.add('new'); }  // 한 주를 다 적으면 단추가 두 번 반짝
 
     if (cheering) { renderHead(); return; }   // 다음 주로 넘어가는 강조 연출 중에는 판 그림을 그대로 둔다
     draw();

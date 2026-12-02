@@ -467,6 +467,11 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   log.innerHTML = `
     <div class="el-win">
       <div class="el-bar"><i></i><i></i><i></i><span id="ending-log-title">ORI://LOG · 되짚어 보기 · 결말 ${ENDINGS[code].n}</span><button type="button" class="el-close" aria-label="닫기">×</button></div>
+      <div class="el-tabs" role="tablist" aria-label="되짚어 보기">
+        <button type="button" role="tab" class="el-tab on" data-tab="log" aria-selected="true">날짜별 기록</button>
+        <button type="button" role="tab" class="el-tab" data-tab="map" aria-selected="false">선택 지도</button>
+      </div>
+      <div class="el-map" hidden></div>
       <div class="el-body">
         <div class="ending-report" aria-label="이번 판 기록">
           <h3>이번 판 기록</h3>
@@ -488,8 +493,19 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
     </div>`;
   root.append(log);
   const logOpen = root.querySelector('#ending-log-open');
-  const closeLog = () => { log.hidden = true; logOpen.focus({ preventScroll: true }); };
-  logOpen.addEventListener('click', () => { log.hidden = false; countUp(log, 0); log.querySelector('.el-close').focus(); });
+  // 선택 지도 (2026-12-02 사용자 요청): 게임 중 '노드 보기'를 여기로 옮겼다. 고른 선택들이 서로 준 영향을 전개도로 (src/fieldNotes.js)
+  const notes = window.fieldNotes, mapBox = log.querySelector('.el-map'), logBody = log.querySelector('.el-body'), win = log.querySelector('.el-win');
+  const tabs = [...log.querySelectorAll('.el-tab')];
+  if (!notes?.hasData()) log.querySelector('.el-tabs').hidden = true;   // 기록이 없으면 (개발용으로 바로 띄운 엔딩 등) 탭 없이 기록만
+  const showTab = name => {
+    tabs.forEach(tab => { const on = tab.dataset.tab === name; tab.classList.toggle('on', on); tab.setAttribute('aria-selected', String(on)); });
+    const map = name === 'map';
+    mapBox.hidden = !map; logBody.hidden = map; win.classList.toggle('el-wide', map);
+    if (map) notes?.mount(mapBox); else notes?.unmount();
+  };
+  tabs.forEach(tab => tab.addEventListener('click', () => showTab(tab.dataset.tab)));
+  const closeLog = () => { notes?.unmount(); log.hidden = true; logOpen.focus({ preventScroll: true }); };
+  logOpen.addEventListener('click', () => { log.hidden = false; showTab('log'); countUp(log, 0); log.querySelector('.el-close').focus(); });
   log.querySelector('.el-close').addEventListener('click', closeLog);
   log.addEventListener('click', event => { if (event.target === log) closeLog(); });
   log.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeLog(); } });
