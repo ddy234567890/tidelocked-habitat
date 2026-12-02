@@ -33,7 +33,7 @@ button:disabled{opacity:.45;cursor:var(--cur-not-allowed)}
 button.main{background:var(--acc);color:var(--bg);border-color:var(--acc);text-shadow:none;box-shadow:var(--glow)}
 button.main:hover{background:var(--hi)}
 
-#top{position:fixed;left:16px;right:16px;top:12px;height:var(--topH);z-index:30;display:flex;align-items:center;gap:16px;padding:0 14px;white-space:nowrap;background:linear-gradient(rgba(2,4,12,.7),transparent);opacity:0;transition:opacity .3s steps(3)}
+#top{position:fixed;left:16px;right:16px;top:12px;height:var(--topH);z-index:30;display:flex;align-items:center;gap:16px;padding:0 14px;white-space:nowrap;background:linear-gradient(rgba(2,4,12,0),rgba(2,4,12,.32) 45%,transparent);opacity:0;transition:opacity .3s steps(3)}
 body.frame #top{opacity:1}
 #top .sp{flex:1}
 #title{text-shadow:var(--glow)}
@@ -245,6 +245,24 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 @keyframes askSpin{to{transform:rotate(360deg)}}
 #ask .rings g{transform-origin:120px 120px;animation:askSpin var(--t,20s) linear infinite}
 @media (prefers-reduced-motion:reduce){#ask .card,#ask .rings g,#titleLogo .flick,#titleLogo .tlCaret{animation:none}}
+
+/* 화면 밖 목적지 빛 (2026-12-02): '티가든 별 방향 →' 글자 대신, 그 방향 화면 가장자리에서 엷은 푸른 빛이 서서히 번지고
+   안쪽(지구 쪽)으로 빛줄기가 비친다. 별이 화면 안에 온전히 들어오면 빛은 사라지고 원래 표시가 나온다 */
+.mk.edge{visibility:hidden}
+.dirglow{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+.dirglow.on{opacity:1;transition:opacity 3.2s ease .3s}
+.dirglow:not(.goal) .gl,.dirglow:not(.goal) .bm{opacity:.65}
+.dirglow i{position:absolute;pointer-events:none;mix-blend-mode:screen}
+.dirglow .gl{left:-46vmin;top:-46vmin;width:92vmin;height:92vmin;border-radius:50%;
+  background:radial-gradient(circle,rgba(115,168,255,.46) 0%,rgba(46,100,230,.26) 28%,rgba(30,110,255,.10) 52%,transparent 70%);animation:dg-breathe 4.5s ease-in-out infinite}
+.dirglow .bm{left:-4vmin;top:-11vmin;width:84vmin;height:22vmin;border-radius:50%;transform-origin:4vmin 50%;transform:rotate(var(--a,180deg));
+  background:linear-gradient(90deg,rgba(61,139,255,.42),rgba(46,77,189,.2) 50%,transparent);filter:blur(20px);animation:dg-beam 4.5s ease-in-out infinite}
+  background:linear-gradient(90deg,rgba(209,230,255,.20),rgba(61,139,255,.09) 45%,transparent 90%);clip-path:polygon(0 38%,100% 0,100% 100%,0 62%);filter:blur(12px);animation:dg-beam 4.5s ease-in-out infinite}
+.dirglow .hz{position:absolute;left:-48px;top:-48px;width:96px;height:96px;border-radius:50%;pointer-events:none;cursor:var(--cur-pointer)}
+.dirglow.on .hz{pointer-events:auto}
+@keyframes dg-breathe{50%{opacity:.7;transform:scale(1.08)}}
+@keyframes dg-beam{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.dirglow .gl,.dirglow .bm{animation:none}}
 </style>
 <style id="cursors">/* 자동 생성: scripts/build-cursors.mjs */
 :root{
@@ -648,6 +666,7 @@ const DMIN=1.9,DMAX=40,DHOME=3.4;
 function setHint(t){const h=$('#hint');if(h.textContent!==t){h.textContent=t;h.classList.remove('fade');}}
 const fadeHint=()=>$('#hint').classList.add('fade');
 addEventListener('pointerdown',fadeHint);addEventListener('wheel',fadeHint,{passive:true});addEventListener('keydown',fadeHint);
+{const mark=()=>{st.lastIn=performance.now();st.drift=0;};['pointerdown','wheel','keydown'].forEach(t=>addEventListener(t,mark,{passive:true}));} // 마지막 조작 시각 (느린 회전은 조작 뒤 잠시 쉰다)
 function stopTour(){if(st.tour){st.tour=null;setHint('드래그: 시점 회전 · 휠: 거리 조절');}}
 function animCam(dir,dist,dur){stopTour();const t=ypOf(dir);let dy=Math.atan2(Math.sin(t.yaw-st.yaw),Math.cos(t.yaw-st.yaw));
   st.anim={t:performance.now(),dur:RM?1:dur,y0:st.yaw,p0:st.pitch,d0:st.dist,y1:st.yaw+dy,p1:clamp(t.pitch,-1.35,1.35),d1:dist};st.vy=st.vp=0;}
@@ -753,7 +772,12 @@ function buildMarks(){const box=$('#marks');box.innerHTML='';
     hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
     [hit,lab].forEach(x=>{x.addEventListener('pointerdown',e=>e.stopPropagation());
       x.addEventListener('pointerenter',()=>hoverCard(o));x.addEventListener('pointerleave',hideSoon);});
-    box.appendChild(el);o.el=el;o.hit=hit;o.lab=lab;}}
+    box.appendChild(el);o.el=el;o.hit=hit;o.lab=lab;
+    // 화면 밖 목적지: 글자 대신 그 방향 화면 가장자리에서 푸른 빛이 번진다 (2026-12-02 사용자 요청)
+    if(o.dest){const g=document.createElement('div');g.className='dirglow'+(o.goal?' goal':'');g.setAttribute('aria-hidden','true');
+      g.innerHTML='<i class="gl"></i><i class="bm"></i><b class="hz" role="button" tabindex="-1" aria-label="'+o.ko+' 쪽으로 보기"></b>';
+      const hz=g.querySelector('.hz');hz.addEventListener('click',go);hz.addEventListener('pointerdown',e=>e.stopPropagation());
+      box.appendChild(g);o.glow=g;}}}
 // 첫 안내 끝: 문구는 사라지고 지구 테두리 빛도 끈다 (다시 띄우지 않는다)
 function endGuide(){st.guided=true;$('#dragHint').classList.remove('on');$('#dragHint').classList.add('off');$('#earthRing').classList.remove('on');}
 function openInfo(on){$('#info').classList.toggle('open',on);$('#infoBtn').setAttribute('aria-expanded',on);$('#infoBtn').style.visibility=on&&!FLOAT()?'hidden':'';if(!on)st.pin=false;}
@@ -968,7 +992,18 @@ function frame(now){
       if(a.c1)st.ctr=add(a.c0,mul(sub(a.c1,a.c0),e));
       st.dist=Math.exp(ease(Math.log(a.d0),Math.log(a.d1),e));if(u>=1)st.anim=null;}
     else if(!ptr.size){st.yaw+=st.vy*dt;st.pitch=clamp(st.pitch+st.vp*dt,-1.35,1.35);st.vy*=Math.pow(.004,dt);st.vp*=Math.pow(.004,dt);
-      if(!on&&!RM)st.yaw+=dt*.015;}}
+      if(!on&&!RM)st.yaw+=dt*.015;
+      // 티가든 계에서는 가만히 두어도 카메라가 아주 천천히 행성 둘레를 돈다 (2026-12-02 사용자 요청: 느린 orbit around)
+      // 손을 뗀 뒤 0.8초가 지나고 관성이 잦아들면 서서히 붙고, 위아래로도 살짝 흔들려 여러 각도가 보인다
+      else if(on&&!RM&&st.scene!=='earth'&&!st.story&&now-(st.lastIn||0)>800&&Math.abs(st.vy)+Math.abs(st.vp)<.05){
+        st.drift=Math.min(1,(st.drift||0)+dt*.7);
+        // 한쪽으로 계속 돌면 절반은 깜깜한 밤 쪽(조석 고정)만 보이므로, 낮 쪽 기본 시점을 가운데 두고 좌우 약 ±40°를 1분 주기로 오간다.
+        // 밤 쪽에 멈춰 있었다면 천천히 낮 쪽으로 돌아온다. 행성 둘을 함께 보는 화면(ov)은 지금 시점을 가운데 두고 오간다
+        if(st.ov){st.yaw+=dt*.062*Math.cos(T*.105)*st.drift;}
+        else{const h=ypOf(SCN[st.scene].home),ty=h.yaw+.7*Math.sin(T*.105),d=Math.atan2(Math.sin(ty-st.yaw),Math.cos(ty-st.yaw));
+          st.yaw+=d*Math.min(1,dt*.25)*st.drift;}
+        st.pitch=clamp(st.pitch+dt*.03*Math.sin(T*.17)*st.drift,-1.1,1.1);}
+      else st.drift=0;}}
   $('#ship').style.left=st.ship+'%';
   const sc=SCN[st.scene],cam=camPos(),f=st.look||norm(sub(st.ctr,cam)),r=sideOf(f),u=cross(r,f);
   const sph=on?sc.sph:[sc.sph[0]];
@@ -999,11 +1034,16 @@ function frame(now){
     if(on&&!st.travel){if(inside&&!occl)mode='show';else if(o.dest&&!inside)mode='edge';}
     if(o.ovOnly&&!st.ov)mode='hide';
     o.el.classList.toggle('edge',mode==='edge');
-    o.el.style.opacity=mode==='hide'?0:1;o.el.setAttribute('aria-hidden',mode==='hide');o.hit.style.pointerEvents=mode==='show'?'':'none';o.lab.style.pointerEvents=mode==='edge'?'auto':'none';o.hit.tabIndex=mode==='show'?0:-1;
+    if(o.glow)o.glow.classList.toggle('on',mode==='edge');
+    o.el.style.opacity=mode==='show'?1:0;o.el.setAttribute('aria-hidden',mode==='hide');o.hit.style.pointerEvents=mode==='show'?'':'none';o.lab.style.pointerEvents='none';o.hit.tabIndex=mode==='show'?0:-1;
     if(mode==='edge'){let dx=X,dy=-Y;if(z<=0&&Math.hypot(dx,dy)<1e-3)dx=1;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
       const hw=vr.width/2-90,hh=vr.height/2-50,t=Math.min(Math.abs(hw/(dx||1e-6)),Math.abs(hh/(dy||1e-6)));
       const cx2=(vr.left+vr.right)/2;x=cx2+dx*Math.min(t,(vr.width/2-90)/Math.max(Math.abs(dx),1e-6));y=st.cy+dy*t;
-      const ar=Math.abs(dx)>Math.abs(dy)?(dx>0?'→':'←'):(dy>0?'↓':'↑');o._t='';o.lab.textContent=(dx<0||(Math.abs(dy)>Math.abs(dx)))?ar+' '+o.ko+' 방향':o.ko+' 방향 '+ar;}
+      o._t='';
+      if(o.glow){const bw=vr.width/2,bh=vr.height/2,tb=Math.min(Math.abs(bw/(dx||1e-6)),Math.abs(bh/(dy||1e-6)));
+        const ex=cx2+dx*tb,ey=(vr.top+vr.bottom)/2+dy*tb;   // 화면 테두리 위의 점
+        o.glow.style.transform='translate('+Math.round(ex)+'px,'+Math.round(ey)+'px)';
+        o.glow.style.setProperty('--a',(Math.atan2(-dy,-dx)*180/Math.PI).toFixed(1)+'deg');}}
     else{const P2=o.dest&&SCN[o.dest].type?SCN[o.dest]:null;
       const tx=(o.dest?'▶ ':'')+o.ko+(o.goal&&o.sub?'<small>'+o.sub+'</small>':P2?'<small>난이도 '+P2.level+'</small>':'');if(o._t!==tx){o._t=tx;o.lab.innerHTML=tx;}}
     if(mode!=='hide')o.el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
