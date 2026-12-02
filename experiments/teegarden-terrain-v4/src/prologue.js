@@ -23,6 +23,7 @@ const OPEN_MS = 600;    // 영상 속 띠가 벌어지는 시간
 const OPEN_STEPS = 6;   // 영상은 초당 10장으로 끊겨 움직인다 → 0.6초에 6단계
 const PRELOAD_S = 2.5;  // 영상이 이만큼 남으면 접속 화면을 미리 불러 둔다
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CONFIRM_MS = 1600; // '목적지 확정' 문구를 읽을 시간 (2026-12-02). 그 뒤 접속 화면이 0.5초에 걸쳐 걷히며 이동 화면으로
 
 export function openPrologue(onDone) {
   const params = new URLSearchParams(window.startParams ?? location.search);
@@ -155,13 +156,13 @@ function wire(frame, onDone) {
     window.dispatchEvent(new CustomEvent('prologue:done', { detail: { ...e.detail } }));
     // 다른 행성: 접속 화면(목적지 확정)을 띄운 채 새로 불러온다. 파일로 연 시안(startParams)은 주소가 없어 그대로 시작한다
     const next = window.startParams == null ? planetSearch(e.detail.planet, location.search) : null;
-    if (next) {
-      try { sessionStorage.setItem(KEY, JSON.stringify(e.detail)); } catch { /* 저장이 막혀 있으면 이름 없이 */ }
-      location.href = location.pathname + next;
-      return;
-    }
-    frame.remove();
-    onDone();
+    if (next) try { sessionStorage.setItem(KEY, JSON.stringify(e.detail)); } catch { /* 저장이 막혀 있으면 이름 없이 */ }
+    setTimeout(() => {
+      if (next) { location.href = location.pathname + next; return; }
+      if (reduced) { frame.remove(); onDone(); return; }
+      frame.style.transition = 'opacity .5s ease'; frame.style.opacity = '0';
+      setTimeout(() => { frame.remove(); onDone(); }, 500);
+    }, reduced ? 300 : CONFIRM_MS);
   }, { once: true });
 }
 
@@ -176,12 +177,12 @@ function addStyle() {
 .pro-stage{position:fixed;inset:0;z-index:999;background:#000}
 .pro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;image-rendering:pixelated;image-rendering:crisp-edges}
 .pro-bar{position:absolute;right:28px;bottom:24px;z-index:2;display:flex;gap:6px}
-.pro-skip,.pro-sound{font:inherit;font-size:14px;letter-spacing:.08em;color:#6A8CC8;background:none;border:0;padding:6px 10px;cursor:pointer;opacity:.7}
+.pro-skip,.pro-sound{font:inherit;font-size:14px;letter-spacing:.08em;color:#6A8CC8;background:none;border:0;padding:6px 10px;cursor:var(--cur-pointer);opacity:.7}
 .pro-skip:hover,.pro-skip:focus-visible,.pro-sound:hover,.pro-sound:focus-visible{opacity:1;color:#DCE6FF;outline:none;text-shadow:0 0 6px rgba(143,193,255,.7)}
 .pro-sound::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;vertical-align:2px;border-radius:50%;background:#8FC1FF;box-shadow:0 0 6px rgba(30,110,255,.9)}
 .pro-sound[aria-pressed="false"]::before{background:none;box-shadow:0 0 0 1px currentColor}
 .pro-gate{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;
-  background:#000;border:0;color:#DCE6FF;font:inherit;font-size:16px;letter-spacing:.12em;cursor:pointer}
+  background:#000;border:0;color:#DCE6FF;font:inherit;font-size:16px;letter-spacing:.12em;cursor:var(--cur-pointer)}
 .pro-gate small{font-size:13px;color:#6A8CC8;letter-spacing:.1em}
 .pro-gate-mark{font-size:22px;color:#8FC1FF;text-shadow:0 0 10px rgba(61,139,255,.8);animation:pro-blink 1.4s steps(2) infinite}
 .pro-gate:focus-visible{outline:none}.pro-gate:focus-visible span{text-shadow:0 0 8px rgba(143,193,255,.8)}

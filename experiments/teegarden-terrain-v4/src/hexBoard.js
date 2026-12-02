@@ -118,7 +118,13 @@ export function createHexBoard(root, { onPick, onDecide }) {
   notesButton.type = 'button'; notesButton.className = 'fn-open'; notesButton.setAttribute('aria-haspopup', 'dialog');
   notesButton.setAttribute('aria-label', '지난 선택 돌아보기'); notesButton.title = '지난 선택 돌아보기';
   notesButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 16.4 10.6 8.2M13.6 7.9l4 7.2M7.6 18.2h8.8"/><circle cx="5.2" cy="18.2" r="2.4"/><circle cx="12" cy="5.8" r="2.4"/><circle cx="18.8" cy="17.6" r="2.4"/></svg>';
-  (document.querySelector('#local-nav')?.parentElement ?? root).append(notesButton);
+  // 2026-12-02: 현장 화면 버튼들(← 행성으로 · 동굴 보기 · 단면 보기 · 지난 선택)을 3D 화면 칸(#stage, 맨 아래 층) 밖의 앞쪽 층으로 꺼낸다.
+  // 칸 안에 있으면 조종석 틀 · 화면 효과(빛 번짐 · 비네트) 층이 그 위를 덮어 묻혀 보였다. 자리는 그대로 (#stage 가 화면 전체라 좌표가 같다)
+  let front = document.querySelector('#stage-ui');
+  if (!front) { front = document.createElement('div'); front.id = 'stage-ui'; document.body.append(front); }
+  const siteNav = document.querySelector('#local-nav');
+  if (siteNav) front.append(siteNav);
+  front.append(notesButton);
   notesButton.addEventListener('click', () => notes.open());
   let state = null, lastOpen = null;
   // 카메라: 판 좌표에서 지금 비추는 가운데 x 와 위아래 흔들림 y
@@ -150,19 +156,19 @@ export function createHexBoard(root, { onPick, onDecide }) {
   function nodeSvg(step, c, p, i, k) {
     const chosen = step.selected === c.id;
     const st = chosen ? 'chosen' : step.status === 'open' ? (step.selected ? 'other' : 'open') : 'done';
-    const lines = wrap(c.label), ty = lines.length === 1 ? 24 : 20;
+    const lines = wrap(c.label), ty = lines.length === 1 ? 21 : 14;   // 2026-12-01: 아랫줄 글이 육각 테두리에 닿지 않게 조금 올림
     const label = lines.map((l, j) => `<text y="${ty + j * 13}">${esc(l)}</text>`).join('');
     const clickable = step.status === 'open' && !state.busy;
     return `<g class="hb-node s-${st}${clickable ? ' can' : ''}" data-id="${esc(c.id)}" data-step="${esc(step.id)}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" style="--i:${i};--o:${k}"
       ${clickable ? 'tabindex="0" role="button"' : ''} aria-label="${esc(c.label)}${chosen ? ' (고름)' : ''}">
       <g class="body">
         <polygon class="glow" points="${hex(R + 5)}"/><polygon class="outer" points="${hex(R)}"/><polygon class="inner" points="${hex(R - 6)}"/>
-        <use href="#hb-ic-${icon(c.id)}" class="icon" x="-16" y="${lines.length === 1 ? -26 : -30}" width="32" height="32"/>${label}
+        <use href="#hb-ic-${icon(c.id)}" class="icon" x="-16" y="${lines.length === 1 ? -28 : -34}" width="32" height="32"/>${label}
       </g></g>`;
   }
   // 조건이 안 맞아 잠긴 선지: 흐린 토큰과 자물쇠. 누를 수 없고, 마우스를 올리면 여는 방법이 뜬다
   const lockedSvg = (step, c, p) => {
-    const lines = wrap(c.label), ty = lines.length === 1 ? 24 : 20;
+    const lines = wrap(c.label), ty = lines.length === 1 ? 21 : 14;   // 2026-12-01: 아랫줄 글이 육각 테두리에 닿지 않게 조금 올림
     return `<g class="hb-node s-lock" data-id="${esc(c.id)}" data-step="${esc(step.id)}" tabindex="0" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" aria-label="${esc(c.label)} (잠김: ${esc(c.lockHint)})" style="opacity:.45">
       <g class="body"><polygon class="outer" points="${hex(R)}" stroke-dasharray="4 4"/><g class="lock" transform="translate(-8 -26)" fill="none" stroke="#6A8CC8" stroke-width="1.6"><rect x="0" y="8" width="16" height="12"/><path d="M3 8V5a5 5 0 0 1 10 0v3"/></g>${lines.map((l, j) => `<text y="${ty + j * 13}">${esc(l)}</text>`).join('')}</g></g>`;
   };

@@ -159,7 +159,7 @@ canvas.robot{filter:none;image-rendering:pixelated}
 .p-right .scenario{margin-top:auto;flex-shrink:0}
 
 /* 창 버튼: 누를 수 있는 _ □ × */
-.wbtn{display:flex;align-items:flex-end;justify-content:center;width:18px;height:18px;padding:0;border:1px solid var(--c);background:var(--ink);color:var(--c);font-size:16px;line-height:12px;cursor:pointer}
+.wbtn{display:flex;align-items:flex-end;justify-content:center;width:18px;height:18px;padding:0;border:1px solid var(--c);background:var(--ink);color:var(--c);font-size:16px;line-height:12px;cursor:var(--cur-pointer)}
 .wbtn:hover,.wbtn:focus-visible{background:var(--o);border-color:var(--o);color:var(--ink)}
 .p-right.collapsed .panel-body{display:none}
 .p-right.collapsed{align-self:start}
@@ -186,7 +186,7 @@ canvas.robot{filter:none;image-rendering:pixelated}
 .data-points{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;max-width:64ch}
 .data-points li{display:flex;gap:10px}.data-points li::before{content:"▶";color:var(--o);flex-shrink:0}
 .data-notes{border:1px solid rgba(61,139,255,.45)}
-.data-notes summary{cursor:pointer;padding:10px 16px;list-style:none;display:flex;justify-content:space-between}
+.data-notes summary{cursor:var(--cur-pointer);padding:10px 16px;list-style:none;display:flex;justify-content:space-between}
 .data-notes summary::-webkit-details-marker{display:none}
 .data-notes summary::after{content:"＋";color:var(--o)}.data-notes[open] summary::after{content:"−"}
 .data-notes summary:hover,.data-notes summary:focus-visible{color:var(--o)}
@@ -504,3 +504,9 @@ body{background-image:linear-gradient(rgba(61,139,255,.06) 1px,transparent 1px),
 .week-rows{gap:4px}
 .week-rows li{flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}
 .week-rows small{flex:0 0 auto;min-width:4.5em}
+
+/* 브리핑 공기 · 물 표시 (2026-12-02) */
+.mk-air{fill:none;stroke:#E8DFC8;stroke-width:1.2;stroke-dasharray:3 5;opacity:.8}
+.mk-in .mk-air{opacity:0;animation:mk-fade .8s ease-out forwards}
+.mk-water{fill:#03081A;stroke:#73A8FF;stroke-width:2}
+.mk-in .mk-water{opacity:0;animation:mk-fade .5s ease-out .3s forwards}

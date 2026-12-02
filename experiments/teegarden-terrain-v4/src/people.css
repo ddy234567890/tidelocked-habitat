@@ -2,13 +2,13 @@
 .pp-tools{position:absolute;left:50%;top:92px;transform:translateX(-50%);justify-items:center;z-index:3;display:grid;gap:4px;max-width:calc(100% - 24px)}
 .pp-tools[hidden]{display:none}
 .pp-row{display:flex;gap:6px;flex-wrap:wrap}
-.pp-tools button{font:inherit;font-size:var(--fs-m,16px);border:1px solid #3D8BFF;background:#03081A;color:#8FC1FF;padding:2px 10px;cursor:pointer}
+.pp-tools button{font:inherit;font-size:var(--fs-m,16px);border:1px solid #3D8BFF;background:#03081A;color:#8FC1FF;padding:2px 10px;cursor:var(--cur-pointer)}
 .pp-tools button:hover,.pp-tools button:focus-visible{border-color:#8FC1FF;outline:none}
 .pp-tools button[aria-pressed="true"]{background:#8FC1FF;color:#02040C;border-color:#8FC1FF}
 .pp-count{margin:0;padding:1px 8px;justify-self:center;white-space:nowrap;background:#02040C;color:#6A8CC8;font-size:var(--fs-s,14px)}
 .pp-count b{font-weight:400;color:#F2B84B}
-.pp-tools button:disabled{opacity:.45;cursor:wait}
-#canvas-host.pp-placing canvas{cursor:crosshair}
+.pp-tools button:disabled{opacity:.45;cursor:var(--cur-wait)}
+#canvas-host.pp-placing canvas{cursor:var(--cur-crosshair)}
 .pp-tip{max-width:300px}
 @media (max-width:640px){.pp-tools{top:70px}}
 

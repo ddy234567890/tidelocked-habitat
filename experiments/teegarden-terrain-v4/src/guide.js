@@ -15,61 +15,34 @@ const $ = selector => document.querySelector(selector);
 // say: 설명 문단, list: 설명 아래 항목, todo: 사용자가 할 일 (모두 없어도 된다. 보면 아는 건 적지 않는다)
 // press: 밝힌 버튼을 사용자가 직접 눌러야 다음으로 간다 (다른 곳을 누르면 버튼이 깜빡여 알려 준다)
 // close: 큰 창을 보여 주는 장. 이 장을 떠날 때 그 창의 닫기 버튼을 대신 누른다
+// 2026-12-02 사용자 요청: ORI 강의 바로 뒤라 짧게. 11단계 → 6단계 (확대 창 장 4개는 대원 상태 장의 한 줄 안내로, 지금 할 일 + 선지는 한 장으로)
 const STEPS = [
   {
     target: ['.p-left'], title: '탐사 상태',
-    say: ['공기 · 물 · 식량 · 전력 게이지와 기온 · 산소예요.', '게이지가 하나라도 0이 되면 실패해요.'],
-    todo: '1주 · 2주 같은 주차 탭을 누르면 그 주에 고른 선지를 볼 수 있어요.',
+    say: ['공기 · 물 · 식량 · 전력 게이지예요. 하나라도 0이 되면 실패해요.'],
   },
   {
     target: ['.p-stage'], title: '현장 화면',
-    say: ['고른 선지가 여기에 지어져요.'],
-    todo: '끌어서 돌려 볼 수 있어요.',
-  },
-  {
-    target: ['#planet-max'], title: '행성 정보', press: true,
-    todo: '깜빡이는 □ 를 눌러 크게 보세요.',
-  },
-  {
-    target: ['.data-modal:not([hidden]) .data-card'], title: '행성 정보 큰 창', close: '#data-close',
-    list: ['수치마다 뜻을 쉬운 말로 풀어 줘요.', cold ? '왜 이렇게 추운 행성인지 알려 줘요.' : '낮 · 밤 · 황혼 지대가 왜 생기는지 알려 줘요.'],
+    say: ['고른 선지가 여기에 지어져요. 끌어서 돌려 볼 수 있어요.'],
   },
   {
     target: ['.p-crew'], title: '대원 상태',
-    say: [
-      '아직 아무도 이주하지 않았어요.',
-      '이 얼굴은 “우주복 없이 이 행성에 서 있다면 어떤 상태일까”를 보여 줘요.',
-      cold ? '실내 공기를 정하기 전에는 바깥 추위를 그대로 겪어 힘들어 보여요.' : '산소 방식을 정하기 전에는 바깥 공기 그대로라 힘들어 보여요.',
-    ],
-  },
-  {
-    target: ['#crew-max'], title: '대원 상태', press: true,
-    todo: '깜빡이는 □ 를 눌러 크게 보세요.',
-  },
-  {
-    target: ['.crew-modal:not([hidden]) .crew-card'], title: '대원 상태 큰 창', close: '#crew-close',
-    list: ['맨 위: 지금 가장 힘든 점과 그 정도', 'SpO₂: 피 속 산소', '막대: 증상마다 얼마나 심한지', '모두 추정 값이에요.'],
-  },
-  {
-    target: ['.hb-head', '.p-decision .step-title'], title: '지금 할 일',
-    say: ['1 위치 → 2 짓는 방식 → 3 ' + airName + ' 순서로 정해요.'],
+    say: ['우주복 없이 이 행성에 서 있다면 어떤 상태일지 보여 줘요.'],
+    todo: '□ 를 누르면 행성 정보 · 대원 상태를 크게 볼 수 있어요.',
   },
   {
     target: ['.hb-view', '.p-decision .sites'], title: '선지',
-    say: ['육각형 하나가 선지 하나예요.'],
+    say: ['육각형 하나가 선지 하나예요. 1 위치 → 2 짓는 방식 → 3 ' + airName + ' 순서로 정해요.'],
     todo: '결정하기 전까지는 마음껏 눌러 봐도 돼요.',
   },
   {
-    // 2026-11-28: 노드 아이콘 단추. 처음엔 고른 게 없어 창이 비어 있으니 누르게 하지 않고 무엇을 보여 주는지만 알린다
     target: ['.fn-open'], title: '지난 선택 돌아보기',
     say: ['지금까지 고른 선택을 한 화면에 펼쳐 보여 줘요.'],
-    list: ['왼쪽 → 오른쪽: 고른 차례', '선: 앞 선택이 뒤 선택에 준 영향 (굵을수록 큼)', '파랑은 얻은 게 많은 선택, 주황은 잃은 게 많은 선택', '좌우로 끌어 둘러보고, 휠로 주차마다 당겨 봐요.'],
-    todo: '몇 가지 결정한 뒤에 눌러 보세요.',
+    list: [['파랑', '얻은 게 많은 선택', 'blue'], ['주황', '잃은 게 많은 선택', 'orange'], ['선', '앞 선택이 뒤 선택에 준 영향 · 굵을수록 커요']],
   },
   {
     target: ['.hb-decide'], title: '결정 버튼',
-    say: ['고른 선지를 확정해요.'],
-    todo: '이제 위치 A · B · C 중 하나를 골라 보세요.',
+    say: ['고른 선지를 확정해요. 이제 위치 A · B · C 중 하나를 골라 보세요.'],
   },
 ];
 
@@ -161,7 +134,14 @@ function go(next, { fromPress = false, back = false } = {}) {
   current.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   root.querySelector('#guide-title').textContent = step.title;
   root.querySelector('.guide-say').replaceChildren(...(step.say ?? []).map(text => Object.assign(document.createElement('p'), { textContent: text })));
-  root.querySelector('.guide-list').replaceChildren(...(step.list ?? []).map(text => Object.assign(document.createElement('li'), { textContent: text })));
+  root.querySelector('.guide-list').replaceChildren(...(step.list ?? []).map(item => {
+    const li = document.createElement('li');
+    if (!Array.isArray(item)) { li.textContent = item; return li; }
+    const [key, text, tone] = item;
+    li.className = 'gk-row' + (tone ? ' gk-' + tone : '');
+    li.append(Object.assign(document.createElement('b'), { className: 'gk', textContent: key }), Object.assign(document.createElement('span'), { textContent: text }));
+    return li;
+  }));
   root.querySelector('.guide-todo span').textContent = step.todo ?? '';
   root.querySelector('.guide-todo').hidden = !step.todo;
   root.querySelector('.guide-count').textContent = `${index + 1} / ${STEPS.length}`;
@@ -231,7 +211,7 @@ function close() {
 /** 메인 창들이 홀로그램처럼 다 뜬 뒤(holo-boot.css 의 booting 이 끝난 뒤)에 연다 */
 function openWhenReady() {
   const hud = $('#hud');
-  const wait = () => (hud.classList.contains('booting') || !$('#intro').hidden ? setTimeout(wait, 150) : setTimeout(open, 250));
+  const wait = () => (hud.classList.contains('booting') || document.body.classList.contains('bs-scan') || !$('#intro').hidden ? setTimeout(wait, 150) : setTimeout(open, 250)); // bs-scan: 도착 스캔선 (holo-intro.js)
   setTimeout(wait, 300);
 }
 

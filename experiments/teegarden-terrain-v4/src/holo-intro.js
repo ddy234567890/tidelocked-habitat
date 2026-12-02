@@ -1,20 +1,18 @@
 // 홀로그램 버전 시작 화면 · 안내 (2026-11-29, 사용자 요청). 모양은 holo-intro.css.
 // 팀 디자인 캔버스 「조종석 홀로그램 HUD 시안」의 '행성 선택 → 이동 → 도착 브리핑' 을 게임에 옮긴 것.
 //  · warp(ms): 이동 화면 위에 초공간 도약을 그린다 — 힘 모음(고리가 가운데로) → 도약 섬광 → 고속 터널(별줄기 · 속도선 · 조각 고리 · 소용돌이) → 감속.
-//    그 사이로 이 행성 브리핑 메모(planet-brief.json notes)를 자료 카드로 스쳐 보낸다. 숫자는 자료에 있는 것만 쓴다.
+//    (2026-12-02 사용자 요청: 그 사이로 스쳐 보내던 브리핑 메모 자료 카드는 없앴다 — 글씨는 도착한 뒤 ORI 브리핑에서만)
+//  · 도착 브리핑 (2026-12-02 사용자 요청): 멈춘 망점 풍경 대신 오른쪽 → 왼쪽으로 흐르는 별 무리, 행성은 오른쪽에서 천천히 들어온다.
+//    ORI 는 빈 우주에 떠다니며 말풍선(정보 창)을 빛줄기로 띄운다. '선택 시작'을 누르면 행성이 가운데로 떠올라 커지며
+//    게임 화면의 행성 자리로 이어진다 (launchPlanet, intro.js 의 finish 가 부른다).
+//    같은 날 수정: 행성은 그림이 아니라 선택지 화면의 3D 행성 그대로 — 브리핑 칸을 비워 창밖처럼 보이게 하고 main.js 가 카메라를 움직인다 (#intro.bs-window).
 //  · 화면 안내(guide.js)가 뜨면 밝힌 칸 바깥을 흐리게 한다 (guide-spot 자리를 따라 구멍을 뚫음).
-import { PLANET } from './planets/index.js';
 
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd = i => { const h = Math.sin(i * 91.17 + 3.3) * 43758.5453; return h - Math.floor(h); };
 const RING_COLORS = ['#D1E6FF', '#8FC1FF', '#73A8FF', '#3D8BFF', '#D1E6FF', '#8FC1FF', '#FF993D', '#73A8FF', '#D1E6FF', '#8FC1FF'];
 const RING_DASH = ['14 4 3 9 22 6 2 12 9 19', '0.4 1.6 0.4 1.6 0.4 9 0.4 22', '30 8 6 14 20 22', '8 12 3 20 14 43', '2 3', '40 6 4 50', '6 94', '18 5 3 11 26 37', '3 7', '50 50'];
 const RING_W = [1, 3, 1.4, 6, 1, 2, 1, 4, 1.2, 2.5];
-
-/** 브리핑 메모를 ' · ' 로 나눠 스쳐 갈 자료 카드로 (예: '1년 약 4.9일') */
-function facts() {
-  const notes = (PLANET.brief?.pages ?? []).flatMap(p => p.notes ?? []).flatMap(n => n.split(' · '));
-  return [...new Set(notes.map(s => s.trim()).filter(Boolean))].slice(0, 8);
-}
 
 export function warp(travel, ms) {
   travel.querySelector('.hw')?.remove();
@@ -27,11 +25,6 @@ export function warp(travel, ms) {
     return `<path d="M${(800 + Math.cos(a) * 60).toFixed(0)} ${(450 + Math.sin(a) * 60).toFixed(0)}L${(800 + Math.cos(a) * 1000).toFixed(0)} ${(450 + Math.sin(a) * 1000).toFixed(0)}"/>`;
   }).join('');
   const streaks = Array.from({ length: 90 }, (_, i) => `<div class="hw-streak" style="transform:rotate(${(i * 4 + rnd(i) * 4).toFixed(1)}deg)"><span style="--dl:${(-rnd(i + 40) * 0.8).toFixed(2)}s;--t:${(0.35 + rnd(i + 80) * 0.4).toFixed(2)}s;width:${Math.round(120 + rnd(i + 120) * 380)}px"></span></div>`).join('');
-  const angles = [-150, -28, 160, 18, -112, 128, -62, 74];
-  const cards = facts().map((t, i) => {
-    const a = angles[i % angles.length] * Math.PI / 180;
-    return `<div class="hw-fly" style="--x:${Math.round(Math.cos(a) * 46)}vw;--y:${Math.round(Math.sin(a) * 46)}vh;--dl:calc(var(--hw-ms) * ${(0.16 + i * 0.085).toFixed(3)})"><b></b></div>`;
-  }).join('');
   root.innerHTML = `
    <div class="hw-stage">
     <svg class="hw-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><g fill="none">
@@ -51,9 +44,7 @@ export function warp(travel, ms) {
     </div>
     <div class="hw-jump"></div>
     <div class="hw-arrive"></div>
-   </div>
-   <div class="hw-cards">${cards}</div>`;
-  facts().forEach((t, i) => { root.querySelectorAll('.hw-fly b')[i].textContent = t; });
+   </div>`;
   travel.prepend(root);
   return root;
 }
@@ -81,6 +72,29 @@ new MutationObserver(list => {
 }).observe(document.body, { childList: true });
 document.querySelectorAll('.guide').forEach(blurAround);
 
+export let launchPlanet = () => 0;
+
+/** 도착 스캔 (2026-12-02 사용자 요청): 가는 빛줄이 화면 아래에서 위로 올라가고, 줄이 지나간 자리부터 게임 창들이 나타난다.
+ *  흐릿하던 행성(body.bs-dim)도 같은 시간에 또렷해진다. 창마다 줄이 닿는 때에 맞춰 아래부터 잘라 보이게(clip-path) 한다 */
+export function scanReveal(ms = reduced ? 0 : 1600) {
+  const body = document.body, H = innerHeight;
+  const parts = [...document.querySelectorAll('#hud>:not(#stage), #stage>:not(.window-body), #stage .window-body>:not(#canvas-host), #stage-ui>*')]
+    .map(el => [el, el.getBoundingClientRect()]); // 숨김(visibility)이라도 자리는 잴 수 있다
+  body.classList.remove('bs-hold', 'bs-dim');
+  if (!ms) return;
+  body.classList.add('bs-scan');
+  for (const [el, r] of parts) {
+    const top = Math.max(0, r.top), bottom = Math.min(H, r.bottom);
+    if (bottom <= top) continue;
+    el.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: (bottom - top) / H * ms, delay: (H - bottom) / H * ms, easing: 'linear', fill: 'backwards' });
+  }
+  const line = document.createElement('div');
+  line.className = 'bs-scanline'; line.setAttribute('aria-hidden', 'true');
+  body.append(line);
+  line.animate([{ transform: `translateY(${H}px)`, opacity: 1 }, { transform: 'translateY(-6px)', opacity: 1 }], { duration: ms, easing: 'linear' }).finished
+    .then(() => { line.remove(); body.classList.remove('bs-scan'); });
+}
+
 // ── 도착 브리핑: 1비트 망점 행성 위에 홀로그램 행성을 겹친다 (자리는 planet-brief.js 와 같은 계산) ──
 const view = document.querySelector('.brief-view');
 if (view) {
@@ -97,6 +111,10 @@ if (view) {
     const left = (width - canvas.width * scale) / 2, top = (height - canvas.height * scale) / 2;
     const r = pr * scale * 1.02;
     Object.assign(holo.style, { left: left + px * scale - r + 'px', top: top + py * scale - r + 'px', width: 2 * r + 'px', height: 2 * r + 'px' });
+    // 창밖 행성 (2026-12-02): 게임의 3D 행성이 다가오기 시작하라고 알린다 (main.js)
+    if (document.querySelector('#intro').classList.contains('bs-window')) {
+      document.dispatchEvent(new CustomEvent('brief:planet')); // 자리는 main.js 가 정한다 (화면 오른쪽 끝에 절반쯤 걸쳐)
+    }
     placeOri();
   };
   // ORI: 1비트 망점 로봇 대신 선으로 그린 홀로그램 ORI (같은 자리 · 같은 크기)
@@ -110,9 +128,7 @@ if (view) {
     <path class="hb-eyes" d="M80 120H106M134 120H160" stroke="#8FC1FF" stroke-width="6" stroke-linecap="round"/>
     <path d="M40 130H28V160H40M200 130H212V160H200" stroke-width="1.6"/>
     <path d="M110 220V244H130V220" stroke-width="1.4"/>
-    <ellipse cx="120" cy="266" rx="66" ry="12" stroke="#D1E6FF" stroke-opacity=".85"/>
-    <ellipse class="hb-pad" cx="120" cy="266" rx="86" ry="17" stroke-opacity=".4" stroke-dasharray="2 5"/>
-   </g><path d="M70 280L120 240L170 280Z" fill="rgba(61,139,255,.14)"/></svg>`;
+   </g><g class="bs-jet"><path d="M110 246L120 286L130 246Z" fill="rgba(143,193,255,.55)"/><path d="M114 246L120 268L126 246Z" fill="#D1E6FF"/></g></svg>`;
   view.append(ori);
   const placeOri = () => {
     const robot = view.querySelector('.robot');
@@ -121,11 +137,94 @@ if (view) {
     if (!rr.width) return;
     const w = Math.min(rr.width * 0.9, vr.height * 0.34), h = w * 300 / 240;   // 화면에 비해 너무 크지 않게
     Object.assign(ori.style, { left: rr.left - vr.left + (rr.width - w) / 2 + 'px', top: rr.bottom - vr.top - h + 'px', width: w + 'px', height: h + 'px' });
+    ori.classList.add('on'); // 자리를 잡은 뒤에만 보인다 (처음 한 번 엉뚱한 자리에 번쩍이던 것 수정)
   };
   const art = view.querySelector('#brief-art');
   (art ?? view.lastChild).before(holo);
   view.querySelector('canvas.scene')?.addEventListener('painted', place);
   addEventListener('resize', () => requestAnimationFrame(place));
-  new MutationObserver(() => requestAnimationFrame(place)).observe(document.querySelector('#intro-brief'), { attributes: true, attributeFilter: ['hidden'] });
+  // ── 흐르는 별 무리 (먼 별은 느리게, 가까운 별은 빠르게) ──
+  const stars = document.createElement('canvas');
+  stars.className = 'bs-stars'; stars.setAttribute('aria-hidden', 'true');
+  view.prepend(stars);
+  const beam = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  beam.classList.add('bs-beam'); beam.setAttribute('aria-hidden', 'true');
+  beam.innerHTML = '<defs><linearGradient id="bs-beam-g" x1="0" x2="1"><stop offset="0" stop-color="#8FC1FF" stop-opacity=".45"/><stop offset="1" stop-color="#8FC1FF" stop-opacity=".04"/></linearGradient></defs><polygon fill="url(#bs-beam-g)"/><polyline fill="none" stroke="#8FC1FF" stroke-opacity=".5" stroke-dasharray="2 6"/>';
+  holo.after(beam);
+  const LAYERS = [{ per: 170, speed: 7, size: 0.7, alpha: 0.45 }, { per: 70, speed: 20, size: 1.1, alpha: 0.7 }, { per: 16, speed: 55, size: 1.6, alpha: 0.95 }];
+  const TINTS = ['#D1E6FF', '#D1E6FF', '#8FC1FF', '#F2EBDB'];
+  let dots = [], W = 0, H = 0, loop = 0, last = 0, seed = 1;
+  const rand = () => rnd(seed++ + 300);
+  const sizeStars = () => {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    W = view.clientWidth; H = view.clientHeight;
+    if (!W || !H) return false;
+    stars.width = Math.round(W * dpr); stars.height = Math.round(H * dpr);
+    stars.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+    seed = 1;
+    dots = LAYERS.flatMap(layer => Array.from({ length: Math.round(layer.per * W * H / 1e6) }, () => ({
+      x: rand() * W, y: rand() * H, v: layer.speed * (0.8 + rand() * 0.4), r: layer.size * (0.7 + rand() * 0.6),
+      a: layer.alpha * (0.6 + rand() * 0.4), c: TINTS[Math.floor(rand() * TINTS.length)], tw: rand() * 6.28,
+    })));
+    return true;
+  };
+  const drawStars = (dt, time) => {
+    const c = stars.getContext('2d');
+    c.clearRect(0, 0, W, H);
+    for (const d of dots) {
+      d.x -= d.v * dt;
+      if (d.x < -3) { d.x += W + 6; d.y = Math.random() * H; }
+      c.globalAlpha = d.a * (0.8 + 0.2 * Math.sin(time / 700 + d.tw));
+      c.fillStyle = d.c;
+      c.beginPath(); c.arc(d.x, d.y, d.r, 0, 6.283); c.fill();
+    }
+    c.globalAlpha = 1;
+  };
+  // ORI 눈(가리개) → 말풍선 왼쪽 가장자리로 퍼지는 빛줄기 (넓은 화면에서만. 좁은 화면은 말풍선이 아래에 있다)
+  const bubble = view.querySelector('.bubble');
+  const drawBeam = () => {
+    const vr = view.getBoundingClientRect(), o = ori.getBoundingClientRect(), b = bubble.getBoundingClientRect();
+    const ex = o.left - vr.left + o.width * 0.74, ey = o.top - vr.top + o.height * 0.4, bx = b.left - vr.left, top = b.top - vr.top + 8, bottom = b.bottom - vr.top - 8;
+    const show = ori.classList.contains('on') && b.width > 0 && bx > ex + 24 && bottom > top;
+    beam.classList.toggle('on', show);
+    if (!show) return;
+    beam.setAttribute('viewBox', `0 0 ${vr.width} ${vr.height}`);
+    beam.firstElementChild.nextElementSibling.setAttribute('points', `${ex},${ey} ${bx},${top} ${bx},${bottom}`);
+    beam.lastElementChild.setAttribute('points', `${bx},${top} ${ex},${ey} ${bx},${bottom}`);
+  };
+  const frame = time => {
+    const dt = Math.min(0.05, (time - (last || time)) / 1000); last = time;
+    if (W !== view.clientWidth || H !== view.clientHeight) sizeStars();
+    drawStars(reduced ? 0 : dt, reduced ? 0 : time);
+    drawBeam();
+    loop = reduced ? 0 : requestAnimationFrame(frame);
+  };
+  const introRoot = document.querySelector('#intro'), briefRoot = document.querySelector('#intro-brief');
+  const onShow = () => {
+    const visible = !introRoot.hidden && !briefRoot.hidden;
+    if (!visible) { ori.classList.remove('on'); cancelAnimationFrame(loop); loop = 0; return; }
+    requestAnimationFrame(place);
+    if (loop) return;
+    // 다시 보일 때마다: 떠오름 상태를 지우고, 행성이 오른쪽에서 들어오고 ORI 가 날아 들어온다
+    briefRoot.classList.remove('bs-launch'); holo.style.transition = holo.style.transform = holo.style.opacity = '';
+    if (!reduced) {
+      view.classList.remove('bs-enter'); void view.offsetWidth; view.classList.add('bs-enter');
+      setTimeout(() => view.classList.remove('bs-enter'), 8000);
+    }
+    last = 0; loop = requestAnimationFrame(frame);
+  };
+  const watch = new MutationObserver(onShow);
+  watch.observe(briefRoot, { attributes: true, attributeFilter: ['hidden'] });
+  watch.observe(introRoot, { attributes: true, attributeFilter: ['hidden'] });
+  onShow();
   requestAnimationFrame(place);
+
+  /** '선택 시작': 창밖 행성(게임의 3D 행성)이 게임 첫 화면 자리로 떠오르는 동안 나머지를 걷는다. 걸리는 시간(ms)을 돌려준다 */
+  launchPlanet = () => {
+    if (briefRoot.hidden || !introRoot.classList.contains('bs-window')) return 0;
+    view.classList.remove('bs-enter');
+    briefRoot.classList.add('bs-launch');
+    document.dispatchEvent(new CustomEvent('brief:launch')); // 게임 행성이 첫 화면 자리로 떠오른다 (main.js)
+    return reduced ? 0 : 2200;
+  };
 }

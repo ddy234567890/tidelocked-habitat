@@ -51,14 +51,14 @@ body.ending-flicker #canvas-host { animation: ending-flicker 2.6s steps(1) infin
 /* ③ 자막: 기지 위 아래쪽에 한 줄씩 */
 .ending-subs { position: fixed; left: 50%; bottom: 7vh; z-index: 61; transform: translateX(-50%); width: min(880px, calc(100% - 32px)); text-align: center; animation: ending-in 1s ease-out; }
 .ending-subs.out { opacity: 0; transition: opacity .6s ease; }
-.ending-sub { margin: 0; padding: 14px 20px; min-height: 3.2em; color: #E8DFC8; font-size: 20px; line-height: 1.7; cursor: pointer;
+.ending-sub { margin: 0; padding: 14px 20px; min-height: 3.2em; color: #E8DFC8; font-size: 20px; line-height: 1.7; cursor:var(--cur-pointer);
   background: rgba(2, 4, 12, .62); border-top: 1px solid #1E4FB0; border-bottom: 1px solid #1E4FB0; text-shadow: 0 0 10px rgba(30, 110, 255, .45); }
 .ending-sub.in { animation: ending-line 1s ease-out; }
 .ending-subs-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
 .ending-subs-dots { display: flex; gap: 6px; }
 .ending-subs-dots i { width: 18px; height: 3px; background: #1E4FB0; }
 .ending-subs-dots i.on { background: #8FC1FF; }
-.ending-skip { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 13px; padding: 4px 10px; cursor: pointer; }
+.ending-skip { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 13px; padding: 4px 10px; cursor:var(--cur-pointer); }
 .ending-skip:hover, .ending-skip:focus-visible { background: #1450D8; color: #DCE6FF; }
 
 /* ④ 결말 글 (2026-12-01 사용자: 오른쪽 창·스크롤 대신 화면 전체에 글자만, 기지가 비쳐 보이게).
@@ -105,7 +105,7 @@ body.ending-flicker #canvas-host { animation: ending-flicker 2.6s steps(1) infin
 /* 단추: 약 5초 뒤 천천히 나타난다 */
 .ending-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 22px; animation: ending-line 1s ease-out; }
 .ending-actions[hidden] { display: none; }
-.ending-space { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 15px; padding: 12px 26px; cursor: pointer; }
+.ending-space { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 15px; padding: 12px 26px; cursor:var(--cur-pointer); }
 .ending-space:hover, .ending-space:focus-visible { background: #1450D8; color: #DCE6FF; }
 .ending-actions .ending-story { flex-basis: 100%; text-align: left; max-width: 760px; }
 .ending-text h2 { margin: 6px 0 14px; color: #E8DFC8; font-size: clamp(32px, 5vw, 56px) !important; line-height: 1.25 !important; font-weight: normal; letter-spacing: .04em; }
@@ -115,7 +115,7 @@ body.ending-flicker #canvas-host { animation: ending-flicker 2.6s steps(1) infin
 .ending-cost { margin-top: 14px !important; color: #E8DFC8; font-style: italic; }
 /* 다시 읽기: 자막으로 지나간 이야기 전체 */
 .ending-story { margin: 6px 0 4px; color: #DCE6FF; }
-.ending-story summary { cursor: pointer; color: #8FC1FF; font-size: 13px; letter-spacing: .06em; text-align: center; }
+.ending-story summary { cursor:var(--cur-pointer); color: #8FC1FF; font-size: 13px; letter-spacing: .06em; text-align: center; }
 .ending-story ol { margin: 8px 0 0; padding-left: 20px; max-height: 26vh; overflow: auto; line-height: 1.6; font-size: 14px; }
 .ending-story li { margin-bottom: 6px; }
 
@@ -146,3 +146,71 @@ body.ending-bright #canvas-host { filter: brightness(1.15) saturate(1.1); transi
 body.ending-mode #fail { display: none !important; }
 /* 마지막 장면에서는 대원 이름표를 숨긴다 */
 body.ending-final .pp-tag { display: none; }
+
+/* ── 2026-12-01 사용자 수정 요청 (인터페이스_수정사항.pdf 4쪽) ──
+   결말 글을 더 잘 보이게 · 칭호를 보람 있게 · 이번 판 기록과 날짜별 이야기는 '되짚어 보기' 코딩 창으로 */
+.ending-text { padding: 26px 40px 22px; background: radial-gradient(ellipse at center, rgba(2, 4, 12, .78), rgba(2, 4, 12, .35) 75%, transparent); }
+.ending-text h2 { text-shadow: 0 0 18px rgba(30, 110, 255, .55), 0 0 2px rgba(2, 4, 12, 1); }
+.ending-line { font-size: clamp(17px, 1.5vw, 20px) !important; color: #DCE6FF; }
+.ending-cost { font-size: clamp(16px, 1.35vw, 18px) !important; }
+.ending-epilogue { margin: 2.4vh auto 0; max-width: 640px; padding: 12px 18px; text-align: left; border-left: 2px solid #E8DFC8; background: linear-gradient(90deg, rgba(232, 223, 200, .08), transparent); }
+.ending-epilogue p { font-size: clamp(15px, 1.3vw, 17px); line-height: 1.75; }
+.ending-main { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); max-width: 900px; }
+@media (max-width: 760px) { .ending-main { grid-template-columns: 1fr; } }
+
+/* 얻은 칭호: 금빛 육각 훈장 + 빛이 한 번 스치고 지나간다 */
+.ending-badges-box h3 b { color: #F2B84B; }
+.ending-badges { gap: 10px; }
+.ending-badges li { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 10px 14px 10px 10px; overflow: hidden;
+  border: 1px solid rgba(242, 184, 75, .55); background: linear-gradient(100deg, rgba(242, 184, 75, .16), rgba(10, 26, 68, .55) 55%, rgba(2, 4, 12, .4));
+  box-shadow: 0 0 16px rgba(242, 184, 75, .18), inset 0 0 14px rgba(242, 184, 75, .08);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.ending-badges li::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 236, 190, .35) 50%, transparent 65%);
+  transform: translateX(-110%); animation: eb-shine 1.4s ease-out forwards; animation-delay: calc(var(--d, 0s) + .5s); pointer-events: none; }
+@keyframes eb-shine { to { transform: translateX(110%); } }
+.eb-medal svg { width: 40px; height: 44px; display: block; filter: drop-shadow(0 0 6px rgba(242, 184, 75, .7)); }
+.eb-medal path:nth-child(1) { fill: rgba(242, 184, 75, .18); stroke: #F2B84B; stroke-width: 1.6; }
+.eb-medal path:nth-child(2) { fill: none; stroke: #F2B84B; stroke-opacity: .55; stroke-width: 1; }
+.eb-medal path:nth-child(3) { fill: #E8DFC8; }
+.ending-badges .eb-text b { font-size: 16px; color: #E8DFC8; letter-spacing: .03em; }
+.ending-badges .eb-text b::before { content: none; }
+.ending-badges .eb-text small { display: block; margin-top: 2px; color: #8FC1FF; font-size: 12px; line-height: 1.45; }
+
+/* 되짚어 보기: 코딩 창 같은 팝업 */
+.ending-log { position: fixed; inset: 0; z-index: 66; display: grid; place-items: center; padding: 4vh 20px; background: rgba(2, 4, 12, .72); backdrop-filter: blur(3px); animation: ending-in .3s ease-out; }
+.ending-log[hidden] { display: none; }
+.el-win { width: min(820px, 100%); max-height: 88vh; display: flex; flex-direction: column; text-align: left; background: #02040C; border: 1px solid #3D8BFF;
+  box-shadow: 0 0 0 1px rgba(2, 4, 12, 1), 0 0 34px rgba(30, 110, 255, .4); animation: ending-line .35s ease-out; }
+.el-bar { display: flex; align-items: center; gap: 7px; padding: 9px 12px; background: linear-gradient(90deg, #0A1A44, #03081A); border-bottom: 1px solid #1E4FB0; color: #8FC1FF; font-size: 13px; letter-spacing: .06em; }
+.el-bar i { width: 9px; height: 9px; border: 1px solid #3D8BFF; border-radius: 50%; }
+.el-bar i:first-child { background: #F2B84B; border-color: #F2B84B; }
+.el-bar span { margin-left: 8px; flex: 1; }
+.el-close { background: transparent; border: 1px solid #3D8BFF; color: #DCE6FF; font: inherit; width: 28px; height: 26px; cursor:var(--cur-pointer); }
+.el-close:hover, .el-close:focus-visible { background: #1450D8; }
+.el-body { overflow: auto; padding: 18px 22px 20px; scrollbar-width: thin; scrollbar-color: #1E4FB0 transparent; }
+.el-body .ending-report { padding: 14px 16px; margin-bottom: 16px; border: 1px solid #1E4FB0; background: #03081A; }
+.el-body .ending-gauges { grid-template-columns: repeat(2, 1fr); column-gap: 28px; }
+.el-body .ending-facts dd { font-size: 20px; }
+.el-code { font-size: 14px; line-height: 1.7; }
+.el-c { margin: 0 0 4px; color: #6A8CC8; }
+.el-c.el-dim { font-size: 12px; opacity: .85; }
+.el-days { list-style: none; margin: 12px 0 8px; padding: 0; counter-reset: none; }
+.el-days li { display: grid; grid-template-columns: 2.2em 7.5em 1fr; gap: 0 12px; align-items: baseline; padding: 10px 0; border-top: 1px dashed rgba(30, 79, 176, .6); }
+.el-days li:hover { background: rgba(20, 80, 216, .1); }
+.el-n { color: #2E4DBD; text-align: right; font-size: 12px; }
+.el-day { color: #F2B84B; font-weight: normal; white-space: nowrap; }
+.el-day::before { content: "["; color: #6A8CC8; } .el-day::after { content: "]"; color: #6A8CC8; }
+.el-days p { margin: 0; color: #DCE6FF; word-break: keep-all; }
+.el-end { margin-top: 10px; }
+.el-caret { display: inline-block; width: 8px; height: 14px; margin-left: 6px; vertical-align: -2px; background: #8FC1FF; animation: el-blink 1s steps(1) infinite; }
+@keyframes el-blink { 50% { opacity: 0; } }
+@media (max-width: 760px) { .el-days li { grid-template-columns: 2em 1fr; } .el-days p { grid-column: 2; } .el-body .ending-gauges { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .ending-badges li::after, .el-caret, .el-win, .ending-log { animation: none; } }
+/* 노트북 화면(높이 약 640px)에서도 단추까지 한 화면에 들어오게 */
+.ending-frame { gap: 2vh; }
+.ending-text { padding: 14px 32px 12px; }
+.ending-text h2 { font-size: clamp(28px, min(5vw, 7.5vh), 56px) !important; margin: 4px 0 10px; }
+.ending-epilogue { margin-top: 1.4vh; padding: 9px 16px; }
+.ending-badges li { padding: 7px 12px 7px 8px; grid-template-columns: 36px 1fr; }
+.eb-medal svg { width: 34px; height: 38px; }
+.ending-collect li.locked small { display: none; }   /* 한 화면에 들어오게 힌트는 숨기고, 마우스를 올리면 보인다 (title) */
