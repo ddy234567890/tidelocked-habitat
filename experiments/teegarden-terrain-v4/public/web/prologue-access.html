@@ -510,7 +510,7 @@ const SCN={
   objs:()=>[
    {id:'sun',ko:'태양',en:'SUN',kind:'sys',dir:EARTH_L,rows:[['TYPE','종류','항성 (지구의 주성)']],note:'지구의 주성. 이주 대상이 아니다.'},
    {id:'moon',ko:'달',en:'MOON',kind:'local',sph:1,rows:[['TYPE','종류','자연 위성'],['MIGRATION','이주','불가']],note:'지구의 유일한 자연 위성. 대기와 물이 없어 이주 불가 천체다.'},
-   {id:'teeg',ko:'티가든 별',en:"TEEGARDEN'S STAR",kind:'star',dir:dT,mag:.85,dest:'b',goal:true,sub:'이주 목적지',
+   {id:'teeg',ko:'티가든 별',en:"TEEGARDEN'S STAR",kind:'star',dir:dT,mag:.85,dest:'b',goal:true,sub:'이주 목적지',hint:'저 별 근처에 이주할 만한 행성이 있을 것 같다…?',
     dests:['b','c'],rows:[['TYPE','종류','적색왜성']],note:'이주 후보 행성 b와 c의 주성. 두 행성 중 하나를 골라 이동하라. 처음이라면 b를 권한다.'},
    ...nearFrom([0,0,0])]},
  b:{type:1,pos:84,en:"TEEGARDEN'S STAR b",ko:'티가든 b',level:'쉬움',L:TEEG_L,sunR:.075,
@@ -777,7 +777,7 @@ function renderInfo(){const sc=SCN[st.scene],o=st.sel;
   // 마우스 화면에서는 이동 버튼 대신 '누르면 이동' 한 줄만 (누르는 건 표시 · 행성 자체). 휴대폰은 예전처럼 버튼
   const fl=FLOAT(),tap=()=>''; // 안내 문장은 넣지 않는다 (가리키면 정보, 누르면 이동)
   if(o&&o.dests){ // 티가든 별: 이동만 (2026-12-01)
-    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+o.en+'</span><b>'+o.ko+'</b></div>'+
+    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+o.en+'</span><b>'+(o.hint||o.ko)+'</b></div>'+ // 2026-12-02: 이름 반복 대신 힌트
       (fl?tap('누르면 티가든 별로 이동 ▸'):'<div class="act"><button id="goObj" class="main" type="button">티가든 별로 이동 ▶</button></div>');
     if(!fl)$('#goObj').onclick=()=>travel('b',true);
   }else if(P){ // b · c 행성 표시: 그 행성 기록 + 확정 (+ 멀리 있으면 누르면 다가감)
@@ -787,7 +787,7 @@ function renderInfo(){const sc=SCN[st.scene],o=st.sel;
       (near||!fl?'':tap('행성을 누르면 가까이 이동 ▸'));
     if(!near&&!fl)$('#goObj').onclick=()=>approach(P);
   }else if(o){
-    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+o.en+'</span><b>'+o.ko+'</b></div>'+rowsHTML(o.rows)+'<p class="note">'+o.note+'</p>'+
+    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+o.en+'</span><b>'+(o.hint||o.ko)+'</b></div>'+rowsHTML(o.rows)+'<p class="note">'+o.note+'</p>'+
       (fl?(o.dest?tap('누르면 이동 ▸'):''):'<div class="act">'+(o.dest?'<button id="goObj" class="main" type="button">이 좌표로 이동 ▶</button>':'')+'<button id="unsel" type="button">◀ '+sc.ko+' 기록으로 복귀</button></div>');
     if(!fl){if(o.dest)$('#goObj').onclick=()=>travel(o.dest);$('#unsel').onclick=deselect;}
   }else{

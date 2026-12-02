@@ -214,3 +214,14 @@ body.ending-final .pp-tag { display: none; }
 .ending-badges li { padding: 7px 12px 7px 8px; grid-template-columns: 36px 1fr; }
 .eb-medal svg { width: 34px; height: 38px; }
 .ending-collect li.locked small { display: none; }   /* 한 화면에 들어오게 힌트는 숨기고, 마우스를 올리면 보인다 (title) */
+
+/* 되짚어 보기 탭: 날짜별 기록 · 선택 지도 (2026-12-02 사용자 요청, 게임 중 노드 보기를 여기로 옮김) */
+.el-tabs { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid #1E4FB0; background: #03081A; }
+.el-tabs[hidden] { display: none; }
+.el-tab { font: inherit; font-size: 13px; letter-spacing: .04em; padding: 6px 14px; margin-bottom: -1px; color: #6A8CC8; background: transparent; border: 1px solid transparent; border-bottom: 0; cursor: var(--cur-pointer); }
+.el-tab:hover, .el-tab:focus-visible { color: #DCE6FF; outline: none; }
+.el-tab.on { color: #E8DFC8; background: #02040C; border-color: #1E4FB0; border-bottom-color: #02040C; }
+.el-body[hidden], .el-map[hidden] { display: none; }
+/* 선택 지도일 때는 창을 크게: 화면에 맞춰 늘고, 지도 칸이 남은 높이를 다 쓴다 */
+.el-win.el-wide { width: min(1280px, 100%); height: min(88vh, 900px); }
+.el-map { flex: 1; min-height: 0; position: relative; }
