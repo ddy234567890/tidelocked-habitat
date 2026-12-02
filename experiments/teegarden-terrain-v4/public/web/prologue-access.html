@@ -253,10 +253,10 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 .dirglow.on{opacity:1;transition:opacity 3.2s ease .3s}
 .dirglow:not(.goal) .gl,.dirglow:not(.goal) .bm{opacity:.65}
 .dirglow i{position:absolute;pointer-events:none;mix-blend-mode:screen}
-.dirglow .gl{left:-34vmin;top:-34vmin;width:68vmin;height:68vmin;border-radius:50%;
-  background:radial-gradient(circle,rgba(115,168,255,.36) 0%,rgba(46,100,230,.2) 28%,rgba(30,110,255,.07) 52%,transparent 70%);animation:dg-breathe 4.5s ease-in-out infinite}
-.dirglow .bm{left:-4vmin;top:-7vmin;width:66vmin;height:14vmin;border-radius:50%;transform-origin:4vmin 50%;transform:rotate(var(--a,180deg));
-  background:linear-gradient(90deg,rgba(61,139,255,.34),rgba(46,77,189,.16) 50%,transparent);filter:blur(16px);animation:dg-beam 4.5s ease-in-out infinite}
+.dirglow .gl{left:-46vmin;top:-46vmin;width:92vmin;height:92vmin;border-radius:50%;
+  background:radial-gradient(circle,rgba(115,168,255,.46) 0%,rgba(46,100,230,.26) 28%,rgba(30,110,255,.10) 52%,transparent 70%);animation:dg-breathe 4.5s ease-in-out infinite}
+.dirglow .bm{left:-4vmin;top:-11vmin;width:84vmin;height:22vmin;border-radius:50%;transform-origin:4vmin 50%;transform:rotate(var(--a,180deg));
+  background:linear-gradient(90deg,rgba(61,139,255,.42),rgba(46,77,189,.2) 50%,transparent);filter:blur(20px);animation:dg-beam 4.5s ease-in-out infinite}
   background:linear-gradient(90deg,rgba(209,230,255,.20),rgba(61,139,255,.09) 45%,transparent 90%);clip-path:polygon(0 38%,100% 0,100% 100%,0 62%);filter:blur(12px);animation:dg-beam 4.5s ease-in-out infinite}
 .dirglow .hz{position:absolute;left:-48px;top:-48px;width:96px;height:96px;border-radius:50%;pointer-events:none;cursor:var(--cur-pointer)}
 .dirglow.on .hz{pointer-events:auto}
@@ -666,6 +666,7 @@ const DMIN=1.9,DMAX=40,DHOME=3.4;
 function setHint(t){const h=$('#hint');if(h.textContent!==t){h.textContent=t;h.classList.remove('fade');}}
 const fadeHint=()=>$('#hint').classList.add('fade');
 addEventListener('pointerdown',fadeHint);addEventListener('wheel',fadeHint,{passive:true});addEventListener('keydown',fadeHint);
+{const mark=()=>{st.lastIn=performance.now();st.drift=0;};['pointerdown','wheel','keydown'].forEach(t=>addEventListener(t,mark,{passive:true}));} // 마지막 조작 시각 (느린 회전은 조작 뒤 잠시 쉰다)
 function stopTour(){if(st.tour){st.tour=null;setHint('드래그: 시점 회전 · 휠: 거리 조절');}}
 function animCam(dir,dist,dur){stopTour();const t=ypOf(dir);let dy=Math.atan2(Math.sin(t.yaw-st.yaw),Math.cos(t.yaw-st.yaw));
   st.anim={t:performance.now(),dur:RM?1:dur,y0:st.yaw,p0:st.pitch,d0:st.dist,y1:st.yaw+dy,p1:clamp(t.pitch,-1.35,1.35),d1:dist};st.vy=st.vp=0;}
@@ -991,7 +992,18 @@ function frame(now){
       if(a.c1)st.ctr=add(a.c0,mul(sub(a.c1,a.c0),e));
       st.dist=Math.exp(ease(Math.log(a.d0),Math.log(a.d1),e));if(u>=1)st.anim=null;}
     else if(!ptr.size){st.yaw+=st.vy*dt;st.pitch=clamp(st.pitch+st.vp*dt,-1.35,1.35);st.vy*=Math.pow(.004,dt);st.vp*=Math.pow(.004,dt);
-      if(!on&&!RM)st.yaw+=dt*.015;}}
+      if(!on&&!RM)st.yaw+=dt*.015;
+      // 티가든 계에서는 가만히 두어도 카메라가 아주 천천히 행성 둘레를 돈다 (2026-12-02 사용자 요청: 느린 orbit around)
+      // 손을 뗀 뒤 2초가 지나고 관성이 잦아들면 서서히 붙고, 위아래로도 살짝 흔들려 여러 각도가 보인다
+      else if(on&&!RM&&st.scene!=='earth'&&!st.story&&now-(st.lastIn||0)>2000&&Math.abs(st.vy)+Math.abs(st.vp)<.02){
+        st.drift=Math.min(1,(st.drift||0)+dt*.35);
+        // 한쪽으로 계속 돌면 절반은 깜깜한 밤 쪽(조석 고정)만 보이므로, 낮 쪽 기본 시점을 가운데 두고 좌우 약 ±40°를 1분 주기로 오간다.
+        // 밤 쪽에 멈춰 있었다면 천천히 낮 쪽으로 돌아온다. 행성 둘을 함께 보는 화면(ov)은 지금 시점을 가운데 두고 오간다
+        if(st.ov){st.yaw+=dt*.062*Math.cos(T*.105)*st.drift;}
+        else{const h=ypOf(SCN[st.scene].home),ty=h.yaw+.7*Math.sin(T*.105),d=Math.atan2(Math.sin(ty-st.yaw),Math.cos(ty-st.yaw));
+          st.yaw+=d*Math.min(1,dt*.25)*st.drift;}
+        st.pitch=clamp(st.pitch+dt*.03*Math.sin(T*.17)*st.drift,-1.1,1.1);}
+      else st.drift=0;}}
   $('#ship').style.left=st.ship+'%';
   const sc=SCN[st.scene],cam=camPos(),f=st.look||norm(sub(st.ctr,cam)),r=sideOf(f),u=cross(r,f);
   const sph=on?sc.sph:[sc.sph[0]];
