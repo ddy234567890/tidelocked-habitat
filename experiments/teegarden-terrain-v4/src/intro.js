@@ -205,6 +205,7 @@ if (new URLSearchParams(window.startParams ?? location.search).get('intro') === 
   openPrologue(startTravel);
 }
 function startTravel() {
+  document.dispatchEvent(new CustomEvent('brief:travel')); // 접속 화면 없이 이동부터면 여기서 접속 곡을 튼다 (bgm.js)
   const fill = $('#travel-fill'), rocket = $('#travel-rocket'), pct = $('#travel-pct'), bar = $('#travel-bar');
   if (!reduced) warp(travel, TRAVEL_MS);
   const start = performance.now();

@@ -1,114 +1,144 @@
-// 플레이 배경음악 (2026-12-02 사용자 요청, 사운드 담당).
-// 곡: public/web/bgm-play.mp3 (팀이 ChatGPT로 만든 「Tidelocked Orbital Pulse」, 2분). 출처는 ASSETS.md.
-// 언제 나오나: 행성 이동(초공간 도약)이 끝나고 도착 브리핑이 뜰 때(brief:planet) 서서히 커지고,
-//   1~5주차 선택 내내 끊김 없이 반복한다. 엔딩이 시작되면(body.ending-mode) 서서히 줄어 멈춘다.
-//   ?intro=0 으로 브리핑을 건너뛰면 처음 클릭하거나 키를 누를 때 시작한다.
+// 배경음악 (2026-12-02 사용자 요청, 사운드 담당). 곡은 모두 팀이 ChatGPT로 만들었다 (ASSETS.md).
+//  ① 접속 곡 public/web/bgm-access.mp3 「Tidelocked Terminator Drift」 (2분 11초)
+//     프롤로그 영상이 끝나고 접속 화면(로그인 → 우주 탐사 → 행성 선택)이 열릴 때부터 행성 이동(초공간 도약)까지.
+//     (?prologue=0 으로 새로 불러온 경우엔 이동 화면이 시작될 때부터)
+//  ② 플레이 곡 public/web/bgm-play.mp3 「Tidelocked Orbital Pulse」 (2분)
+//     이동이 끝나고 도착 브리핑이 뜰 때(brief:planet) ①에서 이어받아(교차) 1~5주차 내내.
+//     엔딩이 시작되면(body.ending-mode) 서서히 줄어 멈춘다.
+//   ?intro=0 으로 브리핑을 건너뛰면 처음 클릭하거나 키를 누를 때 ②를 시작한다.
 // 소리 끄기: 오른쪽 아래 'BGM' 버튼 또는 M 키. 끈 상태는 이 브라우저에 기억한다.
 // 끊김 없는 반복을 위해 Web Audio 로 재생하고, 파일로 열어 불러오지 못하면 <audio> 로 대신한다.
 // 브라우저는 사용자가 한 번도 누르지 않은 페이지에서 소리를 막는다: 막히면 다음 클릭·키 입력 때 다시 튼다.
 
-const SRC = 'web/bgm-play.mp3';
-const VOLUME = 0.55;      // 곡 자체가 조용한 편(-22 LUFS)이라 효과음이 들어올 자리를 남기고 이 정도
-const FADE_IN = 2.5;      // 초
-const FADE_OUT = 3;       // 초
 const MUTE_KEY = 'tidelocked.bgm.muted';
+// 볼륨: 두 곡 크기가 달라(접속 곡 -12 LUFS, 플레이 곡 -22 LUFS) 귀에 비슷하게 들리도록 맞춘 값
+const TRACKS = {
+  access: { src: 'web/bgm-access.mp3', volume: 0.2 },
+  play: { src: 'web/bgm-play.mp3', volume: 0.55 },
+};
+const FADE_IN = 2.5, FADE_OUT = 3, CROSS = 2.5; // 초
 
 let muted = false;
 try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch { /* 저장이 막혀 있으면 켬 */ }
 
-let wanted = false;       // 지금 음악이 나와야 하는 때인가 (도착 ~ 엔딩 전)
-let ended = false;        // 엔딩이 시작돼 다시 틀지 않는다
-let ctx = null, gain = null, source = null, buffer = null, loading = null;
-let fallback = null;      // Web Audio 를 못 쓸 때의 <audio>
-let fallbackTimer = 0;
+let ctx = null;
+function context() {
+  if (ctx !== null) return ctx;
+  try { const AC = window.AudioContext || window.webkitAudioContext; ctx = AC ? new AC() : false; } catch { ctx = false; }
+  return ctx;
+}
 
-function target() { return wanted && !muted && !document.hidden ? VOLUME : 0; }
-
-async function load() {
-  if (loading) return loading;
-  loading = (async () => {
+/** 곡 하나: 불러오기 · 반복 재생 · 서서히 키우고 줄이기 */
+function makeTrack({ src, volume }) {
+  let wanted = false, gain = null, source = null, buffer = null, loading = null, fallback = null, timer = 0;
+  const load = () => loading ??= (async () => {
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) throw new Error('no web audio');
-      const response = await fetch(SRC);
+      const ac = context();
+      if (!ac) throw new Error('no web audio');
+      const response = await fetch(src);
       if (!response.ok) throw new Error('fetch ' + response.status);
-      const data = await response.arrayBuffer();
-      ctx = new AC();
-      gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination);
-      buffer = await ctx.decodeAudioData(data);
+      buffer = await ac.decodeAudioData(await response.arrayBuffer());
+      gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination);
     } catch {
-      ctx = null; gain = null; buffer = null;
-      fallback = new Audio(SRC); fallback.loop = true; fallback.preload = 'auto'; fallback.volume = 0;
+      buffer = null; gain = null;
+      fallback = new Audio(src); fallback.loop = true; fallback.preload = 'auto'; fallback.volume = 0;
     }
   })();
-  return loading;
-}
-
-/** 지금 상태(wanted · muted · 탭 가림)에 맞게 소리를 키우거나 줄인다 */
-async function apply(seconds = FADE_IN) {
-  if (!wanted && !source && !fallback) return; // 아직 한 번도 안 틀었다
-  await load();
-  const to = target();
-  if (ctx) {
-    if (to > 0 && !source) {
-      source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
-      source.connect(gain); source.start();
+  const level = () => wanted && !muted && !document.hidden ? volume : 0;
+  async function apply(seconds) {
+    if (!wanted && !source && !fallback) return; // 한 번도 안 틀었다
+    await load();
+    const to = level();
+    if (gain) {
+      if (to > 0 && !source) {
+        source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
+        source.connect(gain); source.start();
+      }
+      if (to > 0 && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(to, now + seconds);
+      if (!wanted && source) { // 이 곡은 끝났다: 다 줄어든 뒤 멈춘다
+        const old = source; source = null;
+        setTimeout(() => { try { old.stop(); } catch { /* 이미 멈춤 */ } }, seconds * 1000 + 100);
+      }
+    } else if (fallback) {
+      if (to > 0 && fallback.paused) fallback.play().catch(() => {});
+      clearInterval(timer);
+      const from = fallback.volume, begin = performance.now();
+      timer = setInterval(() => {
+        const t = Math.min((performance.now() - begin) / (seconds * 1000), 1);
+        fallback.volume = from + (to - from) * t;
+        if (t >= 1) { clearInterval(timer); if (to === 0) fallback.pause(); }
+      }, 50);
     }
-    if (ctx.state === 'suspended' && to > 0) ctx.resume().catch(() => {});
-    const now = ctx.currentTime;
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.linearRampToValueAtTime(to, now + seconds);
-    if (ended && to === 0 && source) {
-      const old = source; source = null;
-      setTimeout(() => { try { old.stop(); } catch { /* 이미 멈춤 */ } }, seconds * 1000 + 100);
-    }
-  } else if (fallback) {
-    if (to > 0 && fallback.paused) fallback.play().catch(() => {});
-    clearInterval(fallbackTimer);
-    const from = fallback.volume, start = performance.now();
-    fallbackTimer = setInterval(() => {
-      const t = Math.min((performance.now() - start) / (seconds * 1000), 1);
-      fallback.volume = from + (to - from) * t;
-      if (t >= 1) { clearInterval(fallbackTimer); if (to === 0) fallback.pause(); }
-    }, 50);
   }
+  return {
+    load,
+    get on() { return wanted; },
+    start(seconds = FADE_IN) { if (wanted) return; wanted = true; apply(seconds); },
+    stop(seconds = FADE_OUT) { if (!wanted) return; wanted = false; apply(seconds); },
+    apply,
+    unlock() { if (wanted && !muted && fallback?.paused) fallback.play().catch(() => {}); },
+    get level() { return gain ? ctx.state + ' ' + gain.gain.value.toFixed(2) : fallback ? 'audio ' + fallback.volume.toFixed(2) : 'not loaded'; },
+  };
 }
 
-function start() {
-  if (wanted || ended) return;
-  wanted = true; button.hidden = false;
-  apply(FADE_IN);
+const access = makeTrack(TRACKS.access), play = makeTrack(TRACKS.play);
+let stage = 'before'; // before → access → play → ended (앞으로만 간다)
+
+function toAccess() {
+  if (stage !== 'before') return;
+  stage = 'access'; button.hidden = false;
+  access.start();
+  play.load(); // 도착하자마자 이어받을 수 있게 미리 불러 둔다
+}
+function toPlay() {
+  if (stage === 'play' || stage === 'ended') return;
+  stage = 'play'; button.hidden = false;
+  access.stop(CROSS); play.start(CROSS);
+}
+function toEnding() {
+  if (stage === 'ended') return;
+  stage = 'ended'; button.hidden = true;
+  access.stop(FADE_OUT); play.stop(FADE_OUT);
 }
 
 // 막혔던 소리는 다음 클릭·키 입력 때 다시 튼다 (사용자 동작 안에서 resume/play 해야 풀린다)
 function unlock() {
-  if (!wanted || muted) return;
+  if (muted || stage === 'before' || stage === 'ended') return;
   if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
-  if (fallback && fallback.paused && target() > 0) fallback.play().catch(() => {});
+  access.unlock(); play.unlock();
 }
-addEventListener('pointerdown', unlock, true);
-addEventListener('keydown', unlock, true);
+function listenFor(win) {
+  win.addEventListener('pointerdown', unlock, true);
+  win.addEventListener('keydown', unlock, true);
+}
+listenFor(window);
 
-// 접속 화면을 마치면(이동 화면 시작) 미리 불러와 도착하자마자 나오게 한다
-addEventListener('prologue:done', () => { load(); });
-
-// ── 시작: 행성 이동이 끝나고 도착 브리핑이 뜰 때 ──
-document.addEventListener('brief:planet', start);
+// ── ① 접속 곡: 접속 화면이 열릴 때 (prologue.js 가 prologue:access 를 보낸다) ──
+//    접속 화면은 iframe 이라 그 안의 클릭은 바깥에 오지 않는다 → 안쪽에도 귀를 단다
+window.addEventListener('prologue:access', e => {
+  try { if (e.detail?.frame?.contentWindow) listenFor(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ }
+  toAccess();
+});
+// 접속 화면 없이 바로 이동 화면부터면 그때 시작 (intro.js 가 brief:travel 을 보낸다)
+document.addEventListener('brief:travel', toAccess);
+// ── ② 플레이 곡: 이동이 끝나고 도착 브리핑이 뜰 때 ──
+document.addEventListener('brief:planet', toPlay);
 // 브리핑을 건너뛴 주소(?intro=0)는 처음 누를 때 시작
 if (new URLSearchParams(window.startParams ?? location.search).get('intro') === '0') {
-  const first = () => { removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); start(); };
+  const first = () => { removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); toPlay(); };
   addEventListener('pointerdown', first, true);
   addEventListener('keydown', first, true);
 }
-
-// ── 끝: 엔딩이 시작되면 서서히 줄인다 (ending.js 의 clearScreen 이 body 에 ending-mode 를 붙인다) ──
-new MutationObserver(() => {
-  if (!ended && document.body.classList.contains('ending-mode')) { ended = true; wanted = false; button.hidden = true; apply(FADE_OUT); }
-}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+// ── 끝: 엔딩이 시작되면 (ending.js 의 clearScreen 이 body 에 ending-mode 를 붙인다) ──
+new MutationObserver(() => { if (document.body.classList.contains('ending-mode')) toEnding(); })
+  .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 // 다른 탭으로 가면 잠깐 줄이고, 돌아오면 다시 키운다
-document.addEventListener('visibilitychange', () => apply(document.hidden ? 0.4 : 1.2));
+document.addEventListener('visibilitychange', () => { const s = document.hidden ? 0.4 : 1.2; access.apply(s); play.apply(s); });
 
 // ── 소리 끄기 버튼 · M 키 ──
 const button = document.createElement('button');
@@ -122,11 +152,11 @@ const show = () => {
 function toggle() {
   muted = !muted;
   try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* 저장 안 됨 */ }
-  show(); apply(0.6);
+  show(); access.apply(0.6); play.apply(0.6);
 }
 button.addEventListener('click', toggle);
 addEventListener('keydown', e => {
-  if (!wanted || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (stage === 'before' || stage === 'ended' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
   if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); toggle(); }
 });
@@ -142,5 +172,6 @@ style.textContent = `
 .bgm-toggle[hidden]{display:none}`;
 document.head.append(style);
 
-// 확인용: 콘솔에서 bgm.start() / bgm.toggle()
-window.bgm = { start, toggle, get playing() { return wanted && !muted; }, get level() { return ctx ? ctx.state + ' ' + gain.gain.value.toFixed(2) : fallback ? 'audio ' + fallback.volume.toFixed(2) : 'not loaded'; } };
+// 확인용: 콘솔에서 bgm.stage, bgm.level, bgm.toggle()
+window.bgm = { toggle, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
+  get level() { return 'access ' + access.level + ' / play ' + play.level; } };
