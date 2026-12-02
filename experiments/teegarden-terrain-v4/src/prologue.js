@@ -177,12 +177,12 @@ function addStyle() {
 .pro-stage{position:fixed;inset:0;z-index:999;background:#000}
 .pro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;image-rendering:pixelated;image-rendering:crisp-edges}
 .pro-bar{position:absolute;right:28px;bottom:24px;z-index:2;display:flex;gap:6px}
-.pro-skip,.pro-sound{font:inherit;font-size:14px;letter-spacing:.08em;color:#6A8CC8;background:none;border:0;padding:6px 10px;cursor:pointer;opacity:.7}
+.pro-skip,.pro-sound{font:inherit;font-size:14px;letter-spacing:.08em;color:#6A8CC8;background:none;border:0;padding:6px 10px;cursor:var(--cur-pointer);opacity:.7}
 .pro-skip:hover,.pro-skip:focus-visible,.pro-sound:hover,.pro-sound:focus-visible{opacity:1;color:#DCE6FF;outline:none;text-shadow:0 0 6px rgba(143,193,255,.7)}
 .pro-sound::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;vertical-align:2px;border-radius:50%;background:#8FC1FF;box-shadow:0 0 6px rgba(30,110,255,.9)}
 .pro-sound[aria-pressed="false"]::before{background:none;box-shadow:0 0 0 1px currentColor}
 .pro-gate{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;
-  background:#000;border:0;color:#DCE6FF;font:inherit;font-size:16px;letter-spacing:.12em;cursor:pointer}
+  background:#000;border:0;color:#DCE6FF;font:inherit;font-size:16px;letter-spacing:.12em;cursor:var(--cur-pointer)}
 .pro-gate small{font-size:13px;color:#6A8CC8;letter-spacing:.1em}
 .pro-gate-mark{font-size:22px;color:#8FC1FF;text-shadow:0 0 10px rgba(61,139,255,.8);animation:pro-blink 1.4s steps(2) infinite}
 .pro-gate:focus-visible{outline:none}.pro-gate:focus-visible span{text-shadow:0 0 8px rgba(143,193,255,.8)}
