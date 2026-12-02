@@ -147,3 +147,9 @@
 #intro-brief .brief-box{min-height:0}
 #intro-brief .brief-body{min-height:0;overflow:hidden}
 #intro-brief .report{max-height:100%;overflow-y:auto;align-self:stretch;justify-content:flex-start;padding-block:14px;scrollbar-width:thin;scrollbar-color:#3D8BFF transparent}
+
+/* 2026-12-02 사용자: 처음 들어갈 때 · 접속 화면이 걷힐 때 옛 '이동 중' 화면이 잠깐 비치던 것.
+   초공간 도약(.hw)이 붙기 전까지 이동 화면은 그냥 검은 화면으로 둔다 */
+#intro-travel:not(:has(> .hw)) { background: #000 !important; }
+#intro-travel:not(:has(> .hw))::before, #intro-travel:not(:has(> .hw))::after { display: none !important; }
+#intro-travel:not(:has(> .hw)) > * { visibility: hidden !important; }

@@ -8,7 +8,7 @@
   },
   "demand": { "air": -8, "water": -13, "food": -15, "power": -12 },
   "verify": [
-    { "requires": { "arrive": ["M2"] }, "demandScale": 0.5, "weeks": 2, "add": { "food": -1, "power": -1 } },
+    { "requires": { "arrive": ["M2"] }, "demandScale": 0.5, "weeks": 1, "add": { "food": -1, "power": -1 } },
     { "requires": { "reuse": ["R2"] }, "demandAdd": { "water": 2 } },
     { "requires": { "oxygen": ["O2"] }, "demandAdd": { "water": 1 } },
     { "requires": { "pool": ["X1"] }, "lowest": 3 }
