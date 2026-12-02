@@ -994,9 +994,9 @@ function frame(now){
     else if(!ptr.size){st.yaw+=st.vy*dt;st.pitch=clamp(st.pitch+st.vp*dt,-1.35,1.35);st.vy*=Math.pow(.004,dt);st.vp*=Math.pow(.004,dt);
       if(!on&&!RM)st.yaw+=dt*.015;
       // 티가든 계에서는 가만히 두어도 카메라가 아주 천천히 행성 둘레를 돈다 (2026-12-02 사용자 요청: 느린 orbit around)
-      // 손을 뗀 뒤 2초가 지나고 관성이 잦아들면 서서히 붙고, 위아래로도 살짝 흔들려 여러 각도가 보인다
-      else if(on&&!RM&&st.scene!=='earth'&&!st.story&&now-(st.lastIn||0)>2000&&Math.abs(st.vy)+Math.abs(st.vp)<.02){
-        st.drift=Math.min(1,(st.drift||0)+dt*.35);
+      // 손을 뗀 뒤 0.8초가 지나고 관성이 잦아들면 서서히 붙고, 위아래로도 살짝 흔들려 여러 각도가 보인다
+      else if(on&&!RM&&st.scene!=='earth'&&!st.story&&now-(st.lastIn||0)>800&&Math.abs(st.vy)+Math.abs(st.vp)<.05){
+        st.drift=Math.min(1,(st.drift||0)+dt*.7);
         // 한쪽으로 계속 돌면 절반은 깜깜한 밤 쪽(조석 고정)만 보이므로, 낮 쪽 기본 시점을 가운데 두고 좌우 약 ±40°를 1분 주기로 오간다.
         // 밤 쪽에 멈춰 있었다면 천천히 낮 쪽으로 돌아온다. 행성 둘을 함께 보는 화면(ov)은 지금 시점을 가운데 두고 오간다
         if(st.ov){st.yaw+=dt*.062*Math.cos(T*.105)*st.drift;}
