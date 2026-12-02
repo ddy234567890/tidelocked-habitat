@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- 놓을 자리 고르기: 조준 꺾쇠 + 틈 있는 십자 + 크림 점 -->
+  <defs><filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.1"/></filter></defs>
+  <g fill="none" stroke-width="1.4">
+    <path d="M4 10V4h6M28 10V4h-6M4 22v6h6M28 22v6h-6" stroke="#1E6EFF" stroke-width="3" filter="url(#g)"/>
+    <path d="M4 10V4h6M28 10V4h-6M4 22v6h6M28 22v6h-6" stroke="#8FC1FF"/>
+    <path d="M16 7v5.5M16 19.5V25M7 16h5.5M19.5 16H25" stroke="#D1E6FF"/>
+  </g>
+  <rect x="15" y="15" width="2" height="2" fill="#F2EBDB"/>
+</svg>

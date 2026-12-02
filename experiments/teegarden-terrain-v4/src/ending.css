@@ -51,14 +51,14 @@ body.ending-flicker #canvas-host { animation: ending-flicker 2.6s steps(1) infin
 /* ③ 자막: 기지 위 아래쪽에 한 줄씩 */
 .ending-subs { position: fixed; left: 50%; bottom: 7vh; z-index: 61; transform: translateX(-50%); width: min(880px, calc(100% - 32px)); text-align: center; animation: ending-in 1s ease-out; }
 .ending-subs.out { opacity: 0; transition: opacity .6s ease; }
-.ending-sub { margin: 0; padding: 14px 20px; min-height: 3.2em; color: #E8DFC8; font-size: 20px; line-height: 1.7; cursor: pointer;
+.ending-sub { margin: 0; padding: 14px 20px; min-height: 3.2em; color: #E8DFC8; font-size: 20px; line-height: 1.7; cursor:var(--cur-pointer);
   background: rgba(2, 4, 12, .62); border-top: 1px solid #1E4FB0; border-bottom: 1px solid #1E4FB0; text-shadow: 0 0 10px rgba(30, 110, 255, .45); }
 .ending-sub.in { animation: ending-line 1s ease-out; }
 .ending-subs-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
 .ending-subs-dots { display: flex; gap: 6px; }
 .ending-subs-dots i { width: 18px; height: 3px; background: #1E4FB0; }
 .ending-subs-dots i.on { background: #8FC1FF; }
-.ending-skip { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 13px; padding: 4px 10px; cursor: pointer; }
+.ending-skip { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 13px; padding: 4px 10px; cursor:var(--cur-pointer); }
 .ending-skip:hover, .ending-skip:focus-visible { background: #1450D8; color: #DCE6FF; }
 
 /* ④ 결말 글 (2026-12-01 사용자: 오른쪽 창·스크롤 대신 화면 전체에 글자만, 기지가 비쳐 보이게).
@@ -105,7 +105,7 @@ body.ending-flicker #canvas-host { animation: ending-flicker 2.6s steps(1) infin
 /* 단추: 약 5초 뒤 천천히 나타난다 */
 .ending-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 22px; animation: ending-line 1s ease-out; }
 .ending-actions[hidden] { display: none; }
-.ending-space { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 15px; padding: 12px 26px; cursor: pointer; }
+.ending-space { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 15px; padding: 12px 26px; cursor:var(--cur-pointer); }
 .ending-space:hover, .ending-space:focus-visible { background: #1450D8; color: #DCE6FF; }
 .ending-actions .ending-story { flex-basis: 100%; text-align: left; max-width: 760px; }
 .ending-text h2 { margin: 6px 0 14px; color: #E8DFC8; font-size: clamp(32px, 5vw, 56px) !important; line-height: 1.25 !important; font-weight: normal; letter-spacing: .04em; }
@@ -115,7 +115,7 @@ body.ending-flicker #canvas-host { animation: ending-flicker 2.6s steps(1) infin
 .ending-cost { margin-top: 14px !important; color: #E8DFC8; font-style: italic; }
 /* 다시 읽기: 자막으로 지나간 이야기 전체 */
 .ending-story { margin: 6px 0 4px; color: #DCE6FF; }
-.ending-story summary { cursor: pointer; color: #8FC1FF; font-size: 13px; letter-spacing: .06em; text-align: center; }
+.ending-story summary { cursor:var(--cur-pointer); color: #8FC1FF; font-size: 13px; letter-spacing: .06em; text-align: center; }
 .ending-story ol { margin: 8px 0 0; padding-left: 20px; max-height: 26vh; overflow: auto; line-height: 1.6; font-size: 14px; }
 .ending-story li { margin-bottom: 6px; }
 
@@ -185,7 +185,7 @@ body.ending-final .pp-tag { display: none; }
 .el-bar i { width: 9px; height: 9px; border: 1px solid #3D8BFF; border-radius: 50%; }
 .el-bar i:first-child { background: #F2B84B; border-color: #F2B84B; }
 .el-bar span { margin-left: 8px; flex: 1; }
-.el-close { background: transparent; border: 1px solid #3D8BFF; color: #DCE6FF; font: inherit; width: 28px; height: 26px; cursor: pointer; }
+.el-close { background: transparent; border: 1px solid #3D8BFF; color: #DCE6FF; font: inherit; width: 28px; height: 26px; cursor:var(--cur-pointer); }
 .el-close:hover, .el-close:focus-visible { background: #1450D8; }
 .el-body { overflow: auto; padding: 18px 22px 20px; scrollbar-width: thin; scrollbar-color: #1E4FB0 transparent; }
 .el-body .ending-report { padding: 14px 16px; margin-bottom: 16px; border: 1px solid #1E4FB0; background: #03081A; }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- 누를 수 있는 곳: 화살표가 파랗게 차오르고 끝에 금빛 조준 꺾쇠 -->
+  <defs><filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>
+  <path d="M3 2L3 24L8.6 18.8L12.6 27.6L16.4 25.9L12.4 17.2L20 17.2Z" fill="#3D8BFF" opacity=".9" filter="url(#g)"/>
+  <path d="M3 2L3 24L8.6 18.8L12.6 27.6L16.4 25.9L12.4 17.2L20 17.2Z" fill="#1450D8" stroke="#D1E6FF" stroke-width="1.4" stroke-linejoin="miter"/>
+  <path d="M5.4 7.2V18.6" stroke="#F2EBDB" stroke-width="1.4"/>
+  <g stroke="#F2B84B" stroke-width="1.5" fill="none">
+    <path d="M19 22v-3h3M31 22v-3h-3M19 26v3h3M31 26v3h-3"/>
+  </g>
+  <rect x="24" y="23.5" width="2" height="2" fill="#F2B84B"/>
+</svg>
