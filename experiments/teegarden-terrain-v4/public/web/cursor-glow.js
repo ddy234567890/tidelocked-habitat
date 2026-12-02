@@ -9,15 +9,15 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const css = `
 .cg-glow,.cg-core,.cg-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:2147483646;border-radius:50%;opacity:0;transition:opacity .25s}
-.cg-glow{width:180px;height:180px;margin:-90px 0 0 -90px;mix-blend-mode:screen;
-  background:radial-gradient(circle,rgba(115,168,255,.55) 0%,rgba(61,139,255,.3) 26%,rgba(30,110,255,.12) 50%,transparent 70%);
+.cg-glow{width:150px;height:150px;margin:-75px 0 0 -75px;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(115,168,255,.38) 0%,rgba(61,139,255,.2) 26%,rgba(30,110,255,.08) 50%,transparent 70%);
   transition:opacity .25s,width .25s,height .25s,margin .25s}
 .cg-core{width:34px;height:34px;margin:-17px 0 0 -17px;mix-blend-mode:screen;
-  background:radial-gradient(circle,rgba(209,230,255,.8) 0%,rgba(115,168,255,.4) 38%,transparent 72%)}
+  background:radial-gradient(circle,rgba(209,230,255,.55) 0%,rgba(115,168,255,.28) 38%,transparent 72%)}
 .cg-on .cg-glow,.cg-on .cg-core{opacity:1}
-.cg-hot .cg-glow{width:240px;height:240px;margin:-120px 0 0 -120px;
-  background:radial-gradient(circle,rgba(143,193,255,.7) 0%,rgba(61,139,255,.38) 28%,rgba(30,110,255,.15) 54%,transparent 72%)}
-.cg-hot .cg-core{background:radial-gradient(circle,rgba(242,235,219,.9) 0%,rgba(143,193,255,.5) 40%,transparent 74%)}
+.cg-hot .cg-glow{width:200px;height:200px;margin:-100px 0 0 -100px;
+  background:radial-gradient(circle,rgba(143,193,255,.5) 0%,rgba(61,139,255,.27) 28%,rgba(30,110,255,.1) 54%,transparent 72%)}
+.cg-hot .cg-core{background:radial-gradient(circle,rgba(242,235,219,.65) 0%,rgba(143,193,255,.35) 40%,transparent 74%)}
 .cg-ring{width:16px;height:16px;margin:-8px 0 0 -8px;border:1.5px solid rgba(242,235,219,.95);box-shadow:0 0 12px rgba(61,139,255,.9),inset 0 0 8px rgba(61,139,255,.6);
   animation:cg-ring .55s ease-out forwards}
 @keyframes cg-ring{0%{opacity:1;transform:var(--p) scale(1)}100%{opacity:0;transform:var(--p) scale(5)}}`;
