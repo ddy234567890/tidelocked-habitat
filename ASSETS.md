@@ -250,4 +250,5 @@
 |---|---|---|---|
 | 「Tidelocked Terminator Drift」 (2분 11초, 192 kbps) → bgm-access.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 프롤로그 영상이 끝나고 접속 화면(로그인·우주 탐사)부터 행성 이동까지 반복, 도착 브리핑에서 플레이 곡으로 넘어감 |
 | 「Tidelocked Orbital Pulse」 (2분, 192 kbps) | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 행성 이동이 끝난 도착 브리핑부터 5주차 선택까지 반복, 엔딩에서 서서히 꺼짐 (src/bgm.js) |
+| 효과음 「Holo Confirm True Echo Subtle」 (1.3초) → sfx-confirm.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 선택지 육각형 버튼을 마우스로 클릭할 때만 (src/hexBoard.js → src/bgm.js 의 sfx.confirm) |
 - 앞으로 게임에 넣는 음원(배경음악·효과음)은 모두 팀이 ChatGPT로 만든 것을 쓴다 (2026-12-02).

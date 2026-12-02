@@ -179,6 +179,33 @@ style.textContent = `
 .bgm-toggle[hidden]{display:none}`;
 document.head.append(style);
 
+// ── 효과음 (2026-12-02 사용자 요청) ──
+// 선택지 육각형 버튼을 마우스로 눌렀을 때만: public/web/sfx-confirm.mp3 「Holo Confirm True Echo Subtle」 (hexBoard.js 가 sfx.confirm() 을 부른다)
+// BGM 끄기와는 따로 늘 켜져 있다. 바로 나도록 미리 불러 둔다
+const SFX = { confirm: { src: 'web/sfx-confirm.mp3', volume: 0.6 } };
+const sfxBuffers = {}, sfxAudio = {};
+for (const [name, { src }] of Object.entries(SFX)) {
+  fetch(src).then(r => { if (!r.ok) throw new Error(); return r.arrayBuffer(); })
+    .then(data => { const ac = context(); if (!ac) throw new Error(); return ac.decodeAudioData(data); })
+    .then(buffer => { sfxBuffers[name] = buffer; })
+    .catch(() => { sfxAudio[name] = new Audio(src); sfxAudio[name].preload = 'auto'; });
+}
+function playSfx(name) {
+  const { volume } = SFX[name];
+  const ac = context(), buffer = sfxBuffers[name];
+  if (ac && buffer) {
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    const node = ac.createBufferSource(), level = ac.createGain();
+    node.buffer = buffer; level.gain.value = volume;
+    node.connect(level); level.connect(ac.destination); node.start();
+    node.onended = () => { node.disconnect(); level.disconnect(); };
+  } else {
+    const audio = (sfxAudio[name] ?? new Audio(SFX[name].src)).cloneNode();
+    audio.volume = volume; audio.play().catch(() => {});
+  }
+}
+window.sfx = { confirm: () => playSfx('confirm') };
+
 // 확인용: 콘솔에서 bgm.stage, bgm.level, bgm.toggle()
 window.bgm = { toggle, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
   get level() { return 'access ' + access.level + ' / play ' + play.level; } };
