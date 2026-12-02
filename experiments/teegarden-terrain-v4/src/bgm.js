@@ -1,5 +1,5 @@
 // 플레이 배경음악 (2026-12-02 사용자 요청, 사운드 담당).
-// 곡: public/web/bgm-play.mp3 (팀 제공 「Tidelocked Orbital Pulse」, 2분). 출처는 ASSETS.md.
+// 곡: public/web/bgm-play.mp3 (팀이 ChatGPT로 만든 「Tidelocked Orbital Pulse」, 2분). 출처는 ASSETS.md.
 // 언제 나오나: 행성 이동(초공간 도약)이 끝나고 도착 브리핑이 뜰 때(brief:planet) 서서히 커지고,
 //   1~5주차 선택 내내 끊김 없이 반복한다. 엔딩이 시작되면(body.ending-mode) 서서히 줄어 멈춘다.
 //   ?intro=0 으로 브리핑을 건너뛰면 처음 클릭하거나 키를 누를 때 시작한다.
