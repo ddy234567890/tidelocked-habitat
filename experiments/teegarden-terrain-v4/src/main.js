@@ -570,6 +570,7 @@ try {
     }
     $('#next-week').hidden = !(local && WEEKS[week] && steps.every(step => decided[step.id]));
     $('#back').hidden = week > 1; // 결정은 되돌릴 수 없다. 2주차부터는 행성으로 돌아가 처음부터 고르지 않는다
+    $('#hud').dataset.week = week; // 왼쪽 위 제목의 'WEEK N' (cosmic-fx.js)
     // 단계가 바뀌었으면(위치 → 방식 → 공기 → 주차 선지) 선택 영역이 홀로그램처럼 새로 투사된다
     const stepKey = [!sites.hidden && 'loc', !$('#step-module').hidden && 'module', !$('#step-oxygen').hidden && 'oxygen', open && week + ':' + open.id].filter(Boolean).join('/');
     if (lastStepKey !== undefined && stepKey !== lastStepKey && $('#intro').hidden) {
