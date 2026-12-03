@@ -189,9 +189,11 @@ document.head.append(style);
 // 볼륨 0.25 (2026-12-02 조절): 0.6 은 배경음악보다 훨씬 컸다. 효과음 원본이 -14 LUFS 로 커서, 배경음악(약 -27)보다 살짝만 들리게 맞춤
 // ping 0.35: 그 밖의 모든 클릭. 자주 나는 소리라 확인음보다 조금 작게 (짧은 소리 기준 확인음 약 -22, ping 약 -28 LUFS)
 const SFX = {
-  confirm: { src: 'web/sfx-confirm.mp3', volume: 0.25 },
+  confirm: { src: 'web/sfx-confirm.mp3', volume: 0.25, rate: 0.7 }, // rate: 재생 빠르기 = 높낮이. 2026-12-04 사용자 요청으로 낮게 (약 6음 아래)
   ping: { src: 'web/sfx-ping.mp3', volume: 0.35 },
   type: { src: 'web/sfx-type.mp3', volume: 0.8 },
+  // 2026-12-04 사용자 요청: 육각형 선택지를 누를 땐 확인음 대신 차분한 '달칵' (코드로 한 번 만들어 둔 파일, 외부 음원 아님)
+  select: { src: 'web/sfx-select.wav', volume: 0.4, rate: 0.7 },
 };
 const sfxBuffers = {}, sfxAudio = {};
 for (const [name, { src }] of Object.entries(SFX)) {
@@ -202,6 +204,7 @@ for (const [name, { src }] of Object.entries(SFX)) {
 }
 function playSfx(name, { rate = 1, gain = 1 } = {}) {
   const volume = SFX[name].volume * gain;
+  rate *= SFX[name].rate ?? 1;
   const ac = context(), buffer = sfxBuffers[name];
   if (ac && buffer) {
     if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {});
@@ -211,14 +214,26 @@ function playSfx(name, { rate = 1, gain = 1 } = {}) {
     node.onended = () => { node.disconnect(); level.disconnect(); };
   } else {
     const audio = (sfxAudio[name] ?? new Audio(SFX[name].src)).cloneNode();
-    audio.volume = volume; audio.play().catch(() => {});
+    audio.volume = volume; audio.preservesPitch = false; audio.playbackRate = rate; audio.play().catch(() => {});
   }
 }
 // ── 타자 소리 (2026-12-02 요청): 접속 화면 이름 칸(#nick)에서 키를 하나 칠 때마다 한 번 ──
 // 한글은 자모 하나가 키 하나라 '홍길동' = ㅎㅗㅇㄱㅣㄹㄷㅗㅇ = 9번. 글자 조합(IME) 중에도 keydown 은 키마다 한 번 온다.
 // 소리: public/web/sfx-type.mp3 「Keyboard Single Click Fixed」 (팀이 ChatGPT로 만든 음원, 2026-12-02 교체. 전엔 코드로 만든 소리).
 // 크기 0.8: 짧은 소리 기준 약 -31 LUFS 로 ping 보다 조금 작게. 키마다 높낮이·크기를 조금씩 달리해 실제 타자처럼 들리게 한다
-function typeKey() { playSfx('type', { rate: 0.94 + Math.random() * 0.12, gain: 0.9 + Math.random() * 0.1 }); }
+function typeKey(level = 1) { playSfx('type', { rate: 0.94 + Math.random() * 0.12, gain: (0.9 + Math.random() * 0.1) * level }); }
+// ── 글자가 저절로 찍히는 연출의 타자 소리 (2026-12-04 사용자 요청) ──
+// 접속 화면 안내 줄 · 접속 승인 뒤 영어 줄 · 지구 자막 · ORI 첫마디가 한 글자 찍힐 때마다 부른다 (sfx.tick(글자)).
+// 빈칸은 소리 없음. 글자가 아주 빨리 찍혀도(18ms) 소리가 겹쳐 '지이익' 되지 않게 50~80ms 에 한 번만 → 타닥타닥 · 뜨르륵.
+// 사람이 직접 친 소리보다 조금 작게 (0.7)
+let lastTick = -1;
+function typeTick(char) {
+  if (char !== undefined && !String(char).trim()) return;
+  const now = performance.now();
+  if (now - lastTick < 50 + Math.random() * 30) return;
+  lastTick = now;
+  typeKey(0.7);
+}
 const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'HangulMode', 'HanjaMode', 'Hangul', 'Hanja', 'Lang1', 'Lang2']);
 function listenTyping(win) {
   let last = { code: '', at: -1 };
@@ -234,7 +249,9 @@ function listenTyping(win) {
 window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenTyping(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
 
 let lastConfirm = -1;
-window.sfx = { confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); }, ping: () => playSfx('ping'), key: typeKey };
+window.sfx = { confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
+  select: () => { lastConfirm = performance.now(); playSfx('select'); }, // 같은 클릭에 ping 이 겹치지 않게 lastConfirm 도 적는다
+  ping: () => playSfx('ping'), key: () => typeKey(), tick: typeTick };
 
 // 그 밖의 클릭 → ping. 클릭을 먼저(capture) 듣고, 그 클릭 처리가 다 끝난 뒤 확인음이 안 났으면 ping 을 낸다
 const DRAG = 6; // px: 이보다 많이 움직였다 뗀 것은 드래그
