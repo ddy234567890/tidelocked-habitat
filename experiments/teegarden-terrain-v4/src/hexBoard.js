@@ -407,8 +407,8 @@ export function createHexBoard(root, { onPick, onDecide }) {
   };
   svg.addEventListener('click', e => {
     const node = e.target.closest('.hb-node');
-    // 육각형 버튼을 직접 클릭할 때만 효과음 (bgm.js). 키보드 ◀ ▶ 로 고를 때 main.js 가 보내는 가짜 클릭(isTrusted false)은 소리 없음
-    if (e.isTrusted && node?.classList.contains('can') && !state.busy) window.sfx?.confirm();
+    // 육각형 버튼을 직접 클릭할 때만 차분한 달칵 소리 (bgm.js sfx.select, 2026-12-04: 확인음은 결정 버튼에서만). 키보드 ◀ ▶ 로 고를 때 main.js 가 보내는 가짜 클릭(isTrusted false)은 소리 없음
+    if (e.isTrusted && node?.classList.contains('can') && !state.busy) window.sfx?.select();
     pick(node);
   });
   svg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target.closest('.hb-node')); } });
@@ -431,7 +431,7 @@ export function createHexBoard(root, { onPick, onDecide }) {
   });
   decideButton.addEventListener('click', e => {
     if (decideButton.disabled || cheering) return;
-    if (e.isTrusted) window.sfx?.confirm(); // 확정 버튼을 직접 누를 때도 같은 효과음 (bgm.js)
+    if (e.isTrusted) window.sfx?.confirm(); // 결정 버튼을 직접 누를 때만 확인음 (bgm.js)
     if (allDone(state)) cheer(); else onDecide();
   });
 

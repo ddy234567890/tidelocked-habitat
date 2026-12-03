@@ -127,7 +127,7 @@ function showPage(index, { instant = false } = {}) {
   const chars = [...current.say];
   say.textContent = '';
   lines.forEach(line => line.classList.add('wait'));
-  chars.forEach((_, i) => later(i * SAY_MS, () => { say.textContent = chars.slice(0, i + 1).join(''); }));
+  chars.forEach((_, i) => later(i * SAY_MS, () => { say.textContent = chars.slice(0, i + 1).join(''); window.sfx?.tick?.(chars[i]); })); // 타자 소리 (2026-12-04, bgm.js)
   lines.forEach((line, i) => later(chars.length * SAY_MS + 150 + i * LINE_MS, () => line.classList.replace('wait', 'rise')));
   later(chars.length * SAY_MS + 150 + lines.length * LINE_MS + 300, () => { settle = null; writeMemo(); }); // 설명이 끝나면 메모는 저절로
   settle = () => { say.textContent = current.say; lines.forEach(line => line.classList.remove('wait', 'rise')); };

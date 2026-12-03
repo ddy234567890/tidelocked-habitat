@@ -102,6 +102,7 @@ body.storyLock #view,body.storyLock #marks{pointer-events:none!important} /* 첫
 @media (prefers-reduced-motion:reduce){#dragHint.on,#earthRing.on{animation:none}#earthRing.on{box-shadow:0 0 0 2px rgba(143,193,255,.7),0 0 18px 4px rgba(30,110,255,.45)}}
 #warp{position:absolute;left:0;right:0;top:50%;margin-top:-12px;text-align:center;color:var(--hi);text-shadow:var(--glow);letter-spacing:1px;opacity:0;transition:opacity 1.8s ease}
 #warp.on{opacity:1}
+#warp{display:none} /* 2026-12-04 사용자 요청: 행성으로 이동할 때 화면 가운데 'A → B' 글자는 띄우지 않는다 */
 
 /* 천체 표시 */
 #marks{position:fixed;inset:0;z-index:17;pointer-events:none}
@@ -688,9 +689,11 @@ const camPos=()=>add(st.ctr,mul(orbit(st.yaw,st.pitch),st.dist)); // ctr: 카메
 
 /* ───────── 6. 프롤로그 → 로그인 ───────── */
 let loginSeq=0;
+// 글자가 찍힐 때 타자 소리 (2026-12-04): 소리는 게임 쪽 bgm.js 의 sfx.tick 이 낸다 (이 화면만 따로 열면 소리 없음)
+const tick=c=>{try{if(parent!==window&&parent.sfx&&parent.sfx.tick)parent.sfx.tick(c);}catch(_){}};
 async function typeLine(box,text,cls,ms=18){const p=document.createElement('p');p.className=cls||'';box.appendChild(p);
   if(RM){p.textContent=text;return;}p.classList.add('typing');const ch=[...text];
-  for(let i=1;i<=ch.length;i++){p.textContent=ch.slice(0,i).join('');await wait(ms);}p.classList.remove('typing');}
+  for(let i=1;i<=ch.length;i++){p.textContent=ch.slice(0,i).join('');tick(ch[i-1]);await wait(ms);}p.classList.remove('typing');}
 async function enterLogin(){ // 프롤로그 종료·건너뛰기·접속 종료가 모두 이 함수로 와요
   if(st.phase==='login'||st.phase==='auth'||st.phase==='open')return;
   const my=++loginSeq;storyLock(false);
@@ -750,7 +753,7 @@ async function floodStory(){
     if(!alive())break;
     // 타자 치듯 한 글자씩 (끝에 커서 ▌ 가 깜빡이다 사라진다)
     cap.textContent='';cap.classList.remove('off');cap.classList.add('on','typing');
-    for(let i=1;i<=line.length;i++){if(!alive())break;cap.textContent=line.slice(0,i);await wait(RM?0:line[i-1]===' '?40:62);}
+    for(let i=1;i<=line.length;i++){if(!alive())break;cap.textContent=line.slice(0,i);tick(line[i-1]);await wait(RM?0:line[i-1]===' '?40:62);}
     await wait(RM?1800:2200);cap.classList.remove('typing');
     cap.classList.remove('on');cap.classList.add('off');
     await wait(RM?200:1300);
