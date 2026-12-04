@@ -732,6 +732,7 @@ async function connect(name){
   await wait(400);
   $('#form').hidden=true;const seq=$('#seq');seq.hidden=false;seq.innerHTML='';
   await typeLine(seq,'> '+name,'',45);
+  try{if(parent!==window&&parent.sfx&&parent.sfx.granted)parent.sfx.granted();}catch(_){} // 2026-12-05: 접속 승인 '띠로롱' (bgm.js)
   await typeLine(seq,'ACCESS GRANTED · 접속 승인','en',28);
   afterFlood();st.trev=1;st.tsea=1;$('#conn').textContent='◐ 연결 중'; // 접속 승인 → 와이어가 걷혀 지금의 지구가 드러나고, 이어서 바다가 차올라 7777년 지구로
   await wait(350);await typeLine(seq,'SYNCING ROUTE DATA · 이주 경로 동기화','dim',24);

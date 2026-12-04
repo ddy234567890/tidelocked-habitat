@@ -97,3 +97,18 @@ body.event-alert .right-tools{opacity:0;pointer-events:none}
     linear-gradient(180deg,transparent 40%,rgba(0,0,0,.75) 72%,rgba(0,0,0,.92) 100%)}
 #canvas-host{transition:opacity 1.2s ease,filter 1.2s ease}
 body.bs-wide #canvas-host{opacity:.6;filter:saturate(.8)}
+
+/* ── 한 주 결산: 게이지 줄 옆 +n / −n (weekDelta.js, 2026-12-05 사용자 요청) ──
+   공기 → 물 → 식량 → 전력 차례로 하나씩 튀어나오고, 잠시 머문 뒤 함께 사라진다 */
+.week-delta{position:fixed;inset:0;z-index:7;pointer-events:none}
+.wd-chip{position:fixed;transform:translateY(-50%);padding:1px 9px;font-size:16px;line-height:22px;letter-spacing:.04em;font-family:var(--ck-mono,inherit);
+  background:rgba(2,4,12,.72);border-left:2px solid currentColor;text-shadow:0 0 8px currentColor;
+  animation:wd-in .38s cubic-bezier(.2,.9,.3,1.3) both}
+.wd-chip.up{color:#8FC1FF}.wd-chip.down{color:#FF993D}.wd-chip.same{color:#6A8CC8}
+.wd-chip.out{animation:wd-out .6s ease forwards}
+@keyframes wd-in{0%{opacity:0;transform:translate(-14px,-50%) scale(.7)}60%{opacity:1}100%{opacity:1;transform:translate(0,-50%) scale(1)}}
+@keyframes wd-out{to{opacity:0;transform:translate(10px,-50%)}}
+@media (prefers-reduced-motion:reduce){.wd-chip,.wd-chip.out{animation:none}}
+/* 증감이 뜰 때 그 게이지 숫자 · 막대가 새 값으로 세어 가며 바뀐다 (main.js setGauge) */
+#hud-gauges .g-bar i{transition:width .65s cubic-bezier(.2,.8,.3,1)}
+#hud-gauges .gauge-row.g-moving .g-val{color:#F2EBDB!important;text-shadow:0 0 10px rgba(242,235,219,.7)}
