@@ -15,6 +15,7 @@ import { setCrewSite, setCrewStats } from './crew.js';
 import { createPeople } from './people.js';
 import { gaugeState, GAUGE_KEYS, GAUGE_LABELS, GAUGE_WARN } from './gauges.js';
 import { createEvents } from './events.js'; // 돌발 사건 (체험판)
+import { queueDelta } from './weekDelta.js'; // 게이지 증감 +n / −n (한 주 결산 · 돌발 사건)
 import { createEventStage } from './eventStage.js'; // 돌발 사건 3D 연출 (2026-11-27)
 import { buildModule, buildOverlay, tintLayer, TINT, faceColors } from './placement.js';
 import { buildPlanet, PLANET_SUN, PLANET_RADIUS } from './planet.js';
@@ -137,7 +138,7 @@ try {
   let summaryWeek = null; // 왼쪽 칸에 요약을 띄운 주차 (null = 요약 닫힘)
   let selection = {}, decided = {}, week = 1, moduleLayer = null, assetToken = 0, focusTween = null;
   // 돌발 사건 (events.js, 체험판): 대응을 고르면 게이지를 다시 그린다. eventBusy 는 사건 창이 떠 있는 동안 '다음 주로'를 두 번 누르지 않게 막는다
-  const events = createEvents({ onChange: () => renderGauges(true) });
+  const events = createEvents({ onChange: () => { renderGauges.eventChange = true; renderGauges(true); } });
   let eventBusy = false;
   // 육각 토큰 선지판 (src/hexBoard.js). 기존 글 카드·결정 버튼은 숨긴 채 그대로 돌고, 판은 그 상태를 보여 주며 같은 함수를 부른다.
   // 주소에 ?cards=1 을 붙이면 예전 글 카드 화면으로 본다 (비교용)
@@ -498,6 +499,25 @@ try {
   // 20 이하면 주황(.low)이다 (빨강은 쓰지 않는다). 하나라도 0 이 되면 실패 창이 뜬다
   // 이름 뒤 조사: 받침이 있으면 '이', 없으면 '가' (물이 · 공기가)
   const subject = word => word + ((word.charCodeAt(word.length - 1) - 0xAC00) % 28 ? '이' : '가');
+  // 증감 표시가 뜨기 전까지는 게이지를 예전 값으로 붙잡아 두고(held), 그 자원의 +n / −n 이 뜨는 순간 새 값으로 세어 올라가거나 내려간다
+  const held = new Map();
+  const hold = (deltas, last) => { for (const key of Object.keys(deltas)) if (!held.has(key)) held.set(key, last[key]); };
+  function setGauge(row, value, animate = false) {
+    const out = row.querySelector('.g-val'), bar = row.querySelector('.g-bar i');
+    cancelAnimationFrame(row._tween);
+    const draw = v => { setText(out, String(v)); bar.style.width = Math.min(100, v) + '%'; row.classList.toggle('low', v <= GAUGE_WARN); };
+    const from = Number(out.textContent);
+    if (!animate || reducedMotion || !Number.isFinite(from) || from === value) return draw(value);
+    const start = performance.now();
+    const step = now => { const t = Math.min(1, (now - start) / 650), e = 1 - (1 - t) ** 3; draw(Math.round(from + (value - from) * e)); if (t < 1) row._tween = requestAnimationFrame(step); };
+    row.classList.add('g-moving'); setTimeout(() => row.classList.remove('g-moving'), 700);
+    row._tween = requestAnimationFrame(step);
+  }
+  function release(key) {
+    held.delete(key);
+    const row = renderGauges.rows?.[key];
+    if (row) setGauge(row, Number(row.dataset.target), true);
+  }
   function renderGauges(local) {
     // 줄은 처음 부를 때 한 번만 만든다 (updateHud 가 이 함수보다 먼저 정의된 곳에서 불려도 되게)
     const rows = renderGauges.rows ??= Object.fromEntries(GAUGE_KEYS.map(key => {
@@ -507,12 +527,29 @@ try {
       $('#hud-gauges').append(row);
       return [key, row];
     }));
-    const state = local ? gaugeState(selection, decided, week, events.effects()) : gaugeState({}, {}, 1);
+    // 2026-12-05 사용자 요청: 한 주 선택을 다 끝내면(다음 주로 넘어가기 전) 그 주 결산(매주 변화 · 수확)을 바로 게이지에 반영하고
+    // 증감을 +n / −n 으로 차례로 보여 준다 (weekDelta.js). 마지막 주는 엔딩이 읽으므로 그대로 둔다
+    const weekDone = local && WEEKS[week] && WEEKS[week - 1].steps.every(step => decided[step.id]);
+    const state = !local ? gaugeState({}, {}, 1) : gaugeState(selection, decided, weekDone ? week + 1 : week, events.effects());
+    const shownValues = Object.fromEntries(GAUGE_KEYS.map(key => [key, Math.max(0, state.values[key])]));
+    const last = renderGauges.last;
+    if (local && last) {
+      if (weekDone && renderGauges.doneWeek !== week) {
+        renderGauges.doneWeek = week;
+        const deltas = weekDelta(week);
+        hold(deltas, last);
+        queueDelta(deltas, { order: GAUGE_KEYS, labels: GAUGE_LABELS, onShow: release, title: week + '주차 결산' });
+      } else if (renderGauges.eventChange) { // 돌발 사건 대응으로 바뀐 것: 바뀐 자원만 바로
+        const deltas = Object.fromEntries(GAUGE_KEYS.map(key => [key, shownValues[key] - last[key]]).filter(([, v]) => v));
+        if (Object.keys(deltas).length) { hold(deltas, last); queueDelta(deltas, { order: GAUGE_KEYS, labels: GAUGE_LABELS, onShow: release, title: '돌발 사건' }); }
+      }
+    }
+    renderGauges.eventChange = false;
+    renderGauges.last = shownValues;
     for (const key of GAUGE_KEYS) {
-      const row = rows[key], value = Math.max(0, state.values[key]);
-      setText(row.querySelector('.g-val'), String(value));
-      row.querySelector('.g-bar i').style.width = Math.min(100, value) + '%';
-      row.classList.toggle('low', value <= GAUGE_WARN);
+      const row = rows[key], value = shownValues[key];
+      setGauge(row, held.has(key) ? held.get(key) : value);
+      row.dataset.target = value;
       row.setAttribute('aria-label', GAUGE_LABELS[key] + ' ' + value + (value <= GAUGE_WARN ? ', 위험' : ''));
     }
     if (local && state.failed && !renderGauges.failShown) {
@@ -656,8 +693,17 @@ try {
   $('#next-week').addEventListener('click', async () => {
     if (eventBusy || events.busy()) return;
     eventBusy = true; await events.endOfWeek(week, selection); eventBusy = false; // 그 주 돌발 사건이 있으면 대응을 고른 뒤 넘어간다
-    week++; renderSteps(true); syncAssets(); showBrief(week);
+    week++; renderSteps(true); syncAssets(); showBrief(week); // 그 주 결산 증감은 선택을 다 끝냈을 때 이미 보여 줬다 (renderGauges)
   });
+  // 한 주(w) 동안 게이지가 얼마나 변했는지: (w+1 주 시작 값) − (w 주 시작 값).
+  // 게이지는 결정한 선지 · 돌발 사건 · 주차로 매번 다시 계산되므로(gauges.js), w 주 시작 값은 w 주 이전 결정 · 사건만 넣어 다시 구한다
+  function weekDelta(w) {
+    const earlier = new Set(WEEKS.slice(0, w - 1).flatMap(W => W.steps.map(s => s.id)));
+    const decidedBefore = Object.fromEntries(Object.entries(decided).filter(([id]) => earlier.has(id)));
+    const start = gaugeState(selection, decidedBefore, w, events.effects().filter(e => e.week < w)).values;
+    const end = gaugeState(selection, decided, w + 1, events.effects()).values;
+    return Object.fromEntries(GAUGE_KEYS.map(key => [key, Math.max(0, end[key]) - Math.max(0, start[key])]));
+  }
 
   // A와 B는 사용자 표시 위치, C는 기존 위치다. 실제 경위도 자료는 아니다.
   const sun = new THREE.Vector3(PLANET_SUN.x, PLANET_SUN.y, PLANET_SUN.z).normalize();

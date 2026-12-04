@@ -248,8 +248,40 @@ function listenTyping(win) {
 }
 window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenTyping(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
 
+// ── 접속 승인음 (2026-12-05 사용자 요청): 'ACCESS GRANTED' 줄이 찍히기 시작할 때 '띠로롱' ──
+// 외부 음원 없이 코드로 만든다: 위로 올라가는 세 음(미 · 솔# · 시, E 장화음) + 맨 위 음을 한 옥타브 위에서 살짝 겹쳐 반짝임.
+// 맑은 사인파에 삼각파를 조금 섞고, 음마다 빠르게 켜졌다 0.5초쯤에 걸쳐 사라진다. 크기는 ping 과 비슷하게
+function accessGranted() {
+  const ac = context();
+  if (!ac) return;
+  if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {});
+  const t0 = ac.currentTime + 0.02, out = ac.createGain();
+  out.gain.value = 0.16; out.connect(ac.destination);
+  // 2026-12-05 사용자: 더 울렸으면 → 음을 길게(1.4초) 남기고, 메아리(0.17초 간격, 점점 작게)를 뒤에 겹친다
+  const echo = ac.createDelay(1), back = ac.createGain(), wet = ac.createGain();
+  echo.delayTime.value = 0.17; back.gain.value = 0.45; wet.gain.value = 0.5;
+  out.connect(echo); echo.connect(back); back.connect(echo); echo.connect(wet); wet.connect(ac.destination);
+  const NOTES = [[1318.5, 0], [1661.2, 0.09], [1975.5, 0.18], [3951.1, 0.18]]; // E6 · G#6 · B6 (+ B7 반짝임)
+  NOTES.forEach(([freq, at], i) => {
+    const start = t0 + at, len = i === 3 ? 0.8 : 1.4, peak = i === 3 ? 0.18 : 1;
+    const env = ac.createGain();
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.exponentialRampToValueAtTime(peak, start + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + len);
+    env.connect(out);
+    for (const [type, level] of [['sine', 1], ['triangle', 0.25]]) {
+      const osc = ac.createOscillator(), mix = ac.createGain();
+      osc.type = type; osc.frequency.value = freq; mix.gain.value = level;
+      osc.connect(mix); mix.connect(env);
+      osc.start(start); osc.stop(start + len + 0.05);
+      osc.onended = () => { osc.disconnect(); mix.disconnect(); };
+    }
+  });
+  setTimeout(() => { out.disconnect(); echo.disconnect(); back.disconnect(); wet.disconnect(); }, 3500);
+}
+
 let lastConfirm = -1;
-window.sfx = { confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
+window.sfx = { granted: accessGranted, confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
   select: () => { lastConfirm = performance.now(); playSfx('select'); }, // 같은 클릭에 ping 이 겹치지 않게 lastConfirm 도 적는다
   ping: () => playSfx('ping'), key: () => typeKey(), tick: typeTick };
 
