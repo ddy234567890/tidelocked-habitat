@@ -85,3 +85,15 @@ body.event-alert .right-tools{opacity:0;pointer-events:none}
     background:rgba(2,4,12,.28);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
     -webkit-mask-image:radial-gradient(ellipse 62% 78% at 50% 58%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 62% 78% at 50% 58%,#000 55%,transparent 100%)}
 }
+
+/* ── 2주차부터의 브리핑 (2026-12-03 사용자 요청, intro.js · main.js 'brief:wide') ──
+   행성 그림 칸 대신 뒤의 게임 화면(시야가 물러난 현장)이 비치게 브리핑 바탕을 비우고,
+   어두운 막(가장자리 · 아래쪽 진하게)을 깔아 그 주까지 고른 토큰과 ORI 말이 잘 읽히게 한다 */
+#intro.bs-wide,#intro.bs-wide #intro-brief,#intro.bs-wide .brief-view,#intro.bs-wide .brief-panel{background:transparent!important}
+#intro.bs-wide .hb-planet,#intro.bs-wide .brief-panel,#intro.bs-wide #brief-art{display:none!important}
+#intro.bs-wide .bs-stars{opacity:.25}
+#intro.bs-wide::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 60% at 50% 38%,rgba(2,4,12,.25) 0,rgba(2,4,12,.6) 60%,rgba(0,0,0,.88) 100%),
+    linear-gradient(180deg,transparent 40%,rgba(0,0,0,.75) 72%,rgba(0,0,0,.92) 100%)}
+#canvas-host{transition:opacity 1.2s ease,filter 1.2s ease}
+body.bs-wide #canvas-host{opacity:.6;filter:saturate(.8)}

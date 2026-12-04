@@ -31,8 +31,16 @@ function finish() {
   if (finishing) return;
   document.removeEventListener('keydown', onKey);
   const hud = $('#hud');
-  if (reduced) { launchPlanet(); intro.hidden = true; intro.classList.remove('bs-window'); document.body.classList.remove('bs-hold', 'bs-dim'); }
-  else if (intro.classList.contains('bs-window')) {
+  const wide = intro.classList.contains('bs-wide');
+  if (wide) document.dispatchEvent(new CustomEvent('brief:wide-end')); // 시야가 원래 자리로 돌아온다 (main.js)
+  if (reduced) { launchPlanet(); intro.hidden = true; intro.classList.remove('bs-window', 'bs-wide'); document.body.classList.remove('bs-hold', 'bs-dim', 'bs-wide'); }
+  else if (wide) {
+    // 2주차부터: 어두운 막과 브리핑이 걷히고, 시야가 돌아오면 스캔선이 지나가며 창들이 다시 뜬다 (1주차와 같은 방식)
+    finishing = true;
+    intro.classList.add('leaving'); document.body.classList.remove('bs-wide');
+    setTimeout(() => { intro.hidden = true; intro.classList.remove('leaving', 'bs-wide'); }, 700);
+    setTimeout(() => { scanReveal(); finishing = false; }, 1500);
+  } else if (intro.classList.contains('bs-window')) {
     // 2026-12-02 (1주차 첫 브리핑): ORI 는 이미 빠져 있고, 시야가 행성 쪽으로 돈다(main.js). 그동안 브리핑 화면이 걷히고,
     // 행성이 가운데 오면 스캔선이 아래에서 위로 올라가며 선택지 창들이 뜨고 흐릿하던 행성이 또렷해진다 (holo-intro.js scanReveal)
     finishing = true;
@@ -194,7 +202,10 @@ function fillBrief(week, texts, reached, onTab, picks) {
   } else {
     pages = null; stopMotion();
     $('#brief-bubble').textContent = week.brief;
-    $('#brief-lines').replaceChildren(...paragraphs([week.goal, ...texts].filter(Boolean), 'say-line'));
+    // 2026-12-03 사용자 요청: 말이 너무 많다 → 목표(goal)는 첫마디(brief)와 겹쳐 빼고, 상황 문장은 두 줄까지
+    // (넘치면 첫 상황 문장 + 마지막 줄 = 관측 메모가 있으면 그것)
+    const shown = texts.filter(Boolean), lines = shown.length > 2 ? [shown[0], shown.at(-1)] : shown;
+    $('#brief-lines').replaceChildren(...paragraphs(lines, 'say-line'));
     $('#brief-report').replaceChildren();
     showPlanetMarks($('#brief-art'), undefined); $('#brief-page').hidden = true;
     nextButton.textContent = '▶▶'; nextButton.classList.remove('start'); nextButton.setAttribute('aria-label', '다음');
@@ -211,6 +222,12 @@ function fillBrief(week, texts, reached, onTab, picks) {
 
 /** 그 주 브리핑을 띄운다. texts 는 앞 선택에 맞는 상황 문장이다 */
 export function openBriefing(week, texts, reached, onTab, picks = []) {
+  // 2026-12-03 사용자 요청: 2주차부터는 행성 그림 칸 대신, 게임 화면의 창들이 걷히고 시야가 뒤로 물러나며(main.js 'brief:wide')
+  // 현장을 넓게 비춘다. 어둡게 덮어(open-theme.css .bs-wide) 그 주까지 고른 토큰과 ORI 말이 잘 보이게
+  if (intro.hidden) {
+    intro.classList.add('bs-wide'); document.body.classList.add('bs-hold', 'bs-wide');
+    document.dispatchEvent(new CustomEvent('brief:wide'));
+  }
   intro.hidden = false; travel.hidden = true; brief.hidden = false;
   fillBrief(week, texts, reached, onTab, picks);
   document.addEventListener('keydown', onKey);
