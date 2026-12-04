@@ -994,6 +994,30 @@ try {
     controls.target.copy(home.target);
     return amount;
   }
+  // ── 2주차부터의 브리핑: 시야가 뒤로 · 위로 물러나 현장을 넓게 비춘다 (2026-12-03 사용자 요청, intro.js 'brief:wide') ──
+  // 물러난 뒤에는 아주 천천히 둘레를 돈다. 브리핑을 닫으면('brief:wide-end') 지금 자리에서 원래 시점으로 돌아온다
+  const BRIEF_WIDE = 1.7, BRIEF_RISE = 0.4; // 2026-12-05 사용자: 2.6배는 너무 멀다 → 1.7배
+  let briefWide = null;
+  document.addEventListener('brief:wide', () => {
+    if (transition || briefWide) return;
+    focusTween = null;
+    const target = controls.target.clone(), position = camera.position.clone(), away = position.clone().sub(target);
+    const to = target.clone().addScaledVector(away, BRIEF_WIDE); to.y += away.length() * BRIEF_RISE;
+    briefWide = { target, home: position, from: position.clone(), to, start: performance.now(), ms: reducedMotion ? 0 : 2400, back: false, max: controls.maxDistance, auto: controls.autoRotate };
+    controls.maxDistance = Infinity; controls.enabled = false;
+  });
+  document.addEventListener('brief:wide-end', () => {
+    if (!briefWide || briefWide.back) return;
+    Object.assign(briefWide, { from: camera.position.clone(), to: briefWide.home, start: performance.now(), ms: reducedMotion ? 0 : 1500, back: true });
+  });
+  function briefWideFrame(time) {
+    const b = briefWide, t = b.ms ? clamp((time - b.start) / b.ms) : 1, e = t * t * (3 - 2 * t);
+    if (!b.back && t >= 1 && !reducedMotion) { // 물러난 뒤: 둘레를 천천히 돈다
+      camera.position.copy(b.to).sub(b.target).applyAxisAngle(worldUp, (time - b.start - b.ms) * 0.00003).add(b.target);
+    } else camera.position.lerpVectors(b.from, b.to, e);
+    controls.target.copy(b.target); camera.lookAt(b.target);
+    if (b.back && t >= 1) { controls.maxDistance = b.max; controls.enabled = true; controls.autoRotate = b.auto; briefWide = null; controls.update(); }
+  }
   function frame(time) {
     requestAnimationFrame(frame);
     let backgroundAmount = mode === 'planet' ? 1 : 0;
@@ -1044,7 +1068,7 @@ try {
         controls.target.lerpVectors(focusTween.fromTarget, focusTween.target, e);
         if (t >= 1) { focusTween = null; controls.autoRotate = !reducedMotion; controls.autoRotateSpeed = ORBIT_SPEED; }
       }
-      if (arrival && mode === 'planet') backgroundAmount = arrivalFrame(time); else controls.update();
+      if (arrival && mode === 'planet') backgroundAmount = arrivalFrame(time); else if (briefWide) briefWideFrame(time); else controls.update();
       stage.dataset.phase = 'idle';
       if (pastFades.size && $('#intro').hidden) {
         for (const layer of pastFades) {
