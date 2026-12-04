@@ -1,0 +1,28 @@
+// 대원 10명의 얼굴 모델 (2026-12-05 시험: 대원마다 다른 무료 얼굴 에셋).
+// 모두 Microsoft Rocketbox 아바타(MIT)에서 머리·목만 잘라 낸 것이다. ARKit 표정 52개가 들어 있어 표정 이름을 그대로 쓴다.
+// 만드는 법·출처는 scripts/faces/README.md, ASSETS.md. 라이선스 전문은 src/assets/face/crew/LICENSE-Microsoft-Rocketbox.md.
+// 순서 = 대원 번호 (대원 01 = 0번). 대원이 10명보다 많으면 처음부터 다시 돈다.
+const glbs = import.meta.glob('./assets/face/crew/*.glb', { eager: true, import: 'default' });
+const lms = import.meta.glob('./assets/face/crew/*.landmarks.json', { eager: true, import: 'default' });
+const credits = import.meta.glob('./assets/face/crew/*.credit.json', { eager: true, import: 'default' });
+
+const ORDER = ['Male_Adult_14', 'Female_Adult_11', 'Male_Adult_10', 'Female_Adult_13', 'Male_Adult_12',
+  'Female_Adult_03', 'Male_Adult_05', 'Female_Adult_09', 'Male_Adult_07', 'Female_Adult_05'];
+
+export const CREW_FACES = ORDER.map(id => {
+  const at = `./assets/face/crew/${id}`;
+  return { id, url: glbs[`${at}.glb`], landmarks: lms[`${at}.landmarks.json`], credit: credits[`${at}.credit.json`] };
+});
+
+/** 사람(people.js 의 대원) → 얼굴. 대원이 없으면(행성 화면의 가상의 대원) 첫 얼굴 */
+export function faceFor(person) {
+  const i = person?.crewIndex ?? 0;
+  return CREW_FACES[((i % CREW_FACES.length) + CREW_FACES.length) % CREW_FACES.length];
+}
+
+/** 얼굴 창 아래 출처 표기 한 줄 */
+export function creditLine(credit) {
+  if (!credit) return '';
+  const lic = credit.licenseName ?? (/CC-?BY-?4/i.test(credit.license ?? '') ? 'CC BY 4.0' : credit.license);
+  return `얼굴 모델 "${credit.title}" · ${String(credit.author).replace(/ \(.*\)$/, '')} · ${lic}`;
+}

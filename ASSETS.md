@@ -190,6 +190,28 @@
 
 - 글꼴은 OFL이라 그대로 쓰고 나눠 줄 수 있어요. 다만 글꼴 파일을 바꿔 다시 배포할 때는 예약 이름 「TERRARUM」을 쓰면 안 되고, 라이선스 전문을 함께 두어야 해요.
 
+### 대원 10명 얼굴 (2026-12-05 시험, 브랜치 claude/face-assets-6003da)
+
+대원마다 다른 얼굴을 붙여 보는 시험이에요. `experiments/teegarden-terrain-v4/src/assets/face/crew/` 에 있고, 대원 순서는 `src/crewFaces.js` 에 있어요.
+모두 **Microsoft Rocketbox** 아바타 라이브러리(https://github.com/microsoft/Microsoft-Rocketbox)에서 가져왔어요. **MIT 라이선스**라 상업 이용·수정·재배포가 되고, 저작권 문구와 라이선스 전문을 같이 두면 돼요 (전문: `crew/LICENSE-Microsoft-Rocketbox.md`). 로그인 없이 GitHub에서 받았어요.
+원본은 몸 전체 아바타(.fbx)라서 `scripts/faces/rb2glb.mjs` 로 머리·목만 잘라 .glb로 바꿨어요. 원본에 들어 있는 ARKit 표정 52개(+콧구멍 벌림)를 그대로 옮겨서 표정 이름 자동 매핑으로 움직여요. 텍스처는 1024/512로 줄였어요.
+
+| 파일명 | 원래 이름 | 출처 URL | 작가 | 라이선스 | 쓰는 곳 |
+|---|---|---|---|---|---|
+| crew/Male_Adult_14.glb | Male_Adult_14 (`Export/Male_Adult_14_facial.fbx`) | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_14 | Microsoft (Rocketbox Studios), ARKit 블렌드셰이프 Fang Ma · Matias Volonte | MIT | 대원 01 |
+| crew/Female_Adult_11.glb | Female_Adult_11 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_11 | 위와 같음 | MIT | 대원 02 |
+| crew/Male_Adult_10.glb | Male_Adult_10 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_10 | 위와 같음 | MIT | 대원 03 |
+| crew/Female_Adult_13.glb | Female_Adult_13 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_13 | 위와 같음 | MIT | 대원 04 |
+| crew/Male_Adult_12.glb | Male_Adult_12 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_12 | 위와 같음 | MIT | 대원 05 |
+| crew/Female_Adult_03.glb | Female_Adult_03 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_03 | 위와 같음 | MIT | 대원 06 |
+| crew/Male_Adult_05.glb | Male_Adult_05 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_05 | 위와 같음 | MIT | 대원 07 |
+| crew/Female_Adult_09.glb | Female_Adult_09 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_09 | 위와 같음 | MIT | 대원 08 |
+| crew/Male_Adult_07.glb | Male_Adult_07 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_07 | 위와 같음 | MIT | 대원 09 |
+| crew/Female_Adult_05.glb | Female_Adult_05 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_05 | 위와 같음 | MIT | 대원 10 |
+| crew/*.landmarks.json, crew/*.credit.json | (변환할 때 자동 생성) | `scripts/faces/rb2glb.mjs` | 팀 | - | 얼굴 기준점(눈 감기·입꼬리·턱 표정에서 계산)과 출처 정보. 얼굴 창 아래 출처 줄에 지금 보이는 모델 이름이 나와요 |
+
+- 대원이 10명보다 많으면(엔딩의 이주민 등) 1번 얼굴부터 다시 돌아요.
+
 ## Teegarden c 선지용 (2026-11-25, experiments/teegarden-terrain-v4/src/models)
 
 점 선으로 그리므로 삼각형 수보다 **꺾인 모서리 선 수**(14° 이상)가 적은 것을 골랐어요. 모두 선 410개 이하예요. `node scripts/model-lines.mjs 파일.glb` 로 재요.

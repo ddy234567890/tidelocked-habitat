@@ -1,0 +1,12 @@
+/* 대원 얼굴 견본 (face-lab.html). 색은 CLAUDE.md 화면 토큰만 쓴다 */
+body.lab{margin:0;background:#02040C;color:#DCE6FF;font:14px/20px system-ui,sans-serif;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;margin-bottom:12px}
+h1{margin:0;font-size:20px;font-weight:400;color:#8FC1FF}
+#fl-status{margin:0;color:#6A8CC8}
+#fl-grid{display:grid;grid-template-columns:150px repeat(7,128px);gap:4px;align-items:center}
+#fl-grid .h{color:#6A8CC8;font-size:12px;text-align:center}
+#fl-grid .n{font-size:12px;line-height:16px}
+#fl-grid .n small{display:block;color:#6A8CC8}
+#fl-grid canvas{width:128px;height:128px;background:#03081A;border:1px solid #1E4FB0}
+body.tone #fl-grid canvas{filter:grayscale(1) sepia(1) hue-rotate(185deg) saturate(2.6) brightness(1.05) contrast(1.15)}
+#fl-stage{position:fixed;left:-9999px;top:0;width:256px;height:256px}
