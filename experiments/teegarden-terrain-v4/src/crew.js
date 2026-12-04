@@ -78,7 +78,10 @@ const current = () => person?.state ?? body.state;
 //  쓰러짐: 눈이 거의 감기고, 턱이 풀려 입이 벌어지고, 고개가 숙여지고, 창백하고 기운이 없다
 //  힘들어함: 미간을 찌푸리고 눈을 가늘게, 입을 조금 벌려 숨을 쉰다
 const LOOK = {
-  down: { weights: { eyeBlinkLeft: 0.82, eyeBlinkRight: 0.88, jawOpen: 0.32, mouthFrownLeft: 0.25, mouthFrownRight: 0.25, browInnerUp: 0.2 }, pitch: 0.32, fx: { pallor: 0.75, tired: 1 } },
+  // 2026-12-04 사용자: 쓰러질 땐 표정이 좀 안 좋아야 → 눈을 질끈 감고 미간을 모으고, 입꼬리가 처지고 옆으로 당겨진 괴로운 얼굴
+  down: { weights: { eyeBlinkLeft: 0.78, eyeBlinkRight: 0.84, eyeSquintLeft: 0.5, eyeSquintRight: 0.5, cheekSquintLeft: 0.3, cheekSquintRight: 0.3,
+    browInnerUp: 0.6, browDownLeft: 0.45, browDownRight: 0.45, noseSneerLeft: 0.2, noseSneerRight: 0.2,
+    jawOpen: 0.26, mouthFrownLeft: 0.6, mouthFrownRight: 0.6, mouthStretchLeft: 0.35, mouthStretchRight: 0.35, mouthLowerDownLeft: 0.15, mouthLowerDownRight: 0.15 }, pitch: 0.32, fx: { pallor: 0.75, tired: 1 } },
   tired: { weights: { browDownLeft: 0.3, browDownRight: 0.3, eyeSquintLeft: 0.35, eyeSquintRight: 0.35, jawOpen: 0.15, browInnerUp: 0.2 }, pitch: 0.06, fx: { tired: 0.5 } },
 };
 const blend = { down: 0, tired: 0 }; let blendAt = null, blendWho = null;
@@ -93,7 +96,88 @@ function faceBias() {
     out.pitch += look.pitch * a;
     for (const f in look.fx) out.fx[f] = Math.max(out.fx[f] ?? 0, look.fx[f] * a);
   }
+  Object.assign(out, headMotion(person, dt, now));
+  out.pitch += out.motionPitch; delete out.motionPitch;
+  // 쓰러지는 순간과, 누워 있는 동안 몇 초마다: 아파서 얼굴을 확 찡그린다 (눈 꽉, 코 찡긋, 이를 드러내듯 입술이 당겨짐)
+  if (blend.down > 0.01) {
+    const f = motion.fall, hit = Math.exp(-((f - 0.35) ** 2) / 0.18);   // 쓰러지고 0.35초쯤 가장 세게
+    const throb = Math.max(0, Math.sin(now * 1.4 + (person?.view?.phase ?? 0))) ** 6;   // 4~5초마다 한 번씩 욱신
+    const pain = blend.down * Math.min(1, hit + 0.7 * throb);
+    for (const [w, v] of Object.entries(WINCE)) out.weights[w] = clamp01((out.weights[w] ?? 0) + v * pain);
+  }
   return out;
+}
+const WINCE = { eyeBlinkLeft: 0.2, eyeBlinkRight: 0.16, eyeSquintLeft: 0.4, eyeSquintRight: 0.4, cheekSquintLeft: 0.45, cheekSquintRight: 0.45, browDownLeft: 0.4, browDownRight: 0.4,
+  noseSneerLeft: 0.45, noseSneerRight: 0.45, mouthUpperUpLeft: 0.4, mouthUpperUpRight: 0.4, mouthStretchLeft: 0.35, mouthStretchRight: 0.35, jawOpen: -0.1 };
+const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+
+// ── 몸 움직임에 따라 고개도 움직인다 (2026-12-04 사용자: 걸을 때 얼굴이 고정돼 있지 않잖아, 쓰러질 때도) ──
+// 걷기·뛰기: 장면의 걷는 동작(클립)과 박자를 맞춰 한 걸음마다 머리가 오르내리고, 한 보폭마다 좌우로 살짝 흔들린다.
+// 쓰러짐: 고개가 툭 떨어지며 옆으로 꺾였다가 살짝 튕기고, 누운 채 약하게 숨 쉰다. 움찔·밀림: 고개가 순간 젖혀진다.
+// 값은 라디안(고개 각도)과 얼굴 높이 대비 비율(오르내림)이다.
+const GAIT = {   // stride: 클립이 없을 때 쓰는 1초당 보폭 수 / bob: 오르내림 / roll·yaw·nod: 흔들림 / pitch: 늘 숙이는 정도
+  // 2026-12-04 사용자: 너무 리듬 타는 것 같다 → 좌우 흔들림(roll·yaw)을 1/4 정도로 줄이고 위아래·끄덕임도 조금 줄였다
+  walk:   { stride: 0.95, bob: 0.012, roll: 0.008, yaw: 0.008, nod: 0.014, pitch: 0.02 },
+  carry:  { stride: 0.55, bob: 0.015, roll: 0.012, yaw: 0.006, nod: 0.018, pitch: 0.08 },
+  run:    { stride: 1.30, bob: 0.026, roll: 0.012, yaw: 0.010, nod: 0.032, pitch: 0.06 },
+  sprint: { stride: 1.50, bob: 0.034, roll: 0.015, yaw: 0.012, nod: 0.042, pitch: 0.10 },
+  crawl:  { stride: 0.60, bob: 0.010, roll: 0.020, yaw: 0.012, nod: 0.022, pitch: 0.22 },
+  carried:{ stride: 0.45, bob: 0.008, roll: 0.050, yaw: 0.020, nod: 0.050, pitch: 0.30 },   // 부축받으면 고개가 축 늘어져 흔들린다
+};
+const GAIT_OF = { walk: 'walk', home: 'walk', out: 'walk', tend: 'walk', inspect: 'walk', movein: 'walk', help: 'run', run: 'run', sprint: 'sprint', crawl: 'crawl', carry: 'carry', carried: 'carried' };
+const STILL = {   // 서 있을 때: pitch 숙임 · look 둘러보기 · nod 끄덕임(이야기)
+  idle: { look: 0.10 }, talk: { look: 0.06, nod: 0.05 }, look: { look: 0.22, pitch: 0.05 }, work: { pitch: 0.16, look: 0.04 },
+  fix: { pitch: 0.22, look: 0.04 }, operate: { pitch: 0.14, look: 0.05 }, door: { pitch: 0.04, look: 0.03 }, rest: { pitch: 0.12, look: 0.03 },
+  help: { pitch: 0.30, look: 0.05 }, getup: { pitch: 0.18, look: 0.03 },
+};
+const KEYS = ['bob', 'roll', 'yaw', 'nod', 'pitch', 'look', 'talkNod'];
+const motion = { who: null, act: null, phase: 0, g: Object.fromEntries(KEYS.map(k => [k, 0])), fall: 99, up: 99, side: 1, kick: 0, kickRoll: 0 };
+const sm = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+function headMotion(p, dt, t) {
+  const M = motion;
+  if (!p) return { motionPitch: 0, yaw: 0, roll: 0, lift: 0 };
+  const act = p.act, moving = Boolean(p.target) || act === 'carried';
+  const gait = moving ? GAIT[GAIT_OF[act]] : null, still = !gait ? STILL[act] ?? STILL.idle : null;
+  if (M.who !== p) {   // 다른 사람으로 바꾸면 그 사람 상태로 바로 (쓰러지는 장면을 다시 틀지 않는다)
+    M.who = p; M.act = act; M.side = (p.name?.charCodeAt(0) ?? 0) % 2 ? 1 : -1; M.fall = 99; M.up = 99; M.kick = 0;
+    for (const k of KEYS) M.g[k] = 0;
+  }
+  if (act !== M.act) {   // 동작이 바뀌는 순간
+    if (act === 'down') { M.fall = 0; M.side = Math.random() < 0.5 ? 1 : -1; }
+    if (act === 'getup' && (M.act === 'down' || M.act === 'carried')) M.up = 0;
+    if (act === 'flinch') { M.kick = -0.22; M.kickRoll = 0.06 * M.side; }   // 숨이 막혀 고개가 뒤로 젖혀짐
+    if (act === 'shoved') { M.kick = -0.10; M.kickRoll = 0.20 * (Math.random() < 0.5 ? 1 : -1); }   // 밀려서 옆으로 휘청
+    if (act === 'shove') { M.kick = 0.10; M.kickRoll = 0; }
+    M.act = act;
+  }
+  // 걸음 박자: 장면의 걷는 동작 클립 시간에 맞춘다 (한 번 돌면 한 보폭 = 두 걸음)
+  const a = p.view?.action, clip = a?.getClip?.();
+  if (gait && clip?.duration) M.phase = (a.time / clip.duration) % 1;
+  else if (gait) M.phase = (M.phase + dt * gait.stride * (p.pace ?? 1) * (p.status === 'tired' ? 0.6 : 1)) % 1;
+  // 동작 사이 세기는 0.3초쯤에 걸쳐 바뀐다 (뚝 끊기지 않게)
+  const tired = p.status === 'tired' ? 1.25 : 1;   // 힘들면 더 휘청인다
+  const want = { bob: (gait?.bob ?? 0) * tired, roll: (gait?.roll ?? 0) * tired, yaw: gait?.yaw ?? 0, nod: (gait?.nod ?? 0) * tired, pitch: gait?.pitch ?? still?.pitch ?? 0, look: still?.look ?? 0, talkNod: still?.nod ?? 0 };
+  if (act === 'down') for (const k of KEYS) want[k] = 0;
+  const k = 1 - Math.exp(-dt / 0.3);
+  for (const key of KEYS) M.g[key] += (want[key] - M.g[key]) * k;
+  const G = M.g, TAU = Math.PI * 2, ph = M.phase * TAU;
+  let pitch = G.pitch + G.nod * Math.cos(2 * ph + 0.6) + G.talkNod * Math.max(0, Math.sin(t * 4.1)) * Math.sin(t * 0.7 + 1) ** 2;
+  let roll = G.roll * Math.sin(ph);
+  let yaw = -G.yaw * Math.sin(ph + 0.4) + G.look * (Math.sin(t * 0.37 + 1.3) * 0.7 + Math.sin(t * 0.83) * 0.3);
+  let lift = -G.bob * (0.5 + 0.5 * Math.cos(2 * ph));   // 발이 땅에 닿을 때 가장 낮다
+  // 쓰러짐: 0.25초 만에 고개가 툭 떨어지며 옆으로 꺾이고, 0.6초쯤 살짝 튕겼다가 가라앉는다. 그 뒤로는 느린 숨에 따라 조금 오르내린다
+  M.fall += dt; M.up += dt;
+  if (act === 'down') {
+    const f = M.fall, drop = sm(f / 0.25), bounce = f > 0.25 ? Math.exp(-(f - 0.25) * 5) * Math.sin((f - 0.25) * 14) : 0;
+    pitch += 0.12 * drop - 0.05 * bounce; roll += M.side * (0.32 * drop - 0.06 * bounce); yaw += M.side * 0.14 * drop;
+    lift += -0.05 * drop + 0.006 * Math.sin(t * TAU * 0.28);
+  } else if (act === 'getup') {
+    roll += M.side * 0.12 * Math.max(0, 1 - M.up / 1.2);   // 일어나며 꺾였던 고개가 천천히 바로 선다
+  }
+  // 움찔·밀림 충격: 순간 젖혀졌다가 0.4초쯤에 제자리로
+  M.kick *= Math.exp(-dt / 0.18); M.kickRoll *= Math.exp(-dt / 0.22);
+  pitch += M.kick; roll += M.kickRoll;
+  return { motionPitch: pitch, yaw, roll, lift };
 }
 
 const stage = $('#face-stage');
