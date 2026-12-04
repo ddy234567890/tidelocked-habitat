@@ -309,6 +309,8 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
     if (bias) for (const k in bias.weights ?? {}) f.weights[k] = clamp((f.weights[k] ?? 0) + bias.weights[k]);
     // 쓰러짐 같은 상태(게임 연결부가 주면): 고개가 숙여지고(pitch) 창백해지고(pallor) 기운이 없어 보인다(tired)
     if (bias?.pitch) f.head = { ...f.head, pitch: f.head.pitch + bias.pitch };
+    // 걷기·뛰기·쓰러짐 같은 몸 움직임에 따른 고개 흔들림(게임 연결부가 주면): 좌우 돌림(yaw)·기울임(roll)·오르내림(lift)
+    if (bias?.yaw || bias?.roll || bias?.lift) f.head = { ...f.head, yaw: f.head.yaw + (bias.yaw ?? 0), roll: f.head.roll + (bias.roll ?? 0), lift: f.head.lift + (bias.lift ?? 0) };
     if (bias?.fx) for (const k in bias.fx) f.fx[k] = clamp(Math.max(f.fx[k] ?? 0, bias.fx[k]));
     if (!map.nostrilDilate && f.weights.nostrilDilate) {   // 콧구멍 벌림(AU38)이 없는 모델은 코 찡그림을 조금 빌려 써요
       const k = 0.35 * f.weights.nostrilDilate;
