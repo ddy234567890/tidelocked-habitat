@@ -13,7 +13,7 @@ const easeIn = u => u * u * u;
 // t: 0 = 바깥 아래 출발점, 1 = 제자리. 가로는 곧게, 세로는 제곱으로 → 아래에서 솟아오르다 끝에서 수평으로 눕는 포물선
 function frames(el, side, out) {
   const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight;
-  const dx = side < 0 ? -(r.right + 60) : (W - r.left + 60), dy = H * 0.55 + r.height * 0.3, rot = side * 9;
+  const dx = side < 0 ? -(r.right + 60) : (W - r.left + 60), dy = H * 0.1 + 24, rot = side * 5;   // 2026-12-05 사용자: 너무 밑으로 가지 않게 살짝만
   // 창에 원래 걸린 기울기(조종석 테마의 rotateY 등)는 뒤에 붙여 그대로 둔다 — 끝날 때 툭 튀지 않게
   const base = getComputedStyle(el).transform, keep = base && base !== 'none' ? ' ' + base : '';
   const list = [];
