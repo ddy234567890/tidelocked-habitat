@@ -370,7 +370,8 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 
 ## 대원마다 다른 얼굴 (2026-12-05 시험, 브랜치 claude/face-assets-6003da)
 - 대원 10명이 저마다 다른 얼굴 모델을 쓴다: Microsoft Rocketbox 아바타(MIT, GitHub에서 로그인 없이 받음) 남 5 · 여 5, 여러 인종. 원본 몸 전체 .fbx 에서 머리·목만 잘라 .glb(각 0.4~0.85 MB, 모두 약 7 MB)로 바꿨다 (scripts/faces/rb2glb.mjs, 방법은 scripts/faces/README.md). 원본에 든 ARKit 표정 52개를 그대로 옮겨서 blendshapeMap 자동 매핑으로 49개 기준 이름이 다 이어진다 (scanRig 합성은 안 씀). 출처는 저장소 ASSETS.md「대원 10명 얼굴」, 라이선스 전문은 src/assets/face/crew/LICENSE-Microsoft-Rocketbox.md.
-- 연결: src/crewFaces.js(대원 번호 → 모델, 출처 한 줄), people.js 는 p.crewIndex 만 더함, crew.js 는 crew-focus 때 panel.loadUrl 로 얼굴을 바꾸고 #crew-credit 을 지금 모델 출처로 바꾼다. 행성 화면(대원 없음)은 1번 얼굴. 기존 2on 얼굴(face.glb)은 지우지 않았고 견본 비교용으로만 쓴다.
+- 같은 날 사용자 요청('이전 대머리 친구는 빼지 말고 넣어 줘')으로 원래 얼굴(2on face.glb, CC BY 4.0, scanRig 합성)을 대원 01 로 되살려 목록이 11개다. 대원 02~10 은 Rocketbox(여·남 번갈아, 대원 01~10 이 남녀 5명씩), Male_Adult_07 은 11번째 사람부터. 원래 얼굴일 때 출처 줄은 예전 그대로 '얼굴 모델 "Face" · 2on · CC BY 4.0'.
+- 연결: src/crewFaces.js(대원 번호 → 모델, 출처 한 줄), people.js 는 p.crewIndex 만 더함, crew.js 는 crew-focus 때 panel.loadUrl 로 얼굴을 바꾸고 #crew-credit 을 지금 모델 출처로 바꾼다. 행성 화면(대원 없음)은 대원 01(원래 얼굴).
 - facePanel: 모델 준비(prepare)를 모델마다 한 번만 하고 기억해 둔다. 첫 얼굴을 띄우고 1.5초 뒤 나머지를 뒤에서 미리 불러 텍스처까지 올려 두어, 대원을 바꾸면 한 프레임(약 15ms) 만에 바뀐다. 점 구름(홀로그램)은 홀로그램 보기를 켤 때만 만든다. 블렌드셰이프 모델도 기준점(.landmarks.json)이 있으면 얼굴 위주 구도(frameFace)를 써서 얼굴 크기가 모델끼리 같다. 확인용 snapshot() 을 더했다.
-- 확인: face-lab.html(개발 서버에서만)이 기존 얼굴 + 10명 × 기본(버릇)·눈 감음·입 벌림·힘들어함·찡그림·쓰러짐·고개 돌림을 한 화면에 그린다. 표정 값은 crew.js·people.js 에서 옮겨 적었으니 그쪽을 바꾸면 같이 맞춘다. 쓰러짐 구도(고개가 많이 꺾임)는 기존 얼굴과 같다.
+- 확인: face-lab.html(개발 서버에서만)이 얼굴 11개 × 기본(버릇)·눈 감음·입 벌림·힘들어함·찡그림·쓰러짐·고개 돌림을 한 화면에 그린다. 표정 값은 crew.js·people.js 에서 옮겨 적었으니 그쪽을 바꾸면 같이 맞춘다. 쓰러짐 구도(고개가 많이 꺾임)는 원래 얼굴과 같다. 몸 상태(산소·체온)를 넣는 시험 화면은 아니다 — 표정 값을 직접 넣는다.
 - 남은 것: Rocketbox 얼굴은 게임용 로우 폴리(머리 약 3천 삼각형)라 가까이 보면 각이 보이고, 원본 표정 폭이 합성 표정(scanRig AMP 2)보다 작아 작은 창에서 '힘들어함' 같은 약한 표정은 덜 읽힌다. 다른 세션의 '같은 모델 변형' 시안과 비교해 고를 것.

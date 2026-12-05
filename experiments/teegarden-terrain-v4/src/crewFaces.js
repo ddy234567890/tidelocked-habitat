@@ -1,18 +1,26 @@
-// 대원 10명의 얼굴 모델 (2026-12-05 시험: 대원마다 다른 무료 얼굴 에셋).
-// 모두 Microsoft Rocketbox 아바타(MIT)에서 머리·목만 잘라 낸 것이다. ARKit 표정 52개가 들어 있어 표정 이름을 그대로 쓴다.
+// 대원 얼굴 모델 (2026-12-05 시험: 대원마다 다른 무료 얼굴 에셋).
+// 대원 01 = 원래 얼굴(2on "Face", CC BY 4.0, 블렌드셰이프 없는 스캔이라 scanRig 가 표정을 합성) — 2026-12-05 사용자: 이전 대머리 친구는 빼지 말고 넣어 줘.
+// 나머지 10개는 Microsoft Rocketbox 아바타(MIT)에서 머리·목만 잘라 낸 것이다. ARKit 표정 52개가 들어 있어 표정 이름을 그대로 쓴다.
 // 만드는 법·출처는 scripts/faces/README.md, ASSETS.md. 라이선스 전문은 src/assets/face/crew/LICENSE-Microsoft-Rocketbox.md.
-// 순서 = 대원 번호 (대원 01 = 0번). 대원이 10명보다 많으면 처음부터 다시 돈다.
+// 순서 = 대원 번호 (대원 01 = 0번). 대원이 11명보다 많으면 처음부터 다시 돈다.
+import origUrl from './assets/face/face.glb';
+import origLandmarks from './assets/face/face.landmarks.json' with { type: 'json' };
+import origCredit from './assets/face/face.credit.json' with { type: 'json' };
 const glbs = import.meta.glob('./assets/face/crew/*.glb', { eager: true, import: 'default' });
 const lms = import.meta.glob('./assets/face/crew/*.landmarks.json', { eager: true, import: 'default' });
 const credits = import.meta.glob('./assets/face/crew/*.credit.json', { eager: true, import: 'default' });
 
-const ORDER = ['Male_Adult_14', 'Female_Adult_11', 'Male_Adult_10', 'Female_Adult_13', 'Male_Adult_12',
-  'Female_Adult_03', 'Male_Adult_05', 'Female_Adult_09', 'Male_Adult_07', 'Female_Adult_05'];
+// 대원 01~10 이 남녀 5명씩이 되도록 원래 얼굴(남) 뒤에 여·남을 번갈아 둔다. 11번째 사람부터 Male_Adult_07, 그다음 다시 원래 얼굴
+const ORDER = ['Female_Adult_11', 'Male_Adult_14', 'Female_Adult_13', 'Male_Adult_10', 'Female_Adult_03',
+  'Male_Adult_12', 'Female_Adult_09', 'Male_Adult_05', 'Female_Adult_05', 'Male_Adult_07'];
 
-export const CREW_FACES = ORDER.map(id => {
-  const at = `./assets/face/crew/${id}`;
-  return { id, url: glbs[`${at}.glb`], landmarks: lms[`${at}.landmarks.json`], credit: credits[`${at}.credit.json`] };
-});
+export const CREW_FACES = [
+  { id: 'face', url: origUrl, landmarks: origLandmarks, credit: origCredit },
+  ...ORDER.map(id => {
+    const at = `./assets/face/crew/${id}`;
+    return { id, url: glbs[`${at}.glb`], landmarks: lms[`${at}.landmarks.json`], credit: credits[`${at}.credit.json`] };
+  }),
+];
 
 /** 사람(people.js 의 대원) → 얼굴. 대원이 없으면(행성 화면의 가상의 대원) 첫 얼굴 */
 export function faceFor(person) {

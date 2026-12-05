@@ -1,14 +1,10 @@
-// 대원 얼굴 견본: 대원 10명의 얼굴 모델에 게임과 같은 표정·고개 움직임을 넣어 한 화면에 늘어놓는다.
+// 대원 얼굴 견본: 대원 얼굴 모델 11개에 게임과 같은 표정·고개 움직임을 넣어 한 화면에 늘어놓는다.
 // 미리보기 창에서 화면이 멈춰도 볼 수 있게, 값을 미리 넣고 한 장씩 그려(snapshot) 옮긴다.
 // 표정 값은 src/crew.js(LOOK·WINCE·headMotion)와 src/people.js(FACES)에서 옮겨 적은 것이다. 그쪽을 바꾸면 여기도 맞춘다.
 import { createFacePanel } from '../face/facePanel.js';
 import { CREW_FACES, creditLine } from '../crewFaces.js';
-import oldUrl from '../assets/face/face.glb';
-import oldLm from '../assets/face/face.landmarks.json' with { type: 'json' };
-import oldCredit from '../assets/face/face.credit.json' with { type: 'json' };
-// 비교용 맨 윗줄: 지금까지 모든 대원이 같이 쓰던 얼굴 (2on "Face", 표정은 scanRig 가 합성)
-const ROWS = [{ id: 'face (기존)', label: '비교', url: oldUrl, landmarks: oldLm, credit: oldCredit, bias: 0 },
-  ...CREW_FACES.map((f, i) => ({ ...f, label: `대원 ${String(i + 1).padStart(2, '0')}`, bias: i }))];
+// 대원 01 은 원래 얼굴(2on "Face", 표정은 scanRig 가 합성), 나머지는 Rocketbox (crewFaces.js)
+const ROWS = CREW_FACES.map((f, i) => ({ ...f, label: `대원 ${String(i + 1).padStart(2, '0')}`, bias: i % 10 }));
 
 const DOWN = { eyeBlinkLeft: 0.78, eyeBlinkRight: 0.84, eyeSquintLeft: 0.5, eyeSquintRight: 0.5, cheekSquintLeft: 0.3, cheekSquintRight: 0.3,
   browInnerUp: 0.6, browDownLeft: 0.45, browDownRight: 0.45, noseSneerLeft: 0.2, noseSneerRight: 0.2,
@@ -63,5 +59,5 @@ for (const [n, f] of ROWS.entries()) {
   }
   report.push({ id: f.id, unmapped: info.unmapped, meshes: info.meshes, credit: creditLine(info.credit) });
 }
-status.textContent = `${CREW_FACES.length}명 완료 · 표정 이름 못 찾은 것: ${report.filter(r => r.unmapped.length).map(r => r.id).join(', ') || '없음'}`;
+status.textContent = `얼굴 ${CREW_FACES.length}개 완료 · 표정 이름 못 찾은 것: ${report.filter(r => r.unmapped.length).map(r => r.id).join(', ') || '없음'}`;
 window.faceLab = { report, panel };
