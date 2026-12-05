@@ -17,10 +17,12 @@ const TRACKS = {
   play: { src: 'web/bgm-play.mp3', volume: 0.55 },
   // ③ 좋은 소식(긍정 돌발 상황) 곡 「Tidelocked Positive Impact 20s」 (2026-12-05 사용자 요청). 원본이 커서(-14 LUFS) 0.22 로 플레이 곡과 비슷하게(약 -27)
   good: { src: 'web/bgm-event-good.mp3', volume: 0.22 },
+  // ④ 나쁜 사건 곡 「Tidelocked Negative Impact 20s」 (2026-12-05 사용자 요청). 원본 -16 LUFS → 0.28 로 플레이 곡과 비슷하게(약 -27)
+  bad: { src: 'web/bgm-event-bad.mp3', volume: 0.28 },
 };
-// 돌발 상황 곡: 사건 카드가 뜰 때 플레이 곡을 빨리 줄이고(EVENT_IN) 사건 곡을 처음부터 튼다.
+// 돌발 상황 곡(좋은 소식 ③ · 나쁜 사건 ④): 사건 카드가 뜰 때 플레이 곡을 빨리 줄이고(EVENT_IN) 사건 곡을 처음부터 튼다.
 // 대응을 고르면 사건 곡은 서서히 줄고 플레이 곡이 서서히 돌아온다(EVENT_BACK). 플레이 곡은 멈추지 않고 소리만 줄여 두어 하던 자리에서 이어진다.
-// 곡이 20초라 제한 시간과 맞지만, 카드를 오래 두면(기록장을 보는 동안 등) 끊기지 않게 반복한다.
+// 제한 시간이 있든 없든 대응을 고를 때(시간 초과 포함)까지만. 곡이 20초라 제한 시간과 맞지만, 카드를 오래 두면(기록장을 보는 동안 등) 끊기지 않게 반복한다.
 const EVENT_IN = 0.8, EVENT_BACK = 3;
 const FADE_IN = 2.5, FADE_OUT = 3; // 초
 const ACCESS_OUT = 1.2, PLAY_DELAY = 0.8; // 도착 브리핑: 접속 곡 1.2초에 꺼짐, 플레이 곡은 0.8초 뒤부터 커짐
@@ -116,9 +118,9 @@ function toPlay() {
   access.stop(ACCESS_OUT);
   setTimeout(access.kill, ACCESS_OUT * 1000 + 300); // 어떤 경우에도 여기서 접속 곡은 완전히 멈춘다
   setTimeout(() => { if (stage === 'play') play.start(FADE_IN); }, PLAY_DELAY * 1000);
-  setTimeout(() => makeTrack(TRACKS.good).load(), 8000); // 좋은 소식 곡을 미리 받아 풀어 둔다 (사건이 뜨자마자 나오게)
+  setTimeout(() => { makeTrack(TRACKS.good).load(); makeTrack(TRACKS.bad).load(); }, 8000); // 사건 곡을 미리 받아 풀어 둔다 (사건이 뜨자마자 나오게)
 }
-// ── 돌발 상황 곡 (events.js 가 bgm.eventStart(종류) · bgm.eventEnd() 를 부른다). 지금은 좋은 소식만 곡이 있다 ──
+// ── 돌발 상황 곡 (events.js 가 bgm.eventStart(종류) · bgm.eventEnd() 를 부른다) ──
 let eventTrack = null;
 function eventStart(kind) {
   const info = TRACKS[kind];
