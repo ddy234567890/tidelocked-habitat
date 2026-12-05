@@ -48,7 +48,8 @@ export function createFieldNotes() {
   const tip = panel.querySelector('.fn-tip'), rankList = panel.querySelector('.fn-rank'), legend = panel.querySelector('.fn-legend');
   const ctx = canvas.getContext('2d');
   let active = false, pinned = null, links = [], nodes = [], size = [0, 0];
-  const LEGEND = '<span class="fn-key gain">파랑</span> 얻은 게 더 많은 선택 · <span class="fn-key loss">주황</span> 잃은 게 더 많은 선택 · <span class="fn-key even">회색</span> 비슷함 · <span class="fn-key cond">↳ 크림</span> 앞 선택에 따라 달라진 결과. 왼쪽에서 오른쪽으로 고른 차례예요. 좌우로 끌어 둘러보고, 아이콘을 누르거나 휠·방향키로 주차마다 당겨 볼 수 있어요. <b>선</b>은 앞 선택이 뒤 선택에 준 영향이고 <b>굵을수록</b> 영향이 커요. <b>토큰이 클수록</b> 중대한 선택이에요. 토큰에 올리면 그 선택의 영향만 보이고, 정보는 왼쪽 아래에 떠요.';
+  // 2026-12-05 사용자: 글이 너무 많다 → 한 줄로
+  const LEGEND = '<span class="fn-key gain">파랑</span> 득이 큰 선택 · <span class="fn-key loss">주황</span> 실이 큰 선택 · <span class="fn-key cond">↳</span> 앞 선택 때문에 달라진 결과 · 선은 큰 영향만';
 
   // ---- 기록: 선지판이 update 받을 때마다 부른다 ----
   // history: 게임의 선택 전체 { selection, decided }. 있으면 지난 주차도 그것으로 다시 적는다 (바로가기로 건너뛴 주차도 채워진다)
@@ -86,7 +87,7 @@ export function createFieldNotes() {
     legend.innerHTML = LEGEND;
     if (!nodes.length) { stage.innerHTML = '<p class="fn-empty">아직 결정한 선택이 없어요.</p>'; rankList.hidden = true; clearCanvas(); return; }
     rankList.innerHTML = links.slice(0, 3).map((l, k) => `<li data-k="${k}"><b>${k + 1}</b><span>W${l.from.week} ${esc(l.from.label)} → W${l.to.week} ${esc(l.to.label)}</span><small>${esc(l.reasons[0].text)}${l.reasons.length > 1 ? ` 외 ${l.reasons.length - 1}가지` : ''}</small></li>`).join('');
-    rankList.hidden = !links.length;
+    rankList.hidden = true; // 2026-12-05 사용자: 왼쪽 아래 순위 상자 없앰 (아이콘에 올리면 정보만 뜬다)
     size = [rows.clientWidth, rows.clientHeight];
     renderNodes(Math.max(300, size[0]), Math.max(240, size[1]), instant);
   }
@@ -109,9 +110,11 @@ export function createFieldNotes() {
     // 평면 자리 (X 시간, Z 깊이: 앞쪽이 +)
     const pts = list.map((p, i) => ({ ...p, X: i * STEP, Z: ((i * 7) % 5 - 2) * 70, r: 15 + 13 * Math.pow((p.w - lo) / (hi - lo || 1), 0.8) }));
     const at = new Map(pts.map(p => [p.step, p]));
-    const edges = links.map((l, k) => ({ l, k, a: at.get(l.from.step), b: at.get(l.to.step) })).filter(e => e.a && e.b);
+    // 2026-12-05 사용자: 선이 너무 복잡하다 → 영향이 큰 것(점수 상위, 최대 5개)만 그린다. 나머지는 아이콘 정보 칸에서 본다
+    const strong = links.filter(l => l.score >= 3).slice(0, 5);
+    const edges = strong.map(l => ({ l, k: links.indexOf(l), a: at.get(l.from.step), b: at.get(l.to.step) })).filter(e => e.a && e.b);
     const sMin = Math.min(...links.map(l => l.score)), sMax = Math.max(...links.map(l => l.score));
-    const widthOf = score => 1.2 + 6.3 * Math.pow((score - sMin) / (sMax - sMin || 1), 1.2);
+    const widthOf = score => 1.2 + 2.2 * Math.pow((score - sMin) / (sMax - sMin || 1), 1.2);
     for (let it = 0; it < 360; it++) {
       for (const { a, b, l } of edges) { const d = (b.Z - a.Z) * 0.006 * l.score; a.Z += d; b.Z -= d; }
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
@@ -151,7 +154,7 @@ export function createFieldNotes() {
     svg.push(`<g class="fn-bands">${weeks.map(w => `<polygon class="fn-band${w.wk % 2 ? '' : ' alt'}"/><text class="fn-wkl">W${w.wk}</text>`).join('')}</g>`);
     svg.push(`<g class="fn-shadows">${pts.map(() => '<polygon class="fn-shadow"/><line class="fn-stem"/>').join('')}</g>`);
     svg.push(`<g class="fn-wires">${curves.slice().reverse().map(({ l, k }) => `<path class="fn-wire${k < 3 ? ' top' : ''}" data-a="${esc(l.from.step)}" data-b="${esc(l.to.step)}" data-k="${k}"/>`).join('')}</g>`);
-    svg.push(`<g class="fn-badges">${curves.filter(c => c.k < 3).map(({ k }) => `<g class="fn-badge" data-k="${k}"><circle r="10"/><text y="4">${k + 1}</text></g>`).join('')}</g>`);
+
     // 토큰: 위에서 쏟아지는 점(불꽃, 캔버스)이 육각형 자리로 모인 뒤 몸체가 나타난다
     const sparkOf = r => {
       const out = [];
@@ -176,7 +179,7 @@ export function createFieldNotes() {
     const el = {
       bands: [...map.querySelectorAll('.fn-band')], wkl: [...map.querySelectorAll('.fn-wkl')],
       shadows: [...map.querySelectorAll('.fn-shadow')], stems: [...map.querySelectorAll('.fn-stem')], wires: new Map([...map.querySelectorAll('.fn-wire')].map(w => [Number(w.dataset.k), w])),
-      badges: new Map([...map.querySelectorAll('.fn-badge')].map(b => [Number(b.dataset.k), b])), nodes: [...map.querySelectorAll('.fn-n')]
+      badges: new Map(), nodes: [...map.querySelectorAll('.fn-n')]
     };
     el.nodes.forEach((g, i) => { pts[i].g = g; pts[i].body = g.querySelector('.fn-body'); pts[i].labels = g.querySelector('.fn-labels'); pts[i].lab = g.querySelector('.lab'); pts[i].sub = g.querySelector('.sub'); pts[i].cnd = g.querySelector('.cond'); });
     // 이름 칸 너비 (화면 px): 글자 수로 어림한다. 화면에 맞출 때 이름이 잘리지 않게 쓴다

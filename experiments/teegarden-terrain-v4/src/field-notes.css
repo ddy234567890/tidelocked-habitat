@@ -42,8 +42,8 @@
 .fn-map .fn-wkl{fill:var(--fn-hi);font-size:14px;text-anchor:middle;opacity:.8}
 .fn-map .fn-band{fill:rgba(61,139,255,.05);stroke:rgba(143,193,255,.12);stroke-width:1}
 .fn-map .fn-band.alt{fill:rgba(61,139,255,.02)}
-.fn-wire{fill:none;stroke:#8FC1FF;stroke-width:var(--w,1.4);stroke-linecap:round;stroke-linejoin:round;opacity:.55;cursor:var(--cur-pointer);transition:opacity .2s,stroke .2s}
-.fn-wire.top{stroke:#E8DFC8;opacity:.9}
+.fn-wire{fill:none;stroke:#73A8FF;stroke-width:var(--w,1.4);stroke-linecap:round;stroke-linejoin:round;opacity:.5;cursor:var(--cur-pointer);transition:opacity .2s,stroke .2s}
+.fn-wire.top{stroke:#8FC1FF;opacity:.7}
 .fn-map.focus .fn-wire{opacity:.05}
 .fn-map.focus .fn-wire.lit{opacity:1;stroke:#E8DFC8;stroke-width:var(--w,1.6);stroke-dasharray:7 5;animation:fn-flow .9s linear infinite}
 @keyframes fn-flow{to{stroke-dashoffset:-12}}
@@ -57,8 +57,8 @@
 .fn-n .halo{fill:none;stroke:#E8DFC8;stroke-width:1.4;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.7);transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1)}
 .fn-n:hover .halo,.fn-n:focus-visible .halo,.fn-n.pinned .halo{opacity:1;transform:none}
 .fn-n text{pointer-events:none;text-anchor:middle}
-.fn-n .lab{fill:var(--fn-text);font-size:14px;paint-order:stroke;stroke:#02040C;stroke-width:3px}
-.fn-n .sub{fill:var(--fn-sub);font-size:11px;paint-order:stroke;stroke:#02040C;stroke-width:3px}
+.fn-n .lab{fill:var(--fn-text);font-size:14px}
+.fn-n .sub{fill:var(--fn-sub);font-size:11px}
 .fn-n .sub .g{fill:#8FC1FF}.fn-n .sub .l{fill:#FF993D}
 .fn-map.focus .fn-n:not(.lit){opacity:.3}
 .fn-map .fn-shadow{fill:rgba(143,193,255,.06);stroke:rgba(143,193,255,.35);stroke-width:1}
@@ -108,8 +108,13 @@
 @media (prefers-reduced-motion:reduce){.fn-n .fn-body{animation:none}.fn-n .tok-shine{display:none}}
 /* 선지 밑: 득 · 실 (크게) + 앞 선택에 따라 달라진 결과 (크림) */
 .fn-n .sub{font-size:12px;letter-spacing:.04em}
-.fn-n .cond{fill:#F2EBDB;font-size:11px;paint-order:stroke;stroke:#02040C;stroke-width:3px;letter-spacing:.01em}
+.fn-n .cond{fill:#F2EBDB;font-size:11px;letter-spacing:.01em}
 .fn-tip .t-cond{list-style:none;margin:8px 0 0;padding:6px 8px;border-left:2px solid #F2EBDB;background:rgba(242,235,219,.06)}
 .fn-tip .t-cond li{color:#F2EBDB;font-size:12px;line-height:1.55}
 .fn-tip .t-cond li::before{content:"↳ ";color:#E8DFC8}
 .fn-key.cond{color:#F2EBDB;border-color:#F2EBDB}
+
+/* 2026-12-05 정리: 글자 테두리(외곽선) 대신 부드러운 어두운 번짐만 — 눈이 덜 피곤하게 */
+.fn-n .lab,.fn-n .sub,.fn-n .cond{stroke:none;text-shadow:0 0 6px #02040C,0 0 10px #02040C}
+.fn-legend{padding:8px 14px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fn-rank{display:none!important}
