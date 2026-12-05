@@ -15,7 +15,13 @@ const MUTE_KEY = 'tidelocked.bgm.muted';
 const TRACKS = {
   access: { src: 'web/bgm-access.mp3', volume: 0.2 },
   play: { src: 'web/bgm-play.mp3', volume: 0.55 },
+  // ③ 좋은 소식(긍정 돌발 상황) 곡 「Tidelocked Positive Impact 20s」 (2026-12-05 사용자 요청). 원본이 커서(-14 LUFS) 0.22 로 플레이 곡과 비슷하게(약 -27)
+  good: { src: 'web/bgm-event-good.mp3', volume: 0.22 },
 };
+// 돌발 상황 곡: 사건 카드가 뜰 때 플레이 곡을 빨리 줄이고(EVENT_IN) 사건 곡을 처음부터 튼다.
+// 대응을 고르면 사건 곡은 서서히 줄고 플레이 곡이 서서히 돌아온다(EVENT_BACK). 플레이 곡은 멈추지 않고 소리만 줄여 두어 하던 자리에서 이어진다.
+// 곡이 20초라 제한 시간과 맞지만, 카드를 오래 두면(기록장을 보는 동안 등) 끊기지 않게 반복한다.
+const EVENT_IN = 0.8, EVENT_BACK = 3;
 const FADE_IN = 2.5, FADE_OUT = 3; // 초
 const ACCESS_OUT = 1.2, PLAY_DELAY = 0.8; // 도착 브리핑: 접속 곡 1.2초에 꺼짐, 플레이 곡은 0.8초 뒤부터 커짐
 
@@ -33,22 +39,24 @@ function context() {
 /** 곡 하나: 불러오기 · 반복 재생 · 서서히 키우고 줄이기.
  *  2026-12-02 수정: Safari 에서 접속 곡이 플레이 곡과 겹쳐 계속 들렸다 → 소리 크기를 브라우저 예약 기능(automation)에 맡기지 않고
  *  직접 조금씩 바꾸고, 곡이 끝나면(kill) 재생을 멈추고 연결을 끊어 다시는 소리가 나지 않게 한다 */
+const decoded = {}; // 같은 곡을 여러 번 틀 때(돌발 상황 곡) 다시 받지 않게 풀어 둔 소리를 모아 둔다
 function makeTrack({ src, volume }) {
-  let wanted = false, dead = false, gain = null, source = null, buffer = null, loading = null, fallback = null, timer = 0, current = 0;
+  let wanted = false, dead = false, held = false, gain = null, source = null, buffer = null, loading = null, fallback = null, timer = 0, current = 0;
   const load = () => loading ??= (async () => {
     try {
       const ac = context();
       if (!ac) throw new Error('no web audio');
-      const response = await fetch(src);
-      if (!response.ok) throw new Error('fetch ' + response.status);
-      buffer = await ac.decodeAudioData(await response.arrayBuffer());
+      buffer = await (decoded[src] ??= fetch(src).then(response => {
+        if (!response.ok) throw new Error('fetch ' + response.status);
+        return response.arrayBuffer();
+      }).then(data => ac.decodeAudioData(data)).catch(error => { delete decoded[src]; throw error; }));
       gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination);
     } catch {
       buffer = null; gain = null;
       fallback = new Audio(src); fallback.loop = true; fallback.preload = 'auto'; fallback.volume = 0;
     }
   })();
-  const level = () => wanted && !dead && !muted && !document.hidden ? volume : 0;
+  const level = () => wanted && !dead && !held && !muted && !document.hidden ? volume : 0;
   const set = v => { current = v; if (gain) gain.gain.value = v; if (fallback) fallback.volume = Math.max(0, Math.min(1, v)); };
   /** 완전히 끝낸다: 소리 0, 재생 멈춤, 연결 끊기. 다시 틀지 않는다 */
   function kill() {
@@ -84,6 +92,8 @@ function makeTrack({ src, volume }) {
     load, kill,
     start(seconds = FADE_IN) { if (wanted || dead) return; wanted = true; apply(seconds); },
     stop(seconds = FADE_OUT) { if (dead) return; wanted = false; if (!source && !fallback) { kill(); return; } apply(seconds); },
+    /** 잠깐 소리만 줄여 두기 (곡은 계속 흐른다): 돌발 상황 곡이 나오는 동안 */
+    hold(on, seconds) { if (held === on) return; held = on; apply(seconds); },
     apply,
     unlock() { if (wanted && !dead && !muted && fallback?.paused) fallback.play().catch(() => {}); },
     get level() { return dead ? 'stopped' : gain ? ctx.state + ' ' + gain.gain.value.toFixed(2) : fallback ? 'audio ' + fallback.volume.toFixed(2) : 'not loaded'; },
@@ -106,11 +116,26 @@ function toPlay() {
   access.stop(ACCESS_OUT);
   setTimeout(access.kill, ACCESS_OUT * 1000 + 300); // 어떤 경우에도 여기서 접속 곡은 완전히 멈춘다
   setTimeout(() => { if (stage === 'play') play.start(FADE_IN); }, PLAY_DELAY * 1000);
+  setTimeout(() => makeTrack(TRACKS.good).load(), 8000); // 좋은 소식 곡을 미리 받아 풀어 둔다 (사건이 뜨자마자 나오게)
+}
+// ── 돌발 상황 곡 (events.js 가 bgm.eventStart(종류) · bgm.eventEnd() 를 부른다). 지금은 좋은 소식만 곡이 있다 ──
+let eventTrack = null;
+function eventStart(kind) {
+  const info = TRACKS[kind];
+  if (!info || stage !== 'play' || eventTrack) return;
+  play.hold(true, EVENT_IN);
+  eventTrack = makeTrack(info);
+  eventTrack.start(EVENT_IN);
+}
+function eventEnd() {
+  if (!eventTrack) return;
+  eventTrack.stop(EVENT_BACK); eventTrack = null;
+  if (stage === 'play') play.hold(false, EVENT_BACK);
 }
 function toEnding() {
   if (stage === 'ended') return;
   stage = 'ended'; button.hidden = true;
-  access.kill(); play.stop(FADE_OUT);
+  access.kill(); play.stop(FADE_OUT); eventTrack?.stop(FADE_OUT); eventTrack = null;
 }
 
 // 막혔던 소리는 다음 클릭·키 입력 때 다시 튼다 (사용자 동작 안에서 resume/play 해야 풀린다)
@@ -119,7 +144,7 @@ function toEnding() {
 function unlock() {
   if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
   if (muted || stage === 'before' || stage === 'ended') return;
-  access.unlock(); play.unlock();
+  access.unlock(); play.unlock(); eventTrack?.unlock();
 }
 const UNLOCK_EVENTS = ['pointerdown', 'mousedown', 'touchend', 'click', 'keydown'];
 function listenFor(win) { for (const type of UNLOCK_EVENTS) win.addEventListener(type, unlock, true); }
@@ -146,7 +171,7 @@ new MutationObserver(() => { if (document.body.classList.contains('ending-mode')
   .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 // 다른 탭으로 가면 잠깐 줄이고, 돌아오면 다시 키운다
-document.addEventListener('visibilitychange', () => { const s = document.hidden ? 0.4 : 1.2; access.apply(s); play.apply(s); });
+document.addEventListener('visibilitychange', () => { const s = document.hidden ? 0.4 : 1.2; access.apply(s); play.apply(s); eventTrack?.apply(s); });
 
 // ── 소리 끄기 버튼 · M 키 ──
 const button = document.createElement('button');
@@ -160,7 +185,7 @@ const show = () => {
 function toggle() {
   muted = !muted;
   try { sessionStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* 저장 안 됨 */ }
-  show(); access.apply(0.6); play.apply(0.6);
+  show(); access.apply(0.6); play.apply(0.6); eventTrack?.apply(0.6);
 }
 button.addEventListener('click', toggle);
 addEventListener('keydown', e => {
@@ -329,5 +354,5 @@ listenClicks(window);
 window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenClicks(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
 
 // 확인용: 콘솔에서 bgm.stage, bgm.level, bgm.toggle()
-window.bgm = { toggle, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
-  get level() { return 'access ' + access.level + ' / play ' + play.level; } };
+window.bgm = { toggle, eventStart, eventEnd, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
+  get level() { return 'access ' + access.level + ' / play ' + play.level + (eventTrack ? ' / event ' + eventTrack.level : ''); } };
