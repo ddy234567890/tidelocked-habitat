@@ -1,0 +1,219 @@
+// ORI-07 홀로그램 (2026-12-05): Meshy 3D 모델의 모양만 가져와 텍스처 대신 홀로그램 셰이더로 그린다.
+// 가장자리가 밝게 빛나고(프레넬), 가는 스캔선이 위로 흐르고, 점 구름이 겹치고, 가끔 가로로 살짝 지직거린다.
+// 움직임: 모델 파일의 부품 번호(_PART: 0 몸 · 1 왼쪽 패널 · 2 오른쪽 패널 · 3 왼쪽 눈 · 4 오른쪽 눈)로
+//   양옆 패널은 위쪽 가장자리를 경첩 삼아 딱지날개처럼 펼쳐지고, 눈은 깜빡이고 좌우를 둘러본다.
+//   mountOriHolo() 가 돌려주는 flap() · setWings(0~1) · blink() 로 밖에서도 움직일 수 있다.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const DEFORM = /* glsl */`
+attribute float _part;
+uniform vec2 uWing;      // 왼쪽 · 오른쪽 패널이 펼쳐진 각도 (라디안)
+uniform float uBlink;    // 1 = 뜬 눈, 0 = 감은 눈
+uniform float uTime, uGlitch;
+const vec3 EYE_L = vec3(-0.100, 0.182, -0.425), EYE_R = vec3(0.119, 0.182, -0.419);
+vec3 rotAxis(vec3 v, vec3 k, float a){ return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
+void deform(inout vec3 p, inout vec3 n, bool eyes){
+  float part = floor(_part + 0.5);
+  if (part == 1.0 || part == 2.0) {
+    float s = part == 1.0 ? -1.0 : 1.0, ph = radians(62.0);
+    vec3 hinge = vec3(s * sin(ph) * 0.47, 0.015, -cos(ph) * 0.47);  // 패널 위쪽 가장자리 가운데
+    vec3 axis = normalize(vec3(cos(ph), 0.0, s * sin(ph)));        // 위쪽 가장자리를 따라가는 경첩 방향
+    float a = (part == 1.0 ? uWing.x : uWing.y);
+    p = hinge + rotAxis(p - hinge, axis, a);
+    n = rotAxis(n, axis, a);
+  } else if (false) {
+  }
+  float slice = floor((p.y + 0.5) * 18.0);
+  p.x += uGlitch * 0.04 * sin(slice * 12.9 + uTime * 60.0) * step(0.6, fract(sin(slice * 78.2) * 43758.5));
+}`;
+const VERT = DEFORM + /* glsl */`
+varying vec3 vN, vV; varying float vY; varying float vL, vG, vEye;
+void main(){
+  bool isEye = _part > 2.5;
+  vL = isEye ? 0.02 : color.r; vG = isEye ? 0.0 : color.g * 0.15; vEye = isEye ? 1.0 : 0.0; // 모델의 원래 눈은 검은 화면으로 덮고, 눈은 따로 만든 눈 패널이 그린다
+  vec3 p = position, n = normal; deform(p, n, true);
+  vec4 w = modelMatrix * vec4(p, 1.0);
+  vN = normalize(mat3(modelMatrix) * n);
+  vV = normalize(cameraPosition - w.xyz);
+  vY = position.y;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const DEPTH_VERT = DEFORM + /* glsl */`
+void main(){ vec3 p = position, n = normal; deform(p, n, false); // 눈은 감아도 깊이는 그대로 둬서 뒤쪽이 비치지 않게
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`;
+const FRAG = /* glsl */`
+uniform float uTime, uAlpha, uGlitch;
+uniform vec3 uDeep, uMid, uHot;
+varying vec3 vN, vV; varying float vY; varying float vL, vG, vEye;
+void main(){
+  if (vEye > 0.5) discard;   // 원래 눈 자리는 그리지 않는다 (깊이만 남아 뒤가 비치지 않음)
+  float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+  float fres = pow(f, 2.4);
+  float lines = smoothstep(0.55, 1.0, fract(vY * 90.0 - uTime * 0.8)) * 0.35;      // 가는 스캔선
+  float sweep = smoothstep(0.06, 0.0, abs(fract(uTime * 0.18) * 1.6 - 0.8 - vY)) * 0.8; // 아래에서 위로 지나가는 빛 띠
+  float flick = 0.92 + 0.08 * sin(uTime * 37.0) * sin(uTime * 11.0);
+  float lum = smoothstep(0.1, 0.85, vL);                   // 원래 색의 밝기: 흰 외장은 밝게, 검은 화면 · 이음새는 어둡게
+  float eye = smoothstep(0.15, 0.6, vG);                    // 눈처럼 혼자 빛나는 곳
+  vec3 col = mix(uDeep, uMid, lum) + uHot * (fres * 0.8 + sweep + lum * lum * 0.35 + eye * 2.2);
+  float a = (0.015 + lum * lum * 0.5 + fres * (0.25 + 0.5 * lum) + eye * 0.9 + lines * (0.2 + fres) + sweep * 0.5) * flick * uAlpha * (1.0 - uGlitch * 0.3);
+  gl_FragColor = vec4(col * (1.0 + lines), a);
+}`;
+
+export function mountOriHolo(host, url, { onReady } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'ori-holo-canvas';
+  host.append(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: false });
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(26, 0.8, 0.1, 20);
+  cam.position.set(0, 0.05, 3.35); cam.lookAt(0, 0, 0);
+  const rig = new THREE.Group(); scene.add(rig);
+  const U = { uTime: { value: 0 }, uAlpha: { value: 0 }, uGlitch: { value: 0 },
+    uWing: { value: new THREE.Vector2() }, uBlink: { value: 1 },
+    uDeep: { value: new THREE.Color('#1450D8') }, uMid: { value: new THREE.Color('#3D8BFF') }, uHot: { value: new THREE.Color('#D1E6FF') } };
+  const holoMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, vertexColors: true });
+  const depthMat = new THREE.ShaderMaterial({ uniforms: U, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, vertexShader: DEPTH_VERT, fragmentShader: 'void main(){gl_FragColor=vec4(0.);}', colorWrite: false }); // 뒤쪽 면이 비치지 않게 먼저 깊이만
+  const ptsMat = new THREE.PointsMaterial({ color: '#8FC1FF', size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  // 패널이 펼쳐지면 드러나는 안쪽 몸통 (흐린 공)
+  const coreMat = new THREE.MeshBasicMaterial({ color: '#1450D8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  // 아래 받침 빛 고리
+  const ringMat = new THREE.MeshBasicMaterial({ color: '#8FC1FF', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const rings = [0.34, 0.46].map((r, i) => { const m = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.008, 96), ringMat.clone()); m.rotation.x = -Math.PI / 2; m.position.y = -0.62 - i * 0.03; scene.add(m); return m; });
+
+  let model = null, raf = 0, t0 = performance.now(), alive = true;
+  // ── 눈 패널: 화면(가리개) 위에 붙은 빛나는 세로 타원 두 개. 화면 곡면을 따라 미끄러지듯 움직인다 ──
+  const EYE_FRAG = /* glsl */`
+uniform float uOpen, uAlpha, uTime;
+varying vec2 vUv;
+void main(){
+  vec2 q = (vUv - 0.5) * vec2(2.0, 2.0);
+  q.y /= max(uOpen, 0.08);                                   // 감으면 세로로 납작해진다
+  vec2 e = abs(vec2(q.x / 0.46, q.y / 0.78));
+  float d = pow(pow(e.x, 3.0) + pow(e.y, 3.0), 1.0 / 3.0);   // 위아래 끝이 둥근 세로 타원 (보통 타원보다 덜 뾰족하게)
+  float core = smoothstep(1.0, 0.86, d);
+  float glow = exp(-max(0.0, d - 0.9) * 3.2) * 0.55;
+  float a = (core + glow * (1.0 - core)) * uAlpha * (0.94 + 0.06 * sin(uTime * 31.0));
+  vec3 col = mix(vec3(0.56, 0.76, 1.0), vec3(0.96, 0.98, 1.0), core);
+  gl_FragColor = vec4(col, a);
+}`;
+  const eyeU = { uOpen: { value: 1 }, uAlpha: U.uAlpha, uTime: U.uTime };
+  const eyeMat = new THREE.ShaderMaterial({ uniforms: eyeU, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: EYE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const EYES = [new THREE.Vector3(-0.100, 0.182, -0.425), new THREE.Vector3(0.119, 0.182, -0.419)];
+  const eyeRig = new THREE.Group();
+  const eyes = EYES.map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.17), eyeMat); m.renderOrder = 4; eyeRig.add(m); return m; });
+  const _v = new THREE.Vector3(), _e = new THREE.Euler();
+  const placeEyes = open => {
+    eyeU.uOpen.value = open;
+    eyes.forEach((m, i) => {
+      // 원래 눈 자리를 공 표면 위에서 (위아래 eyePitch, 좌우 eyeYaw) 만큼 돌린 곳. (12-05 수정: 좌우 부호가 반대라 커서 반대편을 보던 것 고침)
+      _e.set(-S.eyePitch, S.eyeYaw, 0, 'YXZ');
+      _v.copy(EYES[i]).setLength(EYES[i].length() + 0.014).applyEuler(_e);
+      m.position.copy(_v);
+      const n = _v.clone().normalize(), up = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize(), right = new THREE.Vector3().crossVectors(up, n);
+      m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, n)); // 표면에서 바깥을 보고, 세로는 위를 향하게
+    });
+  };
+  const onLoad = gltf => {
+    if (!alive) return;
+    const geo = gltf.scene.getObjectByProperty('type', 'Mesh').geometry;
+    if (!geo.attributes._part) geo.setAttribute('_part', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count), 1));
+    model = new THREE.Group();
+    placeEyes(1);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.43, 48, 32), coreMat); core.scale.y = 0.95; core.renderOrder = 1;
+    const d = new THREE.Mesh(geo, depthMat); d.renderOrder = 0;
+    // 속을 막는 공 (깊이만): 부품 사이 틈으로 몸 안쪽 · 뒤쪽 면이 비쳐 원래 눈 자리에 테두리가 보이던 것 막기
+    const plug = new THREE.Mesh(new THREE.SphereGeometry(0.435, 48, 32), new THREE.MeshBasicMaterial({ colorWrite: false })); plug.scale.y = 0.96; plug.renderOrder = 0;
+    const h = new THREE.Mesh(geo, holoMat); h.renderOrder = 2;
+    // 점 구름: 몸통의 밝은 외장에만 (움직이는 패널 · 눈에는 찍지 않는다)
+    const all = geo.attributes.position.array, cl = geo.attributes.color?.array, pa = geo.attributes._part.array, sel = [];
+    for (let v = 0; v < all.length / 3; v += 3) if ((!cl || cl[v * 3] > 0.4) && pa[v] < 0.5) sel.push(all[v * 3], all[v * 3 + 1], all[v * 3 + 2]);
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(sel, 3));
+    const pts = new THREE.Points(pg, ptsMat); pts.renderOrder = 3; pts.scale.setScalar(1.004);
+    model.add(plug, d, core, h, pts, eyeRig); rig.add(model);
+    onReady?.();
+  };
+  // url 은 주소 또는 이미 받아 둔 ArrayBuffer
+  if (url instanceof ArrayBuffer) new GLTFLoader().parse(url, '', onLoad); else new GLTFLoader().load(url, onLoad);
+
+  const size = () => {
+    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(w, h, false);
+    cam.aspect = w / h; cam.updateProjectionMatrix();
+  };
+  const ro = new ResizeObserver(size); ro.observe(host); size();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── 움직임 상태 ──
+  const S = { flapAmp: 0.38, flapBeats: 4.4, flapLen: 0.9, eyeYaw: 0, eyePitch: 0, wing: 0, wingGoal: 0, flapT: -9, hopT: -9, blinkT: -9, nextBlink: 2.2, look: 0, lookGoal: 0, nextLook: 3.5, pitch: 0, mx: 0, my: 0, mouseT: -9 };
+  const onMove = e => { // 커서 위치를 로봇 기준 -1~1 로 (화면 끝까지 가도 너무 많이 돌지 않게)
+    const r = host.getBoundingClientRect(); if (!r.width) return;
+    const cx = r.left + r.width / 2, cy = r.top + r.height * 0.42;
+    S.mx = Math.max(-1, Math.min(1, (e.clientX - cx) / (innerWidth * 0.45)));
+    S.my = Math.max(-1, Math.min(1, (e.clientY - cy) / (innerHeight * 0.45)));
+    S.mouseT = (performance.now() - t0) / 1000;
+  };
+  addEventListener('pointermove', onMove, { passive: true });
+  const api = {
+    canvas,
+    setWings(v) { S.wingGoal = Math.max(0, Math.min(1, v)); },   // 0 닫힘 · 1 펼침
+    flap() { S.flapT = (performance.now() - t0) / 1000; S.flapAmp = 0.38; S.flapBeats = 4.4; S.flapLen = 0.9; }, // 반가울 때 파닥파닥
+    hop() { S.hopT = (performance.now() - t0) / 1000; },       // 다음으로 넘길 때: 붕 떠오르며 패널은 한 번만 천천히 들었다 내림 (파닥이지 않음)
+    blink() { S.blinkT = (performance.now() - t0) / 1000; },
+    dispose() { alive = false; removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); canvas.remove(); },
+  };
+  let glitchUntil = 0, nextGlitch = 2500, prev = 0;
+  const frame = now => {
+    raf = requestAnimationFrame(frame);
+    if (!host.clientWidth) return; // 칸이 숨겨지면(좁은 휴대폰 화면 · 브리핑이 닫힘) 그리지 않는다
+    const t = (now - t0) / 1000, dt = Math.min(0.05, t - prev); prev = t; const T = reduced ? 0 : t;
+    U.uTime.value = T;
+    const fade = Math.min(1, t / 1.2); U.uAlpha.value = fade; ptsMat.opacity = 0.45 * fade;
+    if (!reduced && now - t0 > nextGlitch) { glitchUntil = now + 140; nextGlitch = now - t0 + 3500 + Math.random() * 4000; }
+    U.uGlitch.value = now < glitchUntil ? 1 : 0;
+    // 패널: 펼침 정도 + 파닥임(0.9초 동안 4번) + 평소에 아주 살짝 숨쉬듯
+    S.wing += (S.wingGoal - S.wing) * (1 - Math.exp(-dt * 5));
+    const fe = t - S.flapT, flap = !reduced && fe < S.flapLen ? Math.abs(Math.sin(fe * Math.PI * S.flapBeats / S.flapLen * 0.9)) * S.flapAmp * (1 - fe / S.flapLen) : 0;
+    const breathe = reduced ? 0 : (Math.sin(T * 1.4) * 0.5 + 0.5) * 0.04;
+    const he0 = t - S.hopT, hopWing = he0 < 1.5 && !reduced ? Math.sin(Math.min(1, he0 / 1.5) * Math.PI) ** 2 * 0.14 : 0;
+    const wa = S.wing * 0.7 + flap + breathe + hopWing;
+    U.uWing.value.set(wa, wa);
+    coreMat.opacity = fade * Math.min(1, wa * 2.5) * 0.18;
+    // 눈: 4~6초마다 깜빡 (가끔 두 번), 가끔 좌우를 둘러봄
+    if (!reduced && t > S.nextBlink) { S.blinkT = t; S.nextBlink = t + 3.6 + Math.random() * 2.6; if (Math.random() < 0.25) S.nextBlink = t + 0.32; }
+    const be = t - S.blinkT; U.uBlink.value = be < 0.16 ? Math.abs(be / 0.08 - 1) : 1;
+    // 시선: 마우스가 움직이면 몸 전체가 커서 쪽을 바라보고(머리와 몸이 하나라서), 3초 동안 가만있으면 다시 혼자 둘러본다
+    const idle = t - S.mouseT > 3;
+    if (idle && !reduced && t > S.nextLook) { S.lookGoal = S.lookGoal ? 0 : (Math.random() < 0.5 ? -1 : 1) * 0.35; S.nextLook = t + (S.lookGoal ? 1.4 : 3 + Math.random() * 3); }
+    const wantYaw = idle ? S.lookGoal + Math.sin(T * 0.45) * 0.3 : S.mx * 1.1, wantPitch = idle ? 0 : S.my * 0.5;
+    const BODY_YAW = 0.42, BODY_PITCH = 0.18;                 // 몸은 여기까지만 돈다
+    const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+    S.look += (clamp(wantYaw, BODY_YAW) - S.look) * (1 - Math.exp(-dt * 3.5));
+    S.pitch += (clamp(wantPitch, BODY_PITCH) - S.pitch) * (1 - Math.exp(-dt * 3.5));
+    // 남은 만큼 눈이 움직인다 (몸보다 빨리 따라가서 먼저 쳐다보는 느낌)
+    S.eyeYaw += (clamp(wantYaw - clamp(wantYaw, BODY_YAW), 0.24) + (wantYaw - S.look) * 0.25 - S.eyeYaw) * (1 - Math.exp(-dt * 10));
+    S.eyePitch += (clamp(wantPitch - clamp(wantPitch, BODY_PITCH), 0.12) + (wantPitch - S.pitch) * 0.2 - S.eyePitch) * (1 - Math.exp(-dt * 10));
+    S.eyeYaw = clamp(S.eyeYaw, 0.26); S.eyePitch = clamp(S.eyePitch, 0.14);
+    placeEyes(U.uBlink.value);
+    // 붕 떠오르기 (다음으로 넘길 때): 0.35초 만에 위로 솟았다가 1.3초 동안 출렁이며 내려앉는다
+    const he = t - S.hopT, hop = he < 1.6 && !reduced ? (he < 0.35 ? Math.sin(he / 0.35 * Math.PI / 2) : Math.cos((he - 0.35) * 7) * Math.exp(-(he - 0.35) * 2.6)) * 0.22 : 0;
+    if (model) {
+      // 부유: 느리고 큰 오르내림 + 작은 흔들림을 겹치고, 몸은 움직임을 살짝 늦게 따라 기운다 (물에 뜬 듯)
+      const bob = Math.sin(T * 0.9) * 0.075 + Math.sin(T * 2.3 + 1.1) * 0.012;
+      const vel = Math.cos(T * 0.9) * 0.9 * 0.075;
+      model.position.y = bob + 0.03 + hop;
+      model.position.x = Math.sin(T * 0.37) * 0.025;
+      model.rotation.y = Math.PI + S.look; // 모델은 -Z 쪽이 얼굴이라 반 바퀴 돌려 정면을 본다
+      model.rotation.x = -vel * 1.1 + S.pitch - hop * 0.6;
+      model.rotation.z = Math.sin(T * 0.37 + 0.6) * 0.06;
+      // 바닥 빛 고리: 높이 뜨면 작고 흐려지고, 내려오면 커지고 진해진다
+      const h = Math.min(1.6, (bob + hop + 0.09) / 0.18);
+      rings.forEach((r, i) => { r.scale.setScalar(1.08 - h * 0.18 + 0.03 * Math.sin(T * 2 + i)); r.material.opacity = 0.55 * fade * (1.1 - h * 0.6); });
+    }
+    renderer.render(scene, cam);
+  };
+  raf = requestAnimationFrame(frame);
+  return api;
+}
