@@ -144,7 +144,7 @@ if (view) {
   if (oriSlot) oriSlot.classList.add("has-holo");
   const oriHolo = mountOriHolo(oriSlot ?? ori, oriModelUrl); // 눈 깜빡임 · 둘러보기 · 패널 숨쉬기는 알아서 한다
   // 다음 장(▶▶)으로 넘길 때마다 붕 떠오르며 패널을 파닥이고, 떠날 때(bs-launch · bs-ori-out)는 패널을 펼친다. 시선은 마우스 커서를 따라간다
-  document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.hop());
+  document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.react()); // 12-06: 매번 다른 동작 (oriHolo.js 의 MOVES)
   const briefEl = document.querySelector('#intro-brief');
   if (briefEl) new MutationObserver(() => oriHolo.setWings(briefEl.classList.contains('bs-launch') || briefEl.classList.contains('bs-ori-out') ? 1 : 0)).observe(briefEl, { attributes: true, attributeFilter: ['class'] });
   view.append(ori);
