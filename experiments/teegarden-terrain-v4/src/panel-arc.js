@@ -10,16 +10,18 @@ export const ARC_PARTS = [...LEFT, ...RIGHT];
 
 const easeOut = u => 1 - Math.pow(1 - u, 3);
 const easeIn = u => u * u * u;
-// t: 0 = 바깥 아래 출발점, 1 = 제자리. 가로는 곧게, 세로는 제곱으로 → 아래에서 솟아오르다 끝에서 수평으로 눕는 포물선
+// t: 1 = 제자리, 0 = 화면 바깥. s = 1 − t (제자리에서 바깥까지 간 정도)
+// 2026-12-05 사용자 그림: 제자리에서 아래로 살짝 처졌다가(s≈0.45 에서 가장 낮음) 바깥 위로 휘어 올라가는 U자 포물선.
+//   y(s) = −10R·s² + 9R·s → 가장 낮을 때 약 2R 아래, 끝(바깥)은 제자리보다 R 위. 들어올 때는 같은 길을 거꾸로
 function frames(el, side, out) {
   const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight;
-  const dx = side < 0 ? -(r.right + 60) : (W - r.left + 60), dy = H * 0.1 + 24, rot = side * 5;   // 2026-12-05 사용자: 너무 밑으로 가지 않게 살짝만
+  const dx = side < 0 ? -(r.right + 60) : (W - r.left + 60), R = H * 0.06, rot = side * 5;
   // 창에 원래 걸린 기울기(조종석 테마의 rotateY 등)는 뒤에 붙여 그대로 둔다 — 끝날 때 툭 튀지 않게
   const base = getComputedStyle(el).transform, keep = base && base !== 'none' ? ' ' + base : '';
   const list = [];
   for (let i = 0; i <= 14; i++) {
     const u = i / 14, t = out ? 1 - easeIn(u) : easeOut(u), s = 1 - t;
-    list.push({ offset: u, transform: `translate(${(dx * s).toFixed(1)}px, ${(dy * s * s).toFixed(1)}px) rotate(${(rot * s).toFixed(2)}deg) scale(${(0.9 + 0.1 * t).toFixed(3)})${keep}`, opacity: Math.min(1, t * 2.2), filter: `blur(${(s * 4).toFixed(1)}px)` });
+    list.push({ offset: u, transform: `translate(${(dx * s).toFixed(1)}px, ${(R * (9 * s - 10 * s * s)).toFixed(1)}px) rotate(${(rot * s).toFixed(2)}deg) scale(${(0.9 + 0.1 * t).toFixed(3)})${keep}`, opacity: Math.min(1, t * 2.2), filter: `blur(${(s * 4).toFixed(1)}px)` });
   }
   return list;
 }
