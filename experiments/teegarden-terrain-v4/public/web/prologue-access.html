@@ -890,7 +890,10 @@ function travel(to,ov){
   const a=SCN[st.scene],b=SCN[to],far=!a.type||!b.type;
   const dir=far?(a.type?norm(mul(Tpos,-1)):dT):norm(a.sph[1].p);
   if(RM){setScene(to);const h=ypOf(b.home);st.yaw=h.yaw;st.pitch=h.pitch;st.dist=DHOME;return;}
-  st.sel=null;st.anim=null;stopTour();whoosh(far?6400:3800);
+  st.sel=null;st.anim=null;stopTour();
+  // 지구 ↔ 티가든(far)은 처음 2.2초 동안 방향만 돌리고, 빨려 들어가는 구간(u .35~.7, 가장 셀 때 약 3.4초)에서 바람이 불어야 한다 (2026-12-05 사용자 요청: 소리가 먼저 끝나 그 화면엔 소리가 없었다)
+  //  → 0.34 지점에 튼다. 긴 이동 소리(0.75배, 약 2.7초)의 센 부분이 2.6~4.1초에 와서 빨려 드는 화면과 겹친다
+  if(far)setTimeout(()=>{if(st.travel&&st.travel.far)whoosh(6400);},6400*.34);else whoosh(3800);
   if(!far){ // 같은 항성계(b↔c): 빨려 들어가는 효과 없이 한 화면에서 물러났다가 다음 행성으로 부드럽게 다가간다
     st.travel={glide:true,from:st.scene,to,t:performance.now(),dur:3800,y0:st.yaw,p0:st.pitch,d0:st.dist,c0:[...st.ctr],c1:a.sph[1].p,o0:orbit(st.yaw,st.pitch)};
     openInfo(false);$$('.stop').forEach(s=>s.disabled=true);
