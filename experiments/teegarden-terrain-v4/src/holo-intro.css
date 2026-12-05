@@ -201,7 +201,7 @@ body.bs-hold #hud>:not(#stage),body.bs-hold #stage>:not(.window-body),body.bs-ho
 
 /* 2026-12-02 다시 수정: 브리핑 동안 행성은 어렴풋이 (스캔선이 지나가며 또렷해짐, holo-intro.js scanReveal) */
 #canvas-host{transition:opacity 1.6s linear,filter 1.6s linear}
-body.bs-dim #canvas-host{opacity:.3;filter:blur(.5px)}
+body.bs-dim #canvas-host{opacity:.42;filter:blur(.3px)} /* 12-06 사용자: 행성을 조금 더 선명하게 (.3 → .42) */
 /* 설명이 끝나면 ORI 는 왼쪽 위로 빠져 시야 밖으로 */
 #intro-brief.bs-ori-out .hb-ori{animation:bs-drift 12s ease-in-out infinite!important;translate:-30vw -75vh;opacity:0!important;
   transition:translate 2s cubic-bezier(.45,0,.7,.4),opacity .5s ease 1.5s}
