@@ -6,9 +6,7 @@ import { createFacePanel } from './face/facePanel.js';
 import { LEVEL_NAMES } from './face/physiology.js';
 import { STATUS_NAMES } from './peopleSim.js';
 import { fromGameStats } from './face/envInput.js';
-import faceUrl from './assets/face/face.glb';
-import landmarks from './assets/face/face.landmarks.json' with { type: 'json' };
-import credit from './assets/face/face.credit.json' with { type: 'json' };
+import { CREW_FACES, faceFor, creditLine } from './crewFaces.js';
 import { PLANET } from './planets/index.js';
 const { hud } = PLANET;
 
@@ -56,7 +54,7 @@ function renderIdle() {
   slot.classList.toggle('crew-pinned', Boolean(pinned) && person === pinned);
   hint.hidden = !person || everHovered;
 }
-addEventListener('crew-focus', e => { person = e.detail.person; renderIdle(); renderDetails(); if (e.detail.at) signalSwitch(e.detail.at); });
+addEventListener('crew-focus', e => { person = e.detail.person; showFace(); renderIdle(); renderDetails(); if (e.detail.at) signalSwitch(e.detail.at); });
 // 마우스로 대원을 바꾸면: 얼굴 창이 지지직 다시 그려지고, 그 대원 머리 위 이름표에서 얼굴 창까지 가는 선이 잠깐 이어진다
 const link = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 link.classList.add('crew-link'); link.setAttribute('aria-hidden', 'true'); link.innerHTML = '<line/><circle r="4"/>';
@@ -181,11 +179,19 @@ function headMotion(p, dt, t) {
 }
 
 const stage = $('#face-stage');
+// 대원마다 다른 얼굴 (2026-12-05 시험, src/crewFaces.js). 처음 얼굴을 띄운 뒤 나머지는 뒤에서 미리 불러 두어 바꿀 때 깜빡이지 않는다.
+// 출처 표기(#crew-credit)는 지금 보이는 얼굴 모델의 것을 쓴다 (onModel)
+const first = faceFor(null);
 const panel = createFacePanel({
-  container: stage, getBody: current, getBias: faceBias, modelUrl: faceUrl, modelOptions: { landmarks, credit },
-  style: 'surface',
+  container: stage, getBody: current, getBias: faceBias, modelUrl: first.url, modelOptions: first.options,
+  style: 'surface', onModel: (info) => { $('#crew-credit').textContent = creditLine(info.credit); },
 });
-$('#crew-credit').textContent = `얼굴 모델 "${credit.title}" · ${credit.author.replace(/ \(.*\)$/, '')} · CC BY 4.0`;
+setTimeout(() => panel.preload(CREW_FACES.map(f => [f.url, f.options])), 1500);
+let shownFace = first;
+function showFace() {
+  const f = faceFor(person); if (f === shownFace) return;
+  shownFace = f; panel.loadUrl(f.url, f.options).catch(() => {});
+}
 
 // ── 팝업: 같은 얼굴 화면(표면 보기)을 팝업 안으로 옮겼다가 닫으면 제자리로 ──
 const modal = $('#crew-modal'), openBtn = $('#crew-open'), slotSmall = $('#crew-slot'), slotBig = $('#crew-big');
