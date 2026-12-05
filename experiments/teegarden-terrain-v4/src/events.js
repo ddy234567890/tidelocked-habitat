@@ -211,6 +211,7 @@ export function createEvents({ onChange = () => {} } = {}) {
       const answer = response => {
         if (answered) return;
         answered = true; stopClock(); view = null;
+        window.bgm?.eventEnd(); // 대응을 고르면(시간 초과 포함) 사건 곡이 서서히 줄고 플레이 곡이 돌아온다 (bgm.js)
         document.removeEventListener('keydown', onKey);
         stage?.answer(event, response);
         results.push(...outcome(event, response, selection, week));
@@ -221,7 +222,7 @@ export function createEvents({ onChange = () => {} } = {}) {
           const parts = [make('p', 'event-code', event.name + ' · 결과'), make('h2', null, response.timeout ? '시간 초과 · 아무 조치도 못 했어요' : response.label), make('p', 'event-text', response.result)];
           if (response.aftermath) parts.push(make('p', 'event-cause', response.aftermath));
           const next = make('button', 'decide', '▶ 계속'); next.type = 'button';
-          next.addEventListener('click', () => { modal.hidden = true; playing = false; document.body.classList.remove('event-alert'); stage?.end(); veil.hidden = true; resolve(); });
+          next.addEventListener('click', () => { window.bgm?.eventEnd(); modal.hidden = true; playing = false; document.body.classList.remove('event-alert'); stage?.end(); veil.hidden = true; resolve(); });
           parts.push(next, footer(() => showBook(done)));
           card.replaceChildren(...parts);
           next.focus();
@@ -231,6 +232,7 @@ export function createEvents({ onChange = () => {} } = {}) {
       // 3D 연출(src/eventStage.js)이 있으면 경보와 함께 카메라가 고장 난 곳으로 다가간 뒤 카드가 뜬다. 카드는 옆으로 비켜 장면이 보이게 한다
       playing = true;
       document.body.classList.add('event-alert');
+      window.bgm?.eventStart(event.kind); // 돌발 상황 곡 (bgm.js): 플레이 곡 대신 좋은 소식 「Positive Impact」 · 나쁜 사건 「Negative Impact」
       Promise.resolve(stage?.settle?.()).then(() => warn(event.kind)).then(() => (stage ? stage.start(event, selection) : false)).catch(() => false).then(staged => {
         modal.classList.toggle('staged', Boolean(staged));
         document.addEventListener('keydown', onKey);
