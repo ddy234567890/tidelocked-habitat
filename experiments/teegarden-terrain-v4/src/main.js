@@ -139,6 +139,7 @@ try {
   let selection = {}, decided = {}, week = 1, moduleLayer = null, assetToken = 0, focusTween = null;
   // 돌발 사건 (events.js, 체험판): 대응을 고르면 게이지를 다시 그린다. eventBusy 는 사건 창이 떠 있는 동안 '다음 주로'를 두 번 누르지 않게 막는다
   const events = createEvents({ onChange: () => { renderGauges.eventChange = true; renderGauges(true); } });
+  window.gameEvents = { settled: () => events.settled() }; // 엔딩(ending.js)이 마지막 사건이 끝나길 기다린다
   let eventBusy = false;
   // 육각 토큰 선지판 (src/hexBoard.js). 기존 글 카드·결정 버튼은 숨긴 채 그대로 돌고, 판은 그 상태를 보여 주며 같은 함수를 부른다.
   // 주소에 ?cards=1 을 붙이면 예전 글 카드 화면으로 본다 (비교용)
