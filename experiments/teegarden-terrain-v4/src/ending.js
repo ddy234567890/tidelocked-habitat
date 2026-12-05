@@ -555,7 +555,11 @@ document.addEventListener('click', (event) => {
   const node = document.querySelector('.hb-node.s-chosen[data-step="arrive"]');
   if (!node) return;
   const move = node.dataset.id;
-  setTimeout(() => { if (document.getElementById('fail')?.hidden !== false) showEnding({ move, start: readGauges() }); }, 1800);
+  // 2026-12-06: 마지막 결정 뒤에 돌발 사건이 잡혀 있으면, 그 사건을 끝까지 진행하고 결과가 게이지에 들어간 뒤에 엔딩을 띄운다
+  setTimeout(async () => {
+    await window.gameEvents?.settled?.();
+    setTimeout(() => { if (document.getElementById('fail')?.hidden !== false && !shown) showEnding({ move, start: readGauges() }); }, 600); // 게이지가 다시 그려질 틈
+  }, 1800);
 }, true);
 // 결말 1 생존 실패: 준비 중 게이지가 0 이 되어 게임의 '기지 운영 실패' 창이 뜨면, 그 창 대신 엔딩을 튼다
 const failBox = document.getElementById('fail');

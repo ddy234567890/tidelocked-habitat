@@ -254,6 +254,11 @@ export function createEvents({ onChange = () => {} } = {}) {
     hintFor: week => [...results.filter(item => item.week === week && item.text).map(item => item.text), ...(scheduled[week] ?? []).map(plan => byId[plan.id].hint)],
     /** 사건 창이 떠 있으면 true ('다음 주로'를 막는다) */
     busy: () => playing,
+    /** 곧 뜰 참이거나 떠 있는 사건이 모두 끝나면 풀리는 Promise. 엔딩은 이걸 기다린 뒤 게이지를 읽는다 (2026-12-06: 마지막 결정 직후 사건 깜빡임만 뜨고 엔딩이 덮던 것) */
+    async settled() {
+      await new Promise(r => setTimeout(r, 0)); // afterDecide 가 사건을 잡을 틈
+      while (pending || playing) { if (pending) await pending.promise; else await new Promise(r => setTimeout(r, 200)); }
+    },
     /**
      * 단계를 결정할 때마다 부른다. 이번 주 사건이 이 단계 뒤로 잡혀 있으면 1~3초 뒤 갑자기 뜬다
      * (다른 사건이 곧 뜰 참이면 그 사건이 끝난 뒤). 사건 창을 닫으면 true 로 끝나는 Promise (사건이 없으면 바로 false)
