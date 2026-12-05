@@ -254,4 +254,5 @@
 | 효과음 「Tidelocked 02 Holo Ping」 (0.3초) → sfx-ping.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 육각형·확정 버튼 말고 모든 클릭 (빈 곳 포함, 드래그 제외) (src/bgm.js) |
 | 타자 소리 「Keyboard Single Click Fixed」 (0.3초) → sfx-type.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 접속 화면 이름 칸에서 키 하나에 한 번 (src/bgm.js) |
 | 탐사 화면 이동 '슈욱' 「Exploration Wind Smooth New 2s」 (2초) → sfx-wind.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-05, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 접속 화면(탐사)에서 시점이 천체로 옮겨 가거나 행성 사이를 이동할 때 (src/bgm.js 의 whoosh) |
+| 초공간 도약 「Planet Warp Vortex」 (3초) → sfx-warp.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-05, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 행성을 확정하고 본편으로 넘어가는 이동 화면이 시작될 때 (src/intro.js → src/bgm.js) |
 - 앞으로 게임에 넣는 음원(배경음악·효과음)은 모두 팀이 ChatGPT로 만든 것을 쓴다 (2026-12-02).

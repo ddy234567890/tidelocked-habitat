@@ -193,6 +193,10 @@ const SFX = {
   ping: { src: 'web/sfx-ping.mp3', volume: 0.35 },
   type: { src: 'web/sfx-type.mp3', volume: 0.8 },
   wind: { src: 'web/sfx-wind.mp3', volume: 0.085 }, // 탐사 화면 이동 '슈욱' (아래 whoosh)
+  // 행성을 확정하고 본편으로 넘어가는 초공간 도약 (2026-12-05 사용자 요청, 팀이 ChatGPT로 만든 「Planet Warp Vortex」 3초).
+  // 원본이 커서(짧은 소리 기준 약 -11 LUFS) 0.22 로 약 -24 LUFS: 큰 장면이라 ping 보다는 크게, 배경음악과 비슷하거나 살짝 위.
+  // 0.9배로 조금 늘려(약 3.4초) 힘 모음 → 도약 섬광 → 터널이 느려지기 시작할 때(약 3.7초)까지 이어지게 한다. intro.js 의 startTravel 이 부른다
+  warp: { src: 'web/sfx-warp.mp3', volume: 0.22, rate: 0.9 },
   // 2026-12-04 사용자 요청: 육각형 선택지를 누를 땐 확인음 대신 차분한 '달칵' (코드로 한 번 만들어 둔 파일, 외부 음원 아님)
   select: { src: 'web/sfx-select.wav', volume: 0.4, rate: 0.7 },
 };
@@ -293,7 +297,7 @@ function whoosh(ms = 1800) {
 }
 
 let lastConfirm = -1;
-window.sfx = { granted: accessGranted, whoosh, confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
+window.sfx = { granted: accessGranted, whoosh, warp: () => playSfx('warp'), confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
   select: () => { lastConfirm = performance.now(); playSfx('select'); }, // 같은 클릭에 ping 이 겹치지 않게 lastConfirm 도 적는다
   ping: () => playSfx('ping'), key: () => typeKey(), tick: typeTick };
 
