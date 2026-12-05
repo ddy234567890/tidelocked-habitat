@@ -18,9 +18,9 @@ const ORDER = ['Female_Adult_11', 'Male_Adult_14', 'Female_Adult_13', 'Male_Adul
 // 표정 변형량(morph)을 키우는 배율이다 (facePanel gainMorphs). 눈 감기는 1 이면 딱 감기므로 키우지 않고, 시선(눈알 돌리기)도 그대로 둔다.
 // 모델마다 바꿀 때는 EXPR_GAIN_BY 에 { 기준 이름: 배율 } 을 더한다.
 // 2026-12-06 사용자: 쓰러짐 때 아래턱이 벌어지는 게 어색하다 → 턱·입 옆으로 당김·아랫입술 내림·입꼬리 처짐은 덜 키운다.
-// (쓰러짐 표정에서 이 넷이 겹쳐 1.7배가 되면 아랫니가 드러난 네모난 입이 됐다)
+// (쓰러짐 표정에서 이 넷이 겹쳐 1.7배가 되면 아랫니가 드러난 네모난 입이 됐다). 같은 날 윗입술·입꼬리도 어색해서 윗입술 올림·코 찡그림까지 낮췄다
 const EXPR_GAIN = { '*': 1.7, eyeBlinkLeft: 1, eyeBlinkRight: 1,
-  jawOpen: 1.25, mouthStretchLeft: 0.8, mouthStretchRight: 0.8, mouthLowerDownLeft: 0.5, mouthLowerDownRight: 0.5, mouthFrownLeft: 1.1, mouthFrownRight: 1.1,
+  jawOpen: 1.25, mouthStretchLeft: 0.3, mouthStretchRight: 0.3, mouthLowerDownLeft: 0.5, mouthLowerDownRight: 0.5, mouthFrownLeft: 0.5, mouthFrownRight: 0.5, mouthUpperUpLeft: 0.6, mouthUpperUpRight: 0.6, noseSneerLeft: 0.8, noseSneerRight: 0.8,
   eyeLookUpLeft: 1, eyeLookUpRight: 1, eyeLookDownLeft: 1, eyeLookDownRight: 1, eyeLookInLeft: 1, eyeLookInRight: 1, eyeLookOutLeft: 1, eyeLookOutRight: 1 };
 const EXPR_GAIN_BY = {};
 
