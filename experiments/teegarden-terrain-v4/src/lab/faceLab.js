@@ -33,16 +33,22 @@ const SHOTS = [
   ['이 악물기', () => ({ weights: { mouthStretchLeft: 0.8, mouthStretchRight: 0.8, mouthUpperUpLeft: 0.6, mouthUpperUpRight: 0.6, mouthLowerDownLeft: 0.6, mouthLowerDownRight: 0.6, noseSneerLeft: 0.4, noseSneerRight: 0.4, browDownLeft: 0.5, browDownRight: 0.5, eyeSquintLeft: 0.6, eyeSquintRight: 0.6 } })],
   ['힘들어함', (i) => ({ weights: add(FACES[i], TIRED), head: { pitch: 0.06 }, fx: { tired: 0.5 } })],
   ['찡그림 (아픔)', () => ({ weights: WINCE })],
+  ['쓰러짐 정면 (욱신)', () => ({ weights: add(DOWN, WINCE), head: { pitch: 0.1 }, fx: { pallor: 0.75, tired: 1 } })],
+  ['쓰러짐 정면 (누워 있음)', () => ({ weights: DOWN, head: { pitch: 0.1 }, fx: { pallor: 0.75, tired: 1 } })],
   ['쓰러짐', () => ({ weights: add(DOWN, WINCE), head: { pitch: 0.32 + 0.12, roll: 0.32, yaw: 0.14, lift: -0.05 }, fx: { pallor: 0.75, tired: 1 } })],
   ['고개 (걷기·둘러보기)', () => ({ weights: { mouthSmileLeft: 0.2, mouthSmileRight: 0.2 }, head: { yaw: 0.35, roll: 0.06, pitch: -0.05 } })],
 ];
 
 // 주소 끝에 ?nogain 을 붙이면 표정 과장 배율 없이(원래 변형량으로) 그린다: 비교용
-const NOGAIN = new URLSearchParams(location.search).has('nogain');
+const Q = new URLSearchParams(location.search), NOGAIN = Q.has('nogain');
+// ?only=쓰러짐 처럼 붙이면 그 글자가 든 칸만 크게 그린다
 const $ = (s) => document.querySelector(s);
+if (Q.get('only')) { const k = Q.get('only'); for (let j = SHOTS.length - 1; j >= 0; j--) if (!SHOTS[j][0].includes(k)) SHOTS.splice(j, 1); }
 const grid = $('#fl-grid'), status = $('#fl-status');
 $('#fl-tone').addEventListener('change', (e) => document.body.classList.toggle('tone', e.target.checked));
 document.body.classList.add('tone');
+const CELL = Q.get('only') ? 200 : 128;
+grid.style.gridTemplateColumns = `150px repeat(${SHOTS.length}, ${CELL}px)`;
 grid.append(Object.assign(document.createElement('div'), { className: 'h', textContent: '대원 · 모델' }));
 for (const [label] of SHOTS) grid.append(Object.assign(document.createElement('div'), { className: 'h', textContent: label }));
 
@@ -57,7 +63,7 @@ for (const [n, f] of ROWS.entries()) {
   name.innerHTML = `${f.label}<small>${f.id}</small><small>${creditLine(info.credit)}</small>`;
   grid.append(name);
   for (const [, make] of SHOTS) {
-    const c = document.createElement('canvas'); c.width = c.height = 256; grid.append(c);
+    const c = document.createElement('canvas'); c.width = c.height = 256; c.style.width = c.style.height = `${CELL}px`; grid.append(c);
     const src = panel.snapshot(make(i));
     c.getContext('2d').drawImage(src, 0, 0, 256, 256);
   }
