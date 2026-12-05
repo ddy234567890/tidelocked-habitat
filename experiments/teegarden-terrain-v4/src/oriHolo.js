@@ -80,8 +80,8 @@ export function mountOriHolo(host, url, { onReady } = {}) {
   ptsMat.onBeforeCompile = sh => {
     sh.uniforms.uTime = U.uTime;
     sh.vertexShader = 'attribute float aTw;\nuniform float uTime;\nvarying float vTw;\n' + sh.vertexShader.replace('#include <logdepthbuf_vertex>', `
-      float twA = sin(uTime * (0.6 + aTw * 1.8) + aTw * 91.0);
-      float twB = sin(uTime * (2.1 + fract(aTw * 7.3) * 3.2) + aTw * 17.0);
+      float twA = sin(uTime * (0.25 + aTw * 0.7) + aTw * 91.0);
+      float twB = sin(uTime * (0.8 + fract(aTw * 7.3) * 1.2) + aTw * 17.0);
       float sp = max(0.0, twA * twB);
       vTw = 0.35 + 2.6 * sp * sp * sp;
       gl_PointSize *= 0.8 + 0.3 * min(vTw, 2.0);
