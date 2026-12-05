@@ -4,6 +4,7 @@ import { lecture, showPlanetMarks, resetPlanetMarks } from './planet-brief.js';
 import { openPrologue } from './prologue.js';
 import { ICONS, iconOf } from './hexIcons.js';
 import { warp, slowWarp, boostStars, launchPlanet, scanReveal } from './holo-intro.js'; // 이동 화면의 초공간 도약 · 안내 흐림 (2026-11-29 홀로그램 버전)
+import { arcOut, arcIn } from './panel-arc.js'; // 옆 창 포물선 등장 · 퇴장 (2026-12-05)
 const { hud } = PLANET;
 
 // 시작 화면: ⓪ 이동 중 → ① 브리핑(탐사 로봇 보고) → 결정 화면. 팀 디자인 캔버스 「1주차 화면 3종」을 따른다.
@@ -51,7 +52,7 @@ function finish() {
   } else {
     // 다른 주차 브리핑: 로딩 화면이 서서히 사라지며 그 뒤에서 메인 창들이 홀로그램처럼 투사된다 (holo-boot.css)
     finishing = true;
-    intro.classList.add('leaving'); hud.classList.add('booting');
+    intro.classList.add('leaving'); hud.classList.add('booting'); arcIn();
     setTimeout(() => { intro.hidden = true; intro.classList.remove('leaving'); finishing = false; }, 700);
     setTimeout(() => hud.classList.remove('booting'), 2300);
   }
@@ -224,14 +225,18 @@ function fillBrief(week, texts, reached, onTab, picks) {
 export function openBriefing(week, texts, reached, onTab, picks = []) {
   // 2026-12-03 사용자 요청: 2주차부터는 행성 그림 칸 대신, 게임 화면의 창들이 걷히고 시야가 뒤로 물러나며(main.js 'brief:wide')
   // 현장을 넓게 비춘다. 어둡게 덮어(open-theme.css .bs-wide) 그 주까지 고른 토큰과 ORI 말이 잘 보이게
-  if (intro.hidden) {
-    intro.classList.add('bs-wide'); document.body.classList.add('bs-hold', 'bs-wide');
-    document.dispatchEvent(new CustomEvent('brief:wide'));
-  }
-  intro.hidden = false; travel.hidden = true; brief.hidden = false;
-  fillBrief(week, texts, reached, onTab, picks);
-  document.addEventListener('keydown', onKey);
-  nextButton.focus();
+  const open = () => {
+    if (intro.hidden) {
+      intro.classList.add('bs-wide'); document.body.classList.add('bs-hold', 'bs-wide');
+      document.dispatchEvent(new CustomEvent('brief:wide'));
+    }
+    intro.hidden = false; travel.hidden = true; brief.hidden = false;
+    fillBrief(week, texts, reached, onTab, picks);
+    document.addEventListener('keydown', onKey);
+    nextButton.focus();
+  };
+  // 2026-12-05 사용자 요청: 결정 화면에서 넘어갈 때 양옆 창이 바깥 아래로 휘어 나간 뒤 브리핑이 열린다 (panel-arc.js)
+  if (intro.hidden && !reduced) arcOut().then(open); else open();
 }
 
 fillBrief(WEEKS[0], [], 1, () => {});
