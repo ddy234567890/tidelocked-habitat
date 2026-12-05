@@ -1,3 +1,4 @@
+import { arcIn, clearArc, ARC_PARTS } from './panel-arc.js';
 // 홀로그램 버전 시작 화면 · 안내 (2026-11-29, 사용자 요청). 모양은 holo-intro.css.
 // 팀 디자인 캔버스 「조종석 홀로그램 HUD 시안」의 '행성 선택 → 이동 → 도착 브리핑' 을 게임에 옮긴 것.
 //  · warp(ms): 이동 화면 위에 초공간 도약을 그린다 — 힘 모음(고리가 가운데로) → 도약 섬광 → 고속 터널(별줄기 · 속도선 · 조각 고리 · 소용돌이) → 감속.
@@ -90,10 +91,13 @@ export let launchPlanet = () => 0;
  *  흐릿하던 행성(body.bs-dim)도 같은 시간에 또렷해진다. 창마다 줄이 닿는 때에 맞춰 아래부터 잘라 보이게(clip-path) 한다 */
 export function scanReveal(ms = reduced ? 0 : 1600) {
   const body = document.body, H = innerHeight;
+  const arcs = new Set(ARC_PARTS.flatMap(sel => [...document.querySelectorAll(sel)]));
   const parts = [...document.querySelectorAll('#hud>:not(#stage), #stage>:not(.window-body), #stage .window-body>:not(#canvas-host), #stage-ui>*')]
-    .map(el => [el, el.getBoundingClientRect()]); // 숨김(visibility)이라도 자리는 잴 수 있다
+    .filter(el => !arcs.has(el)).map(el => [el, el.getBoundingClientRect()]); // 숨김(visibility)이라도 자리는 잴 수 있다
   body.classList.remove('bs-hold', 'bs-dim');
+  clearArc();
   if (!ms) return;
+  arcIn(); // 2026-12-05: 양옆 창은 스캔 대신 아래 바깥에서 포물선을 그리며 들어온다 (panel-arc.js)
   body.classList.add('bs-scan');
   for (const [el, r] of parts) {
     const top = Math.max(0, r.top), bottom = Math.min(H, r.bottom);
