@@ -9,6 +9,9 @@ import { arcIn, clearArc, ARC_PARTS } from './panel-arc.js';
 //    같은 날 수정: 행성은 그림이 아니라 선택지 화면의 3D 행성 그대로 — 브리핑 칸을 비워 창밖처럼 보이게 하고 main.js 가 카메라를 움직인다 (#intro.bs-window).
 //  · 화면 안내(guide.js)가 뜨면 밝힌 칸 바깥을 흐리게 한다 (guide-spot 자리를 따라 구멍을 뚫음).
 
+import { mountOriHolo } from './oriHolo.js';
+import oriModelUrl from './models/ori-droid.glb'; // ORI-07 홀로그램용: Meshy 원본(57MB)에서 모양과 밝기만 남겨 줄인 파일 (2.7MB)
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd = i => { const h = Math.sin(i * 91.17 + 3.3) * 43758.5453; return h - Math.floor(h); };
 const RING_COLORS = ['#D1E6FF', '#8FC1FF', '#73A8FF', '#3D8BFF', '#D1E6FF', '#8FC1FF', '#FF993D', '#73A8FF', '#D1E6FF', '#8FC1FF'];
@@ -133,25 +136,24 @@ if (view) {
     }
     placeOri();
   };
-  // ORI: 1비트 망점 로봇 대신 선으로 그린 홀로그램 ORI (같은 자리 · 같은 크기)
+  // ORI: 3D 모델(Meshy AI, 팀 제작)을 홀로그램으로 그린다 (2026-12-05). 자리 · 크기는 전과 같다. 그리는 법은 oriHolo.js
   const ori = document.createElement('div');
   ori.className = 'hb-ori'; ori.setAttribute('aria-hidden', 'true');
-  ori.innerHTML = `<svg viewBox="0 0 240 300"><defs><pattern id="hb-scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#8FC1FF" opacity=".35"/></pattern></defs>
-   <g fill="none" stroke="#8FC1FF">
-    <path d="M40 130Q40 30 120 30Q200 30 200 130Q200 210 120 220Q40 210 40 130Z" fill="rgba(61,139,255,.14)" stroke-width="1.8"/>
-    <path d="M40 130Q40 30 120 30Q200 30 200 130Q200 210 120 220Q40 210 40 130Z" fill="url(#hb-scan)" stroke="none"/>
-    <rect x="58" y="96" width="124" height="48" rx="22" fill="#02040C" stroke="#D1E6FF" stroke-width="1.8"/>
-    <path class="hb-eyes" d="M80 120H106M134 120H160" stroke="#8FC1FF" stroke-width="6" stroke-linecap="round"/>
-    <path d="M40 130H28V160H40M200 130H212V160H200" stroke-width="1.6"/>
-    <path d="M110 220V244H130V220" stroke-width="1.4"/>
-   </g><g class="bs-jet"><path d="M110 246L120 286L130 246Z" fill="rgba(143,193,255,.55)"/><path d="M114 246L120 268L126 246Z" fill="#D1E6FF"/></g></svg>`;
+  // 2026-12-05: 지금 브리핑은 ORI 를 대사 칸 왼쪽(.bx-ori, index.html)에 세운다 → 홀로그램은 그 자리에 그린다. 없으면 예전처럼 떠 있는 칸(.hb-ori)
+  const oriSlot = document.querySelector("#intro-brief .bx-ori");
+  if (oriSlot) oriSlot.classList.add("has-holo");
+  const oriHolo = mountOriHolo(oriSlot ?? ori, oriModelUrl); // 눈 깜빡임 · 둘러보기 · 패널 숨쉬기는 알아서 한다
+  // 다음 장(▶▶)으로 넘길 때마다 붕 떠오르며 패널을 파닥이고, 떠날 때(bs-launch · bs-ori-out)는 패널을 펼친다. 시선은 마우스 커서를 따라간다
+  document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.hop());
+  const briefEl = document.querySelector('#intro-brief');
+  if (briefEl) new MutationObserver(() => oriHolo.setWings(briefEl.classList.contains('bs-launch') || briefEl.classList.contains('bs-ori-out') ? 1 : 0)).observe(briefEl, { attributes: true, attributeFilter: ['class'] });
   view.append(ori);
   const placeOri = () => {
     const robot = view.querySelector('.robot');
     if (!robot) return;
     const vr = view.getBoundingClientRect(), rr = robot.getBoundingClientRect();
     if (!rr.width) return;
-    const w = Math.min(rr.width * 0.9, vr.height * 0.34), h = w * 300 / 240;   // 화면에 비해 너무 크지 않게
+    const w = Math.min(rr.width * 1.3, vr.height * 0.48), h = w * 300 / 240;   // 2026-12-05: 3D ORI 는 더 크게 (너무 커지지 않게 화면 높이의 절반 아래로)
     Object.assign(ori.style, { left: rr.left - vr.left + (rr.width - w) / 2 + 'px', top: rr.bottom - vr.top - h + 'px', width: w + 'px', height: h + 'px' });
     ori.classList.add('on'); // 자리를 잡은 뒤에만 보인다 (처음 한 번 엉뚱한 자리에 번쩍이던 것 수정)
   };

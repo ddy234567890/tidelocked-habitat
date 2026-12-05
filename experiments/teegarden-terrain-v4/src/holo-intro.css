@@ -80,6 +80,7 @@
 #intro-brief .robot{opacity:0!important}
 .hb-ori{position:absolute;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s ease;filter:drop-shadow(0 0 3px rgba(209,230,255,.7)) drop-shadow(0 0 12px rgba(61,139,255,.8));animation:hb-float 4s ease-in-out infinite}
 .hb-ori svg{width:100%;height:100%;overflow:visible}
+.hb-ori .ori-holo-canvas{position:absolute;inset:-17% -17% -10%;width:134%;height:127%;display:block} /* 모델이 살짝 흔들려도 잘리지 않게 칸보다 조금 크게 */
 @keyframes hb-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 /* 2026-12-01: 깜빡임 오류 수정 — 자리를 잡기 전엔 숨겼다가 한 번만 부드럽게 나타난다. 눈 깜빡임도 없앰 */
 .hb-ori.on{opacity:1}
@@ -222,6 +223,11 @@ body.bs-dim #canvas-host{opacity:.3;filter:blur(.5px)}
 /* 스탠딩 이미지: 얼굴이 크게, 아래 칸 위로 솟아오르게 */
 #intro-brief .bx-ori{width:auto!important;height:300px!important;aspect-ratio:240/300;align-self:flex-end;margin:-110px 8px -24px 0!important;flex:0 0 auto;position:relative;z-index:5;pointer-events:none;filter:drop-shadow(0 0 18px rgba(30,110,255,.45))}
 #intro-brief .bx-ori svg{width:100%;height:100%}
+/* 2026-12-05: 3D 홀로그램 ORI (oriHolo.js) — 선 그림은 숨기고 조금 더 크게. 캔버스는 칸보다 조금 크게 둬서 패널이 펼쳐져도 잘리지 않게 */
+#intro-brief .bx-ori.has-holo{height:min(380px,58vh)!important;margin-top:-150px!important;filter:none}
+#intro-brief .bx-ori.has-holo svg{display:none}
+#intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{padding-left:370px!important} /* 커진 ORI 가 WEEK 글자를 가리지 않게 */
+#intro-brief .bx-ori .ori-holo-canvas{position:absolute;inset:-17% -17% -10%;width:134%;height:127%;display:block}
 #intro-brief .bx-ori .hb-eyes{animation:bx-blink 5s infinite}
 @keyframes bx-blink{0%,94%,100%{opacity:1}96%{opacity:.15}}
 #intro-brief .bubble.bx-say{position:static!important;flex:1 1 auto;width:auto!important;max-width:none!important;min-width:0;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;align-self:center}

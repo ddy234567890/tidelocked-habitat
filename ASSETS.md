@@ -282,3 +282,12 @@
 | 탐사 화면 이동 '슈욱' 「Exploration Wind Smooth New 2s」 (2초) → sfx-wind.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-05, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 접속 화면(탐사)에서 시점이 천체로 옮겨 가거나 행성 사이를 이동할 때 (src/bgm.js 의 whoosh) |
 | 초공간 도약 「Planet Warp Vortex」 (3초) → sfx-warp.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-05, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 행성을 확정하고 본편으로 넘어가는 이동 화면이 시작될 때 (src/intro.js → src/bgm.js) |
 - 앞으로 게임에 넣는 음원(배경음악·효과음)은 모두 팀이 ChatGPT로 만든 것을 쓴다 (2026-12-02).
+
+## 안내 로봇 ORI-07 (experiments/teegarden-terrain-v4/src/models/ori-droid.glb)
+
+| 파일명 | 원래 이름 | 출처 | 작가 | 라이선스 | 쓰는 곳 |
+|---|---|---|---|---|---|
+| ori-droid.glb | Meshy_AI_Orbital_Sensor_Droid_20261205_texture.glb | Meshy AI로 팀이 직접 만듦 (원본 57MB, 저장소에는 넣지 않음) | 팀 (디자인 담당) | 팀 제작 · Meshy 이용약관 따름 | 1주차 브리핑 화면의 ORI 홀로그램 (src/oriHolo.js) |
+
+- 점마다 부품 번호(_PART: 0 몸 · 1·2 양옆 패널 · 3·4 눈)를 붙여 패널이 펼쳐지고 눈이 깜빡여요. 부품 사이를 잇는 면은 지웠어요.
+- 원본에서 점을 합쳐 약 6만 점으로 줄이고, 색 텍스처는 빼고 밝기만 점마다 담았어요(홀로그램에서 검은 화면 · 이음새가 보이게). 원본 94만 점 → 5.8만 점, 57MB → 2.7MB.
