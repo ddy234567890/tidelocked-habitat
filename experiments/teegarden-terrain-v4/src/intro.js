@@ -246,7 +246,7 @@ if (new URLSearchParams(window.startParams ?? location.search).get('intro') === 
 function startTravel() {
   document.dispatchEvent(new CustomEvent('brief:travel')); // 접속 화면 없이 이동부터면 여기서 접속 곡을 튼다 (bgm.js)
   const fill = $('#travel-fill'), rocket = $('#travel-rocket'), pct = $('#travel-pct'), bar = $('#travel-bar');
-  if (!reduced) warp(travel, TRAVEL_MS);
+  if (!reduced) { warp(travel, TRAVEL_MS); window.sfx?.warp(); } // 초공간 도약 소리 (bgm.js, 2026-12-05)
   const start = performance.now();
   // 2026-12-03 사용자 요청: 도약 끝에 행성이 뜨던 화면은 없애고, 터널이 점점 느려지다가(SLOW~END) 그대로 흐르는 별 무리(브리핑)로 넘어간다
   const SLOW = 0.55, END = 0.84;
