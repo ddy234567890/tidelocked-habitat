@@ -3,12 +3,13 @@
 // 토큰이 클수록 중대한 선택, 파랑은 얻은 게 많은 선택 · 주황은 잃은 게 많은 선택. 토큰에 올리거나 누르면 아래에 정보가 뜬다.
 // 기록은 이 판 안에서만 한다 (main.js 는 기록만 넘긴다). 새로고침하면 처음부터 다시 적는다.
 // (2026-11-28 사용자 요청으로 거품 지도 보기는 지웠다)
+// 2026-12-05 사용자 요청: 선지 밑 질문 문장('…골라 주세요')을 빼고 득 · 실만, 그 아래 '앞 선택에 따라 달라진 결과'를 크림색으로. 토큰은 반투명 홀로그램
 // 2026-12-02 사용자 요청: 게임 중 '노드 보기' 단추를 없애고 결과 화면 '되짚어 보기' 안으로 옮겼다 (mount / unmount).
 //   노트북마다 깨지던 것: 칸 크기를 실제로 재서 그리고(ResizeObserver), 토큰 크기 · 이름까지 넣어 화면에 맞춘다.
 //   가벼워지게: 점 바닥과 쏟아지는 점은 SVG 원 수천 개 대신 캔버스 한 장에 그린다.
 import { WEEKS } from './choices.js';
 import { ICONS, iconOf } from './hexIcons.js';
-import { relationsFor, weightsFor, balanceFor } from './relations.js';
+import { relationsFor, weightsFor, balanceFor, conditionsFor } from './relations.js';
 import './field-notes.css';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -32,13 +33,23 @@ export function createFieldNotes() {
     <ol class="fn-rank" aria-label="연관 순위"></ol>
     <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
       ${Object.entries(ICONS).map(([id, d]) => `<symbol id="fn-ic-${id}" viewBox="0 0 24 24">${d}</symbol>`).join('')}
+      ${/* 2026-12-05 홀로그램 토큰: 반투명 몸통 + 가로 주사선 + 비스듬히 스쳐 가는 빛 */''}
+      <linearGradient id="fn-holo-gain" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#73A8FF" stop-opacity=".42"/><stop offset=".55" stop-color="#2E4DBD" stop-opacity=".2"/><stop offset="1" stop-color="#121F5C" stop-opacity=".12"/></linearGradient>
+      <linearGradient id="fn-holo-loss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF993D" stop-opacity=".4"/><stop offset=".55" stop-color="#FF993D" stop-opacity=".14"/><stop offset="1" stop-color="#3A1D06" stop-opacity=".1"/></linearGradient>
+      <linearGradient id="fn-holo-even" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#AEB9D6" stop-opacity=".32"/><stop offset=".55" stop-color="#6A8CC8" stop-opacity=".14"/><stop offset="1" stop-color="#0B1124" stop-opacity=".1"/></linearGradient>
+      <pattern id="fn-scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#D1E6FF" fill-opacity=".16"/></pattern>
+      <linearGradient id="fn-shine" x1="0" y1="0" x2="1" y2="0" gradientTransform="rotate(25)">
+        <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#F2EBDB" stop-opacity=".55"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        <animate attributeName="x1" values="-1.2;1.2;1.2" keyTimes="0;.45;1" dur="3.6s" repeatCount="indefinite"/><animate attributeName="x2" values="0;2.4;2.4" keyTimes="0;.45;1" dur="3.6s" repeatCount="indefinite"/>
+      </linearGradient>
     </defs></svg>
     <div class="fn-tip" role="tooltip"></div>`;
   const rows = panel.querySelector('.fn-rows'), stage = panel.querySelector('.fn-stage'), canvas = panel.querySelector('.fn-canvas');
   const tip = panel.querySelector('.fn-tip'), rankList = panel.querySelector('.fn-rank'), legend = panel.querySelector('.fn-legend');
   const ctx = canvas.getContext('2d');
   let active = false, pinned = null, links = [], nodes = [], size = [0, 0];
-  const LEGEND = '<span class="fn-key gain">파랑</span> 얻은 게 더 많은 선택 · <span class="fn-key loss">주황</span> 잃은 게 더 많은 선택 · <span class="fn-key even">회색</span> 비슷함. 왼쪽에서 오른쪽으로 고른 차례예요. 좌우로 끌어 둘러보고, 아이콘을 누르거나 휠·방향키로 주차마다 당겨 볼 수 있어요. <b>선</b>은 앞 선택이 뒤 선택에 준 영향이고 <b>굵을수록</b> 영향이 커요. <b>토큰이 클수록</b> 중대한 선택이에요. 토큰에 올리면 그 선택의 영향만 보이고, 정보는 왼쪽 아래에 떠요.';
+  // 2026-12-05 사용자: 글이 너무 많다 → 한 줄로
+  const LEGEND = '<span class="fn-key gain">파랑</span> 득이 큰 선택 · <span class="fn-key loss">주황</span> 실이 큰 선택 · <span class="fn-key cond">↳</span> 앞 선택 때문에 달라진 결과 · 선은 큰 영향만';
 
   // ---- 기록: 선지판이 update 받을 때마다 부른다 ----
   // history: 게임의 선택 전체 { selection, decided }. 있으면 지난 주차도 그것으로 다시 적는다 (바로가기로 건너뛴 주차도 채워진다)
@@ -71,12 +82,12 @@ export function createFieldNotes() {
     links = relationsFor(selection).filter(l => info.has(l.from.step) && info.has(l.to.step));
     const weights = weightsFor(selection), degree = {};
     for (const l of links) for (const s of [l.from.step, l.to.step]) degree[s] = (degree[s] ?? 0) + l.score;
-    const bal = balanceFor(selection);
-    nodes = [...info.values()].map(s => ({ ...s, w: (weights[s.step]?.weight ?? 1) + 0.12 * (degree[s.step] ?? 0), parts: weights[s.step], bal: bal[s.step] ?? { gain: 0, loss: 0, net: 0 } }));
+    const bal = balanceFor(selection), cond = conditionsFor(selection);
+    nodes = [...info.values()].map(s => ({ ...s, w: (weights[s.step]?.weight ?? 1) + 0.12 * (degree[s.step] ?? 0), parts: weights[s.step], bal: bal[s.step] ?? { gain: 0, loss: 0, net: 0 }, cond: cond[s.step] ?? [] }));
     legend.innerHTML = LEGEND;
     if (!nodes.length) { stage.innerHTML = '<p class="fn-empty">아직 결정한 선택이 없어요.</p>'; rankList.hidden = true; clearCanvas(); return; }
     rankList.innerHTML = links.slice(0, 3).map((l, k) => `<li data-k="${k}"><b>${k + 1}</b><span>W${l.from.week} ${esc(l.from.label)} → W${l.to.week} ${esc(l.to.label)}</span><small>${esc(l.reasons[0].text)}${l.reasons.length > 1 ? ` 외 ${l.reasons.length - 1}가지` : ''}</small></li>`).join('');
-    rankList.hidden = !links.length;
+    rankList.hidden = true; // 2026-12-05 사용자: 왼쪽 아래 순위 상자 없앰 (아이콘에 올리면 정보만 뜬다)
     size = [rows.clientWidth, rows.clientHeight];
     renderNodes(Math.max(300, size[0]), Math.max(240, size[1]), instant);
   }
@@ -99,9 +110,11 @@ export function createFieldNotes() {
     // 평면 자리 (X 시간, Z 깊이: 앞쪽이 +)
     const pts = list.map((p, i) => ({ ...p, X: i * STEP, Z: ((i * 7) % 5 - 2) * 70, r: 15 + 13 * Math.pow((p.w - lo) / (hi - lo || 1), 0.8) }));
     const at = new Map(pts.map(p => [p.step, p]));
-    const edges = links.map((l, k) => ({ l, k, a: at.get(l.from.step), b: at.get(l.to.step) })).filter(e => e.a && e.b);
+    // 2026-12-05 사용자: 선이 너무 복잡하다 → 영향이 큰 것(점수 상위, 최대 5개)만 그린다. 나머지는 아이콘 정보 칸에서 본다
+    const strong = links.filter(l => l.score >= 3).slice(0, 5);
+    const edges = strong.map(l => ({ l, k: links.indexOf(l), a: at.get(l.from.step), b: at.get(l.to.step) })).filter(e => e.a && e.b);
     const sMin = Math.min(...links.map(l => l.score)), sMax = Math.max(...links.map(l => l.score));
-    const widthOf = score => 1.2 + 6.3 * Math.pow((score - sMin) / (sMax - sMin || 1), 1.2);
+    const widthOf = score => 1.2 + 2.2 * Math.pow((score - sMin) / (sMax - sMin || 1), 1.2);
     for (let it = 0; it < 360; it++) {
       for (const { a, b, l } of edges) { const d = (b.Z - a.Z) * 0.006 * l.score; a.Z += d; b.Z -= d; }
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
@@ -141,7 +154,7 @@ export function createFieldNotes() {
     svg.push(`<g class="fn-bands">${weeks.map(w => `<polygon class="fn-band${w.wk % 2 ? '' : ' alt'}"/><text class="fn-wkl">W${w.wk}</text>`).join('')}</g>`);
     svg.push(`<g class="fn-shadows">${pts.map(() => '<polygon class="fn-shadow"/><line class="fn-stem"/>').join('')}</g>`);
     svg.push(`<g class="fn-wires">${curves.slice().reverse().map(({ l, k }) => `<path class="fn-wire${k < 3 ? ' top' : ''}" data-a="${esc(l.from.step)}" data-b="${esc(l.to.step)}" data-k="${k}"/>`).join('')}</g>`);
-    svg.push(`<g class="fn-badges">${curves.filter(c => c.k < 3).map(({ k }) => `<g class="fn-badge" data-k="${k}"><circle r="10"/><text y="4">${k + 1}</text></g>`).join('')}</g>`);
+
     // 토큰: 위에서 쏟아지는 점(불꽃, 캔버스)이 육각형 자리로 모인 뒤 몸체가 나타난다
     const sparkOf = r => {
       const out = [];
@@ -155,10 +168,10 @@ export function createFieldNotes() {
     };
     pts.forEach(p => { p.sparks = sparkOf(p.r); });
     for (const p of pts) svg.push(`<g class="fn-n ${sideOf(p.bal)}" data-step="${esc(p.step)}" tabindex="0" role="button" aria-label="W${p.week} ${esc(p.short)}: ${esc(p.choice.label)}">
-        <g class="fn-body" style="opacity:0"><circle class="hit" r="${(p.r + 6).toFixed(1)}"/><polygon class="halo" points="${hex(p.r + 6)}"/><polygon class="tok" points="${hex(p.r)}"/><polygon class="tok-in" points="${hex(p.r - 4)}"/>
+        <g class="fn-body" style="opacity:0"><circle class="hit" r="${(p.r + 6).toFixed(1)}"/><polygon class="halo" points="${hex(p.r + 6)}"/><polygon class="tok-glow" points="${hex(p.r + 2)}"/><polygon class="tok" points="${hex(p.r)}" fill="url(#fn-holo-${sideOf(p.bal)})"/><polygon class="tok-scan" points="${hex(p.r - 1)}"/><polygon class="tok-shine" points="${hex(p.r - 1)}"/><polygon class="tok-in" points="${hex(p.r - 4)}"/>
         <use href="#fn-ic-${iconOf(p.choice.id)}" x="${(-p.r * 0.55).toFixed(1)}" y="${(-p.r * 0.55).toFixed(1)}" width="${(p.r * 1.1).toFixed(1)}" height="${(p.r * 1.1).toFixed(1)}" class="ic"/>
         <g class="fn-sign" transform="translate(${(p.r * 0.8).toFixed(1)} ${(-p.r * 0.8).toFixed(1)})"><circle r="7"/><text y="4">${p.bal.net > 1 ? '+' : p.bal.net < -1 ? '−' : '='}</text></g></g>
-        <g class="fn-labels" style="opacity:0"><text class="lab">${esc(p.choice.label)}</text><text class="sub">${esc(p.short)} · <tspan class="g">득 +${p.bal.gain}</tspan> <tspan class="l">실 −${p.bal.loss}</tspan></text></g>
+        <g class="fn-labels" style="opacity:0"><text class="lab">${esc(p.choice.label)}</text><text class="sub"><tspan class="g">득 +${p.bal.gain}</tspan>   <tspan class="l">실 −${p.bal.loss}</tspan></text>${p.cond.length ? `<text class="cond">↳ ${esc(p.cond[0].text)}${p.cond.length > 1 ? ` 외 ${p.cond.length - 1}` : ''}</text>` : ''}</g>
       </g>`);
     const pager = `<nav class="fn-pager" aria-label="주차 보기"><button type="button" data-f="-1">전체</button>${weeks.map((w, i) => `<button type="button" data-f="${i}">W${w.wk}</button>`).join('')}<span class="fn-hint">휠 · 밀기 · ←→ 로 주차 넘기기</span></nav>`;
     stage.innerHTML = `<svg class="fn-map nodes flow3d" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="${SVG}">${svg.join('')}</svg>${pager}`;
@@ -166,11 +179,11 @@ export function createFieldNotes() {
     const el = {
       bands: [...map.querySelectorAll('.fn-band')], wkl: [...map.querySelectorAll('.fn-wkl')],
       shadows: [...map.querySelectorAll('.fn-shadow')], stems: [...map.querySelectorAll('.fn-stem')], wires: new Map([...map.querySelectorAll('.fn-wire')].map(w => [Number(w.dataset.k), w])),
-      badges: new Map([...map.querySelectorAll('.fn-badge')].map(b => [Number(b.dataset.k), b])), nodes: [...map.querySelectorAll('.fn-n')]
+      badges: new Map(), nodes: [...map.querySelectorAll('.fn-n')]
     };
-    el.nodes.forEach((g, i) => { pts[i].g = g; pts[i].body = g.querySelector('.fn-body'); pts[i].labels = g.querySelector('.fn-labels'); pts[i].lab = g.querySelector('.lab'); pts[i].sub = g.querySelector('.sub'); });
+    el.nodes.forEach((g, i) => { pts[i].g = g; pts[i].body = g.querySelector('.fn-body'); pts[i].labels = g.querySelector('.fn-labels'); pts[i].lab = g.querySelector('.lab'); pts[i].sub = g.querySelector('.sub'); pts[i].cnd = g.querySelector('.cond'); });
     // 이름 칸 너비 (화면 px): 글자 수로 어림한다. 화면에 맞출 때 이름이 잘리지 않게 쓴다
-    pts.forEach(p => { p.half = Math.max(String(p.choice.label).length * 7.5, (String(p.short).length + 14) * 3.4); });
+    pts.forEach(p => { const c = p.cond[0] ? p.cond[0].text.length + 4 : 0; p.half = Math.max(String(p.choice.label).length * 7.5, 16 * 3.4, c * 5.6); });
 
     // ---- 카메라 ----
     const pager0 = stage.querySelector('.fn-pager');
@@ -189,7 +202,7 @@ export function createFieldNotes() {
         const [x, y, k] = project(p.X, p.Y, p.Z, cam), g = cam.s * k, rr = (p.r + 8) * g, ls = Math.max(1, 0.9 / g);
         const half = labels ? Math.max(rr, p.half) : rr;
         x0 = Math.min(x0, x - half); x1 = Math.max(x1, x + half);
-        y0 = Math.min(y0, y - rr); y1 = Math.max(y1, labels ? y + (p.r + 6) * g + 32 * Math.max(1, ls * g) : y + rr);
+        y0 = Math.min(y0, y - rr); y1 = Math.max(y1, labels ? y + (p.r + 6) * g + (p.cond.length ? 47 : 32) * Math.max(1, ls * g) : y + rr);
       }
       return { x0, x1, y0, y1 };
     };
@@ -280,7 +293,7 @@ export function createFieldNotes() {
         // 이름은 화면에서 읽을 만한 크기로 (토큰이 작아져도)
         const ls = Math.max(1, 0.9 / g), base = (p.r + 6) / ls + 14; // 이름 줄 단위 (글자 크기와 같은 단위라 겹치지 않는다)
         p.labels.setAttribute('transform', `scale(${ls.toFixed(3)})`);
-        p.lab.setAttribute('y', base.toFixed(1)); p.sub.setAttribute('y', (base + 15).toFixed(1));
+        p.lab.setAttribute('y', base.toFixed(1)); p.sub.setAttribute('y', (base + 15).toFixed(1)); p.cnd?.setAttribute('y', (base + 30).toFixed(1));
         if (t < start + 1.6) for (const s of p.sparks) {
           if (t < start + s.lag) continue;
           const u = smooth01(start + s.lag, start + s.lag + 0.75, t), fade = 1 - smooth01(start + 1.05, start + 1.5, t);
@@ -365,6 +378,7 @@ export function createFieldNotes() {
       ${c.gain ? `<div class="t-row"><span>얻은 것</span><span>${esc(c.gain)}</span></div>` : ''}
       ${c.cost ? `<div class="t-row cost"><span>감수</span><span>${esc(c.cost)}</span></div>` : ''}
       ${n.bal ? `<div class="t-bal ${sideOf(n.bal)}"><span>득 +${n.bal.gain}</span><i><b style="width:${(100 * n.bal.gain / (n.bal.gain + n.bal.loss || 1)).toFixed(0)}%"></b></i><span>실 −${n.bal.loss}</span><em>${sideOf(n.bal) === 'gain' ? '얻은 게 더 많은 선택' : sideOf(n.bal) === 'loss' ? '잃은 게 더 많은 선택' : '얻고 잃은 게 비슷한 선택'}</em></div>` : ''}
+      ${n.cond?.length ? `<ul class="t-cond">${n.cond.map(c => `<li>${esc(c.text)}</li>`).join('')}</ul>` : ''}
       ${weight ? `<div class="t-links">무게 · ${weight}</div>` : ''}
       ${mine.length ? `<ul class="t-why">${mine.slice(0, 3).map(l => `<li class="${l.reasons[0].kind}">${esc(l.from.step === n.step ? l.to.label : l.from.label)} · ${l.score}점</li>`).join('')}</ul>` : ''}`;
     showDock();
