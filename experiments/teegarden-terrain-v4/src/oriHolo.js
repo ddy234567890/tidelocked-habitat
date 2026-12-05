@@ -76,6 +76,18 @@ export function mountOriHolo(host, url, { onReady } = {}) {
   const holoMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, vertexColors: true });
   const depthMat = new THREE.ShaderMaterial({ uniforms: U, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, vertexShader: DEPTH_VERT, fragmentShader: 'void main(){gl_FragColor=vec4(0.);}', colorWrite: false }); // 뒤쪽 면이 비치지 않게 먼저 깊이만
   const ptsMat = new THREE.PointsMaterial({ color: '#8FC1FF', size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  // 12-06: 몸통 점들이 제각각 불규칙하게 반짝인다 — 두 사인파를 곱해 가끔만 겹쳐 밝아지게 (점마다 박자 aTw 가 다름)
+  ptsMat.onBeforeCompile = sh => {
+    sh.uniforms.uTime = U.uTime;
+    sh.vertexShader = 'attribute float aTw;\nuniform float uTime;\nvarying float vTw;\n' + sh.vertexShader.replace('#include <logdepthbuf_vertex>', `
+      float twA = sin(uTime * (0.25 + aTw * 0.7) + aTw * 91.0);
+      float twB = sin(uTime * (0.8 + fract(aTw * 7.3) * 1.2) + aTw * 17.0);
+      float sp = max(0.0, twA * twB);
+      vTw = 0.35 + 2.6 * sp * sp * sp;
+      gl_PointSize *= 0.8 + 0.3 * min(vTw, 2.0);
+      #include <logdepthbuf_vertex>`);
+    sh.fragmentShader = 'varying float vTw;\n' + sh.fragmentShader.replace('#include <premultiplied_alpha_fragment>', 'gl_FragColor.rgb *= vTw;\n#include <premultiplied_alpha_fragment>');
+  };
   // 패널이 펼쳐지면 드러나는 안쪽 몸통 (흐린 공)
   const coreMat = new THREE.MeshBasicMaterial({ color: '#1450D8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   // 아래 받침 빛 고리
@@ -109,7 +121,7 @@ void main(){
     eyeU.uOpen.value = open;
     eyes.forEach((m, i) => {
       // 원래 눈 자리를 공 표면 위에서 (위아래 eyePitch, 좌우 eyeYaw) 만큼 돌린 곳. (12-05 수정: 좌우 부호가 반대라 커서 반대편을 보던 것 고침)
-      _e.set(-S.eyePitch, S.eyeYaw, 0, 'YXZ');
+      _e.set(-S.eyePitch, S.eyeYaw + S.eyeX, 0, 'YXZ');
       _v.copy(EYES[i]).setLength(EYES[i].length() + 0.014).applyEuler(_e);
       m.position.copy(_v);
       const n = _v.clone().normalize(), up = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize(), right = new THREE.Vector3().crossVectors(up, n);
@@ -131,6 +143,7 @@ void main(){
     const all = geo.attributes.position.array, cl = geo.attributes.color?.array, pa = geo.attributes._part.array, sel = [];
     for (let v = 0; v < all.length / 3; v += 3) if ((!cl || cl[v * 3] > 0.4) && pa[v] < 0.5) sel.push(all[v * 3], all[v * 3 + 1], all[v * 3 + 2]);
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(sel, 3));
+    pg.setAttribute('aTw', new THREE.Float32BufferAttribute(Float32Array.from({ length: sel.length / 3 }, Math.random), 1)); // 점마다 반짝이는 박자를 다르게
     const pts = new THREE.Points(pg, ptsMat); pts.renderOrder = 3; pts.scale.setScalar(1.004);
     model.add(plug, d, core, h, pts, eyeRig); rig.add(model);
     onReady?.();
@@ -147,7 +160,9 @@ void main(){
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ── 움직임 상태 ──
-  const S = { flapAmp: 0.38, flapBeats: 4.4, flapLen: 0.9, eyeYaw: 0, eyePitch: 0, wing: 0, wingGoal: 0, flapT: -9, hopT: -9, blinkT: -9, nextBlink: 2.2, look: 0, lookGoal: 0, nextLook: 3.5, pitch: 0, mx: 0, my: 0, mouseT: -9 };
+  const S = { flapAmp: 0.38, flapBeats: 4.4, flapLen: 0.9, eyeYaw: 0, eyePitch: 0, wing: 0, wingGoal: 0, flapT: -9, hopT: -9, blinkT: -9, nextBlink: 2.2, look: 0, lookGoal: 0, nextLook: 3.5, pitch: 0, mx: 0, my: 0, mouseT: -9, act: '', actT: -9, eyeX: 0 };
+  // 12-06: ▶▶ 를 누를 때마다 고르는 동작 (바로 전과 같은 것은 빼고 무작위). 길이(초)는 아래 frame 의 ACTS 와 같다
+  const MOVES = ['hop', 'spin', 'nod', 'tilt', 'bounce', 'flap', 'scan'];
   const onMove = e => { // 커서 위치를 로봇 기준 -1~1 로 (화면 끝까지 가도 너무 많이 돌지 않게)
     const r = host.getBoundingClientRect(); if (!r.width) return;
     const cx = r.left + r.width / 2, cy = r.top + r.height * 0.42;
@@ -162,6 +177,14 @@ void main(){
     flap() { S.flapT = (performance.now() - t0) / 1000; S.flapAmp = 0.38; S.flapBeats = 4.4; S.flapLen = 0.9; }, // 반가울 때 파닥파닥
     hop() { S.hopT = (performance.now() - t0) / 1000; },       // 다음으로 넘길 때: 붕 떠오르며 패널은 한 번만 천천히 들었다 내림 (파닥이지 않음)
     blink() { S.blinkT = (performance.now() - t0) / 1000; },
+    // 다음 장으로 넘길 때: 붕 떠오르기 · 한 바퀴 빙글 · 끄덕끄덕 · 고개 갸웃 · 통통 튀기 · 파닥파닥 · 두리번 중 하나
+    react(name) {
+      const pool = MOVES.filter(m => m !== S.act), pick = name ?? pool[Math.floor(Math.random() * pool.length)];
+      S.act = pick; S.actT = (performance.now() - t0) / 1000;
+      if (pick === 'hop') api.hop(); else if (pick === 'flap') api.flap();
+      if (pick === 'nod' || pick === 'bounce') api.blink();
+      return pick;
+    },
     dispose() { alive = false; removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); canvas.remove(); },
   };
   let glitchUntil = 0, nextGlitch = 2500, prev = 0;
@@ -196,6 +219,17 @@ void main(){
     S.eyeYaw += (clamp(wantYaw - clamp(wantYaw, BODY_YAW), 0.24) + (wantYaw - S.look) * 0.25 - S.eyeYaw) * (1 - Math.exp(-dt * 10));
     S.eyePitch += (clamp(wantPitch - clamp(wantPitch, BODY_PITCH), 0.12) + (wantPitch - S.pitch) * 0.2 - S.eyePitch) * (1 - Math.exp(-dt * 10));
     S.eyeYaw = clamp(S.eyeYaw, 0.26); S.eyePitch = clamp(S.eyePitch, 0.14);
+    // 넘길 때 고른 동작 (react). 몸이 돌고 기울고 튀는 만큼을 더한다
+    const ae = t - S.actT, ease = x => x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
+    let aY = 0, aRx = 0, aRy = 0, aRz = 0, aSq = 0; S.eyeX = 0;
+    if (!reduced && ae >= 0) {
+      if (S.act === 'spin' && ae < 1.3) { const k = ae / 1.3; aRy = ease(k) * Math.PI * 2; aY = Math.sin(k * Math.PI) * 0.08; }           // 한 바퀴 빙글
+      else if (S.act === 'nod' && ae < 1.1) { aRx = Math.sin(ae / 1.1 * Math.PI * 4) * 0.26 * (1 - ae / 1.1); }                            // 끄덕끄덕 (두 번)
+      else if (S.act === 'tilt' && ae < 1.8) { const k = Math.sin(Math.min(1, ae / 1.8) * Math.PI); aRz = k * 0.34; S.eyeX = k * 0.12; aY = k * 0.03; } // 고개 갸웃
+      else if (S.act === 'bounce' && ae < 1.1) { const k = ae / 1.1, b = Math.abs(Math.sin(k * Math.PI * 2)); aY = b * 0.11 * (1 - k * 0.5); aSq = (1 - b) * 0.07 * (1 - k); } // 통통 두 번, 내려앉을 때 살짝 납작
+      else if (S.act === 'flap' && ae < 0.9) { aY = Math.sin(ae / 0.9 * Math.PI) * 0.06; }                                                // 파닥이며 살짝 뜸
+      else if (S.act === 'scan' && ae < 1.6) { const k = ae / 1.6; aRy = Math.sin(k * Math.PI * 2) * 0.45 * Math.sin(k * Math.PI); S.eyeX = Math.sin(k * Math.PI * 2 + 0.5) * 0.2; } // 두리번
+    }
     placeEyes(U.uBlink.value);
     // 붕 떠오르기 (다음으로 넘길 때): 0.35초 만에 위로 솟았다가 1.3초 동안 출렁이며 내려앉는다
     const he = t - S.hopT, hop = he < 1.6 && !reduced ? (he < 0.35 ? Math.sin(he / 0.35 * Math.PI / 2) : Math.cos((he - 0.35) * 7) * Math.exp(-(he - 0.35) * 2.6)) * 0.22 : 0;
@@ -203,13 +237,14 @@ void main(){
       // 부유: 느리고 큰 오르내림 + 작은 흔들림을 겹치고, 몸은 움직임을 살짝 늦게 따라 기운다 (물에 뜬 듯)
       const bob = Math.sin(T * 0.9) * 0.075 + Math.sin(T * 2.3 + 1.1) * 0.012;
       const vel = Math.cos(T * 0.9) * 0.9 * 0.075;
-      model.position.y = bob + 0.03 + hop;
+      model.position.y = bob + 0.03 + hop + aY;
+      model.scale.set(1 + aSq * 0.6, 1 - aSq, 1 + aSq * 0.6);
       model.position.x = Math.sin(T * 0.37) * 0.025;
-      model.rotation.y = Math.PI + S.look; // 모델은 -Z 쪽이 얼굴이라 반 바퀴 돌려 정면을 본다
-      model.rotation.x = -vel * 1.1 + S.pitch - hop * 0.6;
-      model.rotation.z = Math.sin(T * 0.37 + 0.6) * 0.06;
+      model.rotation.y = Math.PI + S.look + aRy; // 모델은 -Z 쪽이 얼굴이라 반 바퀴 돌려 정면을 본다
+      model.rotation.x = -vel * 1.1 + S.pitch - hop * 0.6 + aRx;
+      model.rotation.z = Math.sin(T * 0.37 + 0.6) * 0.06 + aRz;
       // 바닥 빛 고리: 높이 뜨면 작고 흐려지고, 내려오면 커지고 진해진다
-      const h = Math.min(1.6, (bob + hop + 0.09) / 0.18);
+      const h = Math.min(1.6, (bob + hop + aY + 0.09) / 0.18);
       rings.forEach((r, i) => { r.scale.setScalar(1.08 - h * 0.18 + 0.03 * Math.sin(T * 2 + i)); r.material.opacity = 0.55 * fade * (1.1 - h * 0.6); });
     }
     renderer.render(scene, cam);

@@ -201,7 +201,7 @@ body.bs-hold #hud>:not(#stage),body.bs-hold #stage>:not(.window-body),body.bs-ho
 
 /* 2026-12-02 다시 수정: 브리핑 동안 행성은 어렴풋이 (스캔선이 지나가며 또렷해짐, holo-intro.js scanReveal) */
 #canvas-host{transition:opacity 1.6s linear,filter 1.6s linear}
-body.bs-dim #canvas-host{opacity:.3;filter:blur(.5px)}
+body.bs-dim #canvas-host{opacity:.42;filter:blur(.3px)} /* 12-06 사용자: 행성을 조금 더 선명하게 (.3 → .42) */
 /* 설명이 끝나면 ORI 는 왼쪽 위로 빠져 시야 밖으로 */
 #intro-brief.bs-ori-out .hb-ori{animation:bs-drift 12s ease-in-out infinite!important;translate:-30vw -75vh;opacity:0!important;
   transition:translate 2s cubic-bezier(.45,0,.7,.4),opacity .5s ease 1.5s}
@@ -224,9 +224,17 @@ body.bs-dim #canvas-host{opacity:.3;filter:blur(.5px)}
 #intro-brief .bx-ori{width:auto!important;height:300px!important;aspect-ratio:240/300;align-self:flex-end;margin:-110px 8px -24px 0!important;flex:0 0 auto;position:relative;z-index:5;pointer-events:none;filter:drop-shadow(0 0 18px rgba(30,110,255,.45))}
 #intro-brief .bx-ori svg{width:100%;height:100%}
 /* 2026-12-05: 3D 홀로그램 ORI (oriHolo.js) — 선 그림은 숨기고 조금 더 크게. 캔버스는 칸보다 조금 크게 둬서 패널이 펼쳐져도 잘리지 않게 */
-#intro-brief .bx-ori.has-holo{height:min(380px,58vh)!important;margin-top:-150px!important;filter:none}
+#intro-brief .bx-ori.has-holo{height:min(380px,58vh)!important;margin-top:-150px!important;margin-right:calc(min(380px,58vh) * .26)!important;filter:none} /* 12-06: 캔버스가 칸보다 넓고 몸을 돌리면 패널이 옆으로 나와서, 대사 글자와 겹치지 않게 오른쪽을 비운다 */
 #intro-brief .bx-ori.has-holo svg{display:none}
-#intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{padding-left:370px!important} /* 커진 ORI 가 WEEK 글자를 가리지 않게 */
+#intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{padding-left:calc(min(380px,58vh) * 1.06 + 40px)!important} /* 커진 ORI 가 WEEK 글자를 가리지 않게 */
+/* 12-06 사용자 요청: 홀로그램 ORI 뒤로 대사 상자가 비쳐 어색해서 상자(배경 · 테두리 · 탭 띠)를 없앤다. 뒤로는 별이 흐르는 우주 (글자 발광은 그대로) */
+#intro-brief .brief-box:has(.bx-ori.has-holo),
+#intro-brief .brief-box:has(.bx-ori.has-holo) .brief-body,
+#intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{background:none!important;border:0!important;border-image:none!important;box-shadow:none!important}
+#intro-brief .brief-box:has(.bx-ori.has-holo){clip-path:none!important}
+/* 12-06: 창틀처럼 보이던 것(별 칸의 테두리 · 가장자리 어둡게) 없앰 — 브리핑 전체가 하나의 우주 */
+#intro.bs-window .brief-view{border:0!important}
+#intro.bs-window .brief-view::after{display:none!important}
 #intro-brief .bx-ori .ori-holo-canvas{position:absolute;inset:-17% -17% -10%;width:134%;height:127%;display:block}
 #intro-brief .bx-ori .hb-eyes{animation:bx-blink 5s infinite}
 @keyframes bx-blink{0%,94%,100%{opacity:1}96%{opacity:.15}}

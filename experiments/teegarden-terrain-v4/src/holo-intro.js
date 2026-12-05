@@ -144,7 +144,7 @@ if (view) {
   if (oriSlot) oriSlot.classList.add("has-holo");
   const oriHolo = mountOriHolo(oriSlot ?? ori, oriModelUrl); // 눈 깜빡임 · 둘러보기 · 패널 숨쉬기는 알아서 한다
   // 다음 장(▶▶)으로 넘길 때마다 붕 떠오르며 패널을 파닥이고, 떠날 때(bs-launch · bs-ori-out)는 패널을 펼친다. 시선은 마우스 커서를 따라간다
-  document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.hop());
+  document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.react()); // 12-06: 매번 다른 동작 (oriHolo.js 의 MOVES)
   const briefEl = document.querySelector('#intro-brief');
   if (briefEl) new MutationObserver(() => oriHolo.setWings(briefEl.classList.contains('bs-launch') || briefEl.classList.contains('bs-ori-out') ? 1 : 0)).observe(briefEl, { attributes: true, attributeFilter: ['class'] });
   view.append(ori);
@@ -164,7 +164,9 @@ if (view) {
   // ── 흐르는 별 무리 (먼 별은 느리게, 가까운 별은 빠르게) ──
   const stars = document.createElement('canvas');
   stars.className = 'bs-stars'; stars.setAttribute('aria-hidden', 'true');
-  view.prepend(stars);
+  // 12-06 사용자 요청: 창처럼 보이지 않게, 별은 브리핑 화면 전체(대사 뒤까지)에 흐른다
+  const starHost = view.closest('#intro-brief') ?? view;
+  starHost.prepend(stars);
   const beam = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   beam.classList.add('bs-beam'); beam.setAttribute('aria-hidden', 'true');
   beam.innerHTML = '<defs><linearGradient id="bs-beam-g" x1="0" x2="1"><stop offset="0" stop-color="#8FC1FF" stop-opacity=".45"/><stop offset="1" stop-color="#8FC1FF" stop-opacity=".04"/></linearGradient></defs><polygon fill="url(#bs-beam-g)"/><polyline fill="none" stroke="#8FC1FF" stroke-opacity=".5" stroke-dasharray="2 6"/>';
@@ -175,7 +177,7 @@ if (view) {
   const rand = () => rnd(seed++ + 300);
   const sizeStars = () => {
     const dpr = Math.min(2, devicePixelRatio || 1);
-    W = view.clientWidth; H = view.clientHeight;
+    W = starHost.clientWidth; H = starHost.clientHeight;
     if (!W || !H) return false;
     stars.width = Math.round(W * dpr); stars.height = Math.round(H * dpr);
     stars.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -216,7 +218,7 @@ if (view) {
   };
   const frame = time => {
     const dt = Math.min(0.05, (time - (last || time)) / 1000); last = time;
-    if (W !== view.clientWidth || H !== view.clientHeight) sizeStars();
+    if (W !== starHost.clientWidth || H !== starHost.clientHeight) sizeStars();
     let m = 1;
     if (starBoost) { const u = (performance.now() - starBoost.t0) / starBoost.ms; if (u >= 1) starBoost = null; else m = 1 + (starBoost.from - 1) * (1 - u) ** 2; }
     drawStars(reduced ? 0 : dt, reduced ? 0 : time, m);
