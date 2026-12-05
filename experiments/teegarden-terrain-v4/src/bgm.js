@@ -280,8 +280,47 @@ function accessGranted() {
   setTimeout(() => { out.disconnect(); echo.disconnect(); back.disconnect(); wet.disconnect(); }, 3500);
 }
 
+// ── 탐사 화면 이동 '슈욱' (2026-12-05 사용자 요청) ──
+// 접속 화면(탐사)에서 시점이 다른 천체로 옮겨 갈 때 · 같은 항성계 행성 사이 · 지구 ↔ 티가든 이동 때 바람 소리.
+// 목적지 확정 뒤 본편으로 넘어가는 이동에는 쓰지 않는다. prologue-access.html 이 parent.sfx.whoosh(이동 시간 ms) 를 부른다.
+// 외부 음원 없이 코드로 만든다: 하얀 잡음을 좁은 대역으로 걸러, 그 대역이 낮음 → 높음 → 낮음으로 쓸려 가며 커졌다 잦아든다.
+// 소리 길이는 이동 시간에 맞추되 너무 길게 끌지 않게 0.9~2.6초. 왼쪽 → 오른쪽으로 살짝 지나간다.
+// 크기 0.24: 약 -30 LUFS 로 ping 보다 조금 작게 (배경을 스치는 느낌). 긴 이동은 조금 낮고 묵직하게
+let noiseBuffer = null;
+function whoosh(ms = 1800) {
+  const ac = context();
+  if (!ac) return;
+  if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {});
+  if (!noiseBuffer) {
+    noiseBuffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const d = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const long = ms > 3000, dur = Math.min(Math.max(ms / 1000 * (long ? 0.5 : 0.85), 0.9), 2.6);
+  const t0 = ac.currentTime + 0.01, peakAt = t0 + dur * 0.4, end = t0 + dur;
+  const src = ac.createBufferSource(), band = ac.createBiquadFilter(), env = ac.createGain();
+  src.buffer = noiseBuffer; src.loop = true; src.playbackRate.value = 0.9 + Math.random() * 0.2;
+  band.type = 'bandpass'; band.Q.value = 0.9;
+  const [low, high, tail] = long ? [200, 1300, 350] : [300, 1800, 500];
+  band.frequency.setValueAtTime(low, t0);
+  band.frequency.exponentialRampToValueAtTime(high, peakAt);
+  band.frequency.exponentialRampToValueAtTime(tail, end);
+  env.gain.setValueAtTime(0.0001, t0);
+  env.gain.exponentialRampToValueAtTime(long ? 0.26 : 0.24, peakAt);
+  env.gain.exponentialRampToValueAtTime(0.0001, end);
+  let last = env;
+  if (ac.createStereoPanner) {
+    const pan = ac.createStereoPanner();
+    pan.pan.setValueAtTime(-0.35, t0); pan.pan.linearRampToValueAtTime(0.35, end);
+    env.connect(pan); last = pan;
+  }
+  src.connect(band); band.connect(env); last.connect(ac.destination);
+  src.start(t0); src.stop(end + 0.05);
+  src.onended = () => { src.disconnect(); band.disconnect(); env.disconnect(); if (last !== env) last.disconnect(); };
+}
+
 let lastConfirm = -1;
-window.sfx = { granted: accessGranted, confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
+window.sfx = { granted: accessGranted, whoosh, confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
   select: () => { lastConfirm = performance.now(); playSfx('select'); }, // 같은 클릭에 ping 이 겹치지 않게 lastConfirm 도 적는다
   ping: () => playSfx('ping'), key: () => typeKey(), tick: typeTick };
 
