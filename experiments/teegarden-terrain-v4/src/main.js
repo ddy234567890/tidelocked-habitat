@@ -1017,7 +1017,7 @@ try {
   //   등장(14초): 시야가 왼쪽을 보고 있다가 아주 천천히 오른쪽으로 돌아, 행성이 오른쪽 끝에서 스르르 들어와 절반쯤 걸친 채 멈춘다 (크기는 4%만 다가옴).
   //   선택 시작: 시야가 행성 쪽으로 돌아가며(살짝 기울었다 펴짐) 행성이 가운데로 온다
   // 2026-12-06 사용자 요청: 행성을 더 크게, 다가오는 것처럼 — 멀리(거리 1.9배)서 시작해 첫 화면보다 가까이(0.6배, 사용자: 대사 뒤로 와도 괜찮음) 다가와 멈춘다. 선택 시작이면 원래 거리로 돌아간다
-  const ENTER_MS = 10000, APPROACH_MS = 35000, LAUNCH_MS = 2200, ROLL = THREE.MathUtils.degToRad(4), FAR = 1.1, CLOSE = 0.6; // 12-06: 화면 안으로는 10초에 들어오고, 다가오기는 35초 동안, 처음부터 크게(1.1배) — 시야를 돌리면 이미 큰 행성이 서서히 보임 (대사 5장을 읽는 동안 천천히)
+  const ENTER_MS = 10000, APPROACH_MS = 35000, LAUNCH_MS = 2200, ROLL = THREE.MathUtils.degToRad(4), FAR = 1.1, CLOSE = 0.45, EDGE_OUT = 1.1; // 12-06: 화면 안으로는 10초에 들어오고, 다가오기는 35초 동안, 처음부터 크게(1.1배) — 시야를 돌리면 이미 큰 행성이 서서히 보임 (대사 5장을 읽는 동안 천천히)
   let arrival = null;
   document.addEventListener('brief:planet', () => { arrival ??= { start: performance.now() }; });
   document.addEventListener('brief:launch', () => { if (arrival) arrival.launch ??= performance.now(); });
@@ -1030,7 +1030,7 @@ try {
     const e = reducedMotion ? 1 : ease(since / ENTER_MS), a = reducedMotion ? 1 : ease(since / APPROACH_MS);
     const l = arrival.launch == null ? 0 : reducedMotion ? 1 : smooth(0, 1, (time - arrival.launch) / LAUNCH_MS);
     const dist = (FAR + (CLOSE - FAR) * a) * (1 - l) + l; // 다가오는 속도도 끝으로 갈수록 느려진다
-    const edge = halfWide, outside = halfWide + Math.asin(Math.min(1, (PLANET_RADIUS * 1.15) / (near * dist))); // 행성 가운데가 오른쪽 끝 / 행성이 완전히 화면 밖
+    const edge = halfWide * EDGE_OUT, outside = halfWide + Math.asin(Math.min(1, (PLANET_RADIUS * 1.15) / (near * dist))); // 행성 가운데가 오른쪽 끝 / 행성이 완전히 화면 밖
     let yaw = outside + (edge - outside) * e, roll = 0, amount = 0; // 화면 안으로는 먼저 들어오고, 그 뒤로도 계속 다가온다
     camera.position.copy(home.position).sub(home.target).multiplyScalar(dist).add(home.target);
     if (arrival.launch != null) {
