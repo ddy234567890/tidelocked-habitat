@@ -192,6 +192,7 @@ const SFX = {
   confirm: { src: 'web/sfx-confirm.mp3', volume: 0.25, rate: 0.7 }, // rate: 재생 빠르기 = 높낮이. 2026-12-04 사용자 요청으로 낮게 (약 6음 아래)
   ping: { src: 'web/sfx-ping.mp3', volume: 0.35 },
   type: { src: 'web/sfx-type.mp3', volume: 0.8 },
+  wind: { src: 'web/sfx-wind.mp3', volume: 0.085 }, // 탐사 화면 이동 '슈욱' (아래 whoosh)
   // 2026-12-04 사용자 요청: 육각형 선택지를 누를 땐 확인음 대신 차분한 '달칵' (코드로 한 번 만들어 둔 파일, 외부 음원 아님)
   select: { src: 'web/sfx-select.wav', volume: 0.4, rate: 0.7 },
 };
@@ -280,8 +281,19 @@ function accessGranted() {
   setTimeout(() => { out.disconnect(); echo.disconnect(); back.disconnect(); wet.disconnect(); }, 3500);
 }
 
+// ── 탐사 화면 이동 '슈욱' (2026-12-05 사용자 요청) ──
+// 접속 화면(탐사)에서 시점이 다른 천체로 옮겨 갈 때 · 같은 항성계 행성 사이 · 지구 ↔ 티가든 이동 때 바람 소리.
+// 목적지 확정 뒤 본편으로 넘어가는 이동에는 쓰지 않는다. prologue-access.html 이 parent.sfx.whoosh(이동 시간 ms) 를 부른다.
+// 소리: public/web/sfx-wind.mp3 「Exploration Wind Smooth New 2s」 (팀이 ChatGPT로 만든 음원, 2초).
+// 크기 0.085: 원본이 매우 커서(짧은 소리 기준 약 -8 LUFS) 약 -30 LUFS 로 줄여 ping 보다 조금 작게 (배경을 스치는 느낌).
+// 긴 이동(3초 넘게)은 조금 느리게 틀어 길고 낮고 묵직하게 (0.75배 → 약 2.7초)
+function whoosh(ms = 1800) {
+  const long = ms > 3000;
+  playSfx('wind', { rate: (long ? 0.75 : 1) * (0.97 + Math.random() * 0.06), gain: long ? 1.1 : 1 });
+}
+
 let lastConfirm = -1;
-window.sfx = { granted: accessGranted, confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
+window.sfx = { granted: accessGranted, whoosh, confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
   select: () => { lastConfirm = performance.now(); playSfx('select'); }, // 같은 클릭에 ping 이 겹치지 않게 lastConfirm 도 적는다
   ping: () => playSfx('ping'), key: () => typeKey(), tick: typeTick };
 
