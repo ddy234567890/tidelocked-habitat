@@ -183,14 +183,14 @@ const stage = $('#face-stage');
 // 출처 표기(#crew-credit)는 지금 보이는 얼굴 모델의 것을 쓴다 (onModel)
 const first = faceFor(null);
 const panel = createFacePanel({
-  container: stage, getBody: current, getBias: faceBias, modelUrl: first.url, modelOptions: { landmarks: first.landmarks, credit: first.credit },
+  container: stage, getBody: current, getBias: faceBias, modelUrl: first.url, modelOptions: first.options,
   style: 'surface', onModel: (info) => { $('#crew-credit').textContent = creditLine(info.credit); },
 });
-setTimeout(() => panel.preload(CREW_FACES.map(f => [f.url, { landmarks: f.landmarks, credit: f.credit }])), 1500);
+setTimeout(() => panel.preload(CREW_FACES.map(f => [f.url, f.options])), 1500);
 let shownFace = first;
 function showFace() {
   const f = faceFor(person); if (f === shownFace) return;
-  shownFace = f; panel.loadUrl(f.url, { landmarks: f.landmarks, credit: f.credit }).catch(() => {});
+  shownFace = f; panel.loadUrl(f.url, f.options).catch(() => {});
 }
 
 // ── 팝업: 같은 얼굴 화면(표면 보기)을 팝업 안으로 옮겼다가 닫으면 제자리로 ──

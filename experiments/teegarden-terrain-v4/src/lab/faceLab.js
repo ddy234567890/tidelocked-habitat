@@ -29,12 +29,16 @@ const SHOTS = [
   ['기본 (버릇)', (i) => ({ weights: FACES[i] })],
   ['눈 감음', () => ({ weights: { eyeBlinkLeft: 1, eyeBlinkRight: 1 } })],
   ['입 벌림', () => ({ weights: { jawOpen: 0.7 } })],
+  ['입 최대 (1.0)', () => ({ weights: { jawOpen: 1, mouthStretchLeft: 0.4, mouthStretchRight: 0.4 } })],
+  ['이 악물기', () => ({ weights: { mouthStretchLeft: 0.8, mouthStretchRight: 0.8, mouthUpperUpLeft: 0.6, mouthUpperUpRight: 0.6, mouthLowerDownLeft: 0.6, mouthLowerDownRight: 0.6, noseSneerLeft: 0.4, noseSneerRight: 0.4, browDownLeft: 0.5, browDownRight: 0.5, eyeSquintLeft: 0.6, eyeSquintRight: 0.6 } })],
   ['힘들어함', (i) => ({ weights: add(FACES[i], TIRED), head: { pitch: 0.06 }, fx: { tired: 0.5 } })],
   ['찡그림 (아픔)', () => ({ weights: WINCE })],
   ['쓰러짐', () => ({ weights: add(DOWN, WINCE), head: { pitch: 0.32 + 0.12, roll: 0.32, yaw: 0.14, lift: -0.05 }, fx: { pallor: 0.75, tired: 1 } })],
   ['고개 (걷기·둘러보기)', () => ({ weights: { mouthSmileLeft: 0.2, mouthSmileRight: 0.2 }, head: { yaw: 0.35, roll: 0.06, pitch: -0.05 } })],
 ];
 
+// 주소 끝에 ?nogain 을 붙이면 표정 과장 배율 없이(원래 변형량으로) 그린다: 비교용
+const NOGAIN = new URLSearchParams(location.search).has('nogain');
 const $ = (s) => document.querySelector(s);
 const grid = $('#fl-grid'), status = $('#fl-status');
 $('#fl-tone').addEventListener('change', (e) => document.body.classList.toggle('tone', e.target.checked));
@@ -47,7 +51,7 @@ const report = [];
 for (const [n, f] of ROWS.entries()) {
   const i = f.bias;
   status.textContent = `${n + 1} / ${ROWS.length} 그리는 중 · ${f.id}`;
-  await panel.loadUrl(f.url, { landmarks: f.landmarks, credit: f.credit });
+  await panel.loadUrl(f.url, NOGAIN ? { ...f.options, exprGain: null } : f.options);
   const info = panel.info;
   const name = document.createElement('div'); name.className = 'n';
   name.innerHTML = `${f.label}<small>${f.id}</small><small>${creditLine(info.credit)}</small>`;

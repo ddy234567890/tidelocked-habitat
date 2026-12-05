@@ -3,7 +3,7 @@ body.lab{margin:0;background:#02040C;color:#DCE6FF;font:14px/20px system-ui,sans
 header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;margin-bottom:12px}
 h1{margin:0;font-size:20px;font-weight:400;color:#8FC1FF}
 #fl-status{margin:0;color:#6A8CC8}
-#fl-grid{display:grid;grid-template-columns:150px repeat(7,128px);gap:4px;align-items:center}
+#fl-grid{display:grid;grid-template-columns:150px repeat(9,128px);gap:4px;align-items:center}
 #fl-grid .h{color:#6A8CC8;font-size:12px;text-align:center}
 #fl-grid .n{font-size:12px;line-height:16px}
 #fl-grid .n small{display:block;color:#6A8CC8}

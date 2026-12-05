@@ -213,6 +213,7 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
     const { meshes: ms } = collectMorphMeshes(root);
     const names = [...new Set(ms.flatMap(m => Object.keys(m.morphTargetDictionary)))];
     const r = autoMap(names);
+    if (extra.exprGain && !scan.rigged) gainMorphs(ms, r.map, extra.exprGain);
     const skin = new Set(ms);
     root.traverse(o => { if (o.isMesh && (o.name === 'Neck' || skin.has(o))) skin.add(o); });
     for (const m of skin) { deriveMasks(m, r.map); for (const mt of [].concat(m.material)) if (mt.isMeshStandardMaterial) patchSkin(mt, U); }
@@ -226,6 +227,29 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
     const S = { root, meshes: ms, names, r, eyes: ey, scan, drops: null, holo: null, density: null };
     root.userData.facePrep = S;
     return S;
+  }
+
+  /**
+   * 블렌드셰이프가 원래 들어 있는 모델의 표정 변형량을 키워요 (2026-12-05 사용자: 다른 에셋들도 표정을 좀 더 과장되게).
+   * 가중치는 1에서 잘리니 가중치 대신 변형(morph 델타) 자체를 배율만큼 늘려요. 점 구름은 이 뒤에 만들어서 같이 커져요.
+   * gain: 숫자 하나, 또는 { '*': 기본 배율, 기준 이름: 그 표정만의 배율 } (예: 눈 감기는 1 = 그대로)
+   */
+  function gainMorphs(ms, map, gain) {
+    const G = typeof gain === 'number' ? { '*': gain } : gain;
+    const canon = new Map(Object.entries(map).filter(([, v]) => v).map(([c, v]) => [v, c]));
+    for (const m of ms) {
+      const geo = m.geometry; if (geo.userData.exprGain) continue; geo.userData.exprGain = G;
+      for (const [name, i] of Object.entries(m.morphTargetDictionary)) {
+        const c = canon.get(name), k = c !== undefined && G[c] !== undefined ? G[c] : G['*'] ?? 1;
+        if (k === 1) continue;
+        for (const key of ['position', 'normal']) {
+          const a = geo.morphAttributes[key]?.[i]; if (!a) continue;
+          const arr = a.array; for (let j = 0; j < arr.length; j++) arr[j] *= k;
+          a.needsUpdate = true;
+        }
+      }
+      geo.boundingBox = null; geo.boundingSphere = null;
+    }
   }
 
   function useModel(root, source, name, extra = {}) {
@@ -299,7 +323,7 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
   // .glb 또는 base64로 감싼 .glb.b64.txt (.glb를 바로 올릴 수 없는 곳에서 써요)
   // 한 번 불러온 모델은 주소별로 기억해 둔다: 대원을 바꿀 때 다시 받거나 다시 준비하지 않아 깜빡이지 않는다
   const cache = new Map();
-  function fetchModel(url, { landmarks, credit: givenCredit } = {}) {
+  function fetchModel(url, { landmarks, credit: givenCredit, exprGain } = {}) {
     if (cache.has(url)) return cache.get(url);
     const job = (async () => {
       let gltf;
@@ -312,7 +336,7 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
       // 같은 이름의 곁 파일: face.glb → face.landmarks.json (얼굴 기준점), face.credit.json (출처 표기)
       if (!landmarks) landmarks = await sidecar(url, '.landmarks.json');
       const credit = givenCredit || creditOf(gltf) || await sidecar(url, '.credit.json');
-      const S = prepare(gltf.scene, { landmarks, credit });
+      const S = prepare(gltf.scene, { landmarks, credit, exprGain });
       // 텍스처를 미리 GPU 에 올려 둔다 (처음 보여 줄 때 멈칫하지 않게)
       S.root.traverse(o => { if (o.isMesh) for (const mt of [].concat(o.material)) if (mt.map) renderer.initTexture(mt.map); });
       return { root: S.root, name: url.split('/').pop().replace(/\.b64\.txt$/i, ''), landmarks, credit };

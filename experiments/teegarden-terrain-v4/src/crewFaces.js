@@ -14,11 +14,19 @@ const credits = import.meta.glob('./assets/face/crew/*.credit.json', { eager: tr
 const ORDER = ['Female_Adult_11', 'Male_Adult_14', 'Female_Adult_13', 'Male_Adult_10', 'Female_Adult_03',
   'Male_Adult_12', 'Female_Adult_09', 'Male_Adult_05', 'Female_Adult_05', 'Male_Adult_07'];
 
+// Rocketbox 표정 과장 배율 (2026-12-05 사용자: 다른 에셋들도 표정을 좀 더 과장되게). 원래 얼굴은 scanRig 가 이미 2배로 합성해서 그대로 둔다.
+// 표정 변형량(morph)을 키우는 배율이다 (facePanel gainMorphs). 눈 감기는 1 이면 딱 감기므로 키우지 않고, 시선(눈알 돌리기)도 그대로 둔다.
+// 모델마다 바꿀 때는 EXPR_GAIN_BY 에 { 기준 이름: 배율 } 을 더한다.
+const EXPR_GAIN = { '*': 1.7, eyeBlinkLeft: 1, eyeBlinkRight: 1,
+  eyeLookUpLeft: 1, eyeLookUpRight: 1, eyeLookDownLeft: 1, eyeLookDownRight: 1, eyeLookInLeft: 1, eyeLookInRight: 1, eyeLookOutLeft: 1, eyeLookOutRight: 1 };
+const EXPR_GAIN_BY = {};
+
+const face = (id, url, landmarks, credit, exprGain) => ({ id, url, landmarks, credit, exprGain, options: { landmarks, credit, exprGain } });
 export const CREW_FACES = [
-  { id: 'face', url: origUrl, landmarks: origLandmarks, credit: origCredit },
+  face('face', origUrl, origLandmarks, origCredit, null),
   ...ORDER.map(id => {
     const at = `./assets/face/crew/${id}`;
-    return { id, url: glbs[`${at}.glb`], landmarks: lms[`${at}.landmarks.json`], credit: credits[`${at}.credit.json`] };
+    return face(id, glbs[`${at}.glb`], lms[`${at}.landmarks.json`], credits[`${at}.credit.json`], { ...EXPR_GAIN, ...EXPR_GAIN_BY[id] });
   }),
 ];
 

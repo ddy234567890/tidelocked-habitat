@@ -211,6 +211,7 @@
 | crew/Female_Adult_05.glb | Female_Adult_05 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_05 | 위와 같음 | MIT | 대원 10 |
 | crew/*.landmarks.json, crew/*.credit.json | (변환할 때 자동 생성) | `scripts/faces/rb2glb.mjs` | 팀 | - | 얼굴 기준점(눈 감기·입꼬리·턱 표정에서 계산)과 출처 정보. 얼굴 창 아래 출처 줄에 지금 보이는 모델 이름이 나와요 |
 
+- Rocketbox 얼굴은 게임에서 불러올 때 표정 변형량을 1.7배로 키워요 (눈 감기·시선은 그대로). 파일은 원본 변형량 그대로예요.
 - 대원 01~10 이 남녀 5명씩이 되도록 원래 얼굴(남) 뒤에 여·남을 번갈아 두었어요. 사람이 11명보다 많으면 대원 01 얼굴부터 다시 돌아요.
 
 ## Teegarden c 선지용 (2026-11-25, experiments/teegarden-terrain-v4/src/models)
