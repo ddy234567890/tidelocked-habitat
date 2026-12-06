@@ -163,7 +163,9 @@ function spaceImage(){
   const w=4096,h=2048,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
   x.fillStyle='#010208';x.fillRect(0,0,w,h);
   const band=u=>h*.5+Math.sin(u/w*Math.PI*2)*h*.16+Math.sin(u/w*Math.PI*6)*h*.03;
-  const blob=(cx,cy,r,col,a)=>{const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col.replace('A',a));g.addColorStop(1,col.replace('A',0));x.fillStyle=g;x.fillRect(cx-r,cy-r,2*r,2*r);};
+  const blob1=(cx,cy,r,col,a)=>{const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col.replace('A',a));g.addColorStop(1,col.replace('A',0));x.fillStyle=g;x.fillRect(cx-r,cy-r,2*r,2*r);};
+  // 구에 감으면 그림의 왼쪽 끝과 오른쪽 끝이 맞닿는다: 끝에 걸친 성운은 반대쪽에도 이어 그려 이음매가 안 보이게
+  const blob=(cx,cy,r,col,a)=>{blob1(cx,cy,r,col,a);if(cx-r<0)blob1(cx+w,cy,r,col,a);if(cx+r>w)blob1(cx-w,cy,r,col,a);};
   x.globalCompositeOperation='lighter';
   for(let i=0;i<260;i++){const u=Math.random()*w;blob(u,band(u)+(Math.random()-.5)*h*.18*Math.random(),80+Math.random()*240,rnd(['rgba(20,80,216,A)','rgba(30,79,176,A)','rgba(18,40,140,A)']),.018+Math.random()*.022);}
   x.globalCompositeOperation='source-over';
@@ -171,7 +173,7 @@ function spaceImage(){
   for(let i=0;i<9000;i++){x.globalAlpha=.22+Math.random()*.55;x.fillStyle=Math.random()<.85?'#C8D6F5':'#8FC1FF';x.fillRect(Math.random()*w,Math.random()*h,1,1);}
   for(let i=0;i<6000;i++){const u=Math.random()*w;x.globalAlpha=.2+Math.random()*.5;x.fillStyle='#C8D6F5';x.fillRect(u,band(u)+(Math.random()+Math.random()-1)*h*.1,1,1);}
   x.globalAlpha=1;
-  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;t.wrapS=THREE.RepeatWrapping;return t;
 }
 const sky=new THREE.Mesh(new THREE.SphereGeometry(5000,48,32),new THREE.MeshBasicMaterial({map:spaceImage(),side:THREE.BackSide,fog:false}));
 sky.rotation.z=.35;scene.add(sky);
