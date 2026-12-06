@@ -31,59 +31,33 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,8,.75) 100%)}
 #crt::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(61,139,255,.06) 1px,transparent 1.4px) 0 0/6px 6px;mix-blend-mode:screen}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:4}
-.frame{position:absolute;inset:10px;border:1px solid rgba(30,79,176,.45)}
-.frame i{position:absolute;width:18px;height:18px;border:2px solid var(--deep)}
-.frame i:nth-child(1){left:-2px;top:-2px;border-right:0;border-bottom:0}.frame i:nth-child(2){right:-2px;top:-2px;border-left:0;border-bottom:0}
-.frame i:nth-child(3){left:-2px;bottom:-2px;border-right:0;border-top:0}.frame i:nth-child(4){right:-2px;bottom:-2px;border-left:0;border-top:0}
 .box{background:rgba(2,4,12,.84);border:1px solid var(--line);box-shadow:0 0 18px -6px rgba(61,139,255,.6),inset 0 0 24px -12px rgba(61,139,255,.5)}
-.h{color:var(--edge);font-size:13px;letter-spacing:.02em}.h::before{content:"> ";color:var(--deep)}
+.h{color:var(--edge);font-size:13px}
 .hi{color:var(--hi)}.dim{color:#3c5487}
 </style>
 <div id="crt"></div>
 <div id="hud">
-  <div class="frame"><i></i><i></i><i></i><i></i></div>
-
   <style>
-  #top{position:absolute;top:22px;left:28px;right:28px;display:flex;gap:22px;align-items:center;font-size:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
-  #top b{font-weight:normal;color:var(--hi)}#top .tag{background:var(--head);color:var(--hi);padding:1px 8px}
-  #top .sp{flex:1}#top .blink{color:var(--deep);animation:bl 1.2s steps(2) infinite}
-  @keyframes bl{50%{opacity:0}}
-  </style>
-  <div id="top"><span class="tag">ORI://ARCHIVE</span><span>v7.777</span><span>USER: <b>GUEST</b></span><span>NODE: <b>TEEGARDEN·COLONY</b></span>
-    <span class="sp"></span><span>SESSION: <b id="sess">0x7777</b></span><span>UPTIME: <b id="up">00:00:00</b></span><span class="blink">■</span></div>
-
-  <style>
-  #side{position:absolute;top:66px;left:28px;width:260px;bottom:32px;display:flex;flex-direction:column;gap:12px}
+  #title{position:absolute;top:22px;left:28px;font-weight:normal;font-size:24px;line-height:1.2;color:var(--hi)}
+  #side{position:absolute;top:70px;left:28px;width:240px;bottom:32px;display:flex;flex-direction:column;gap:12px}
   #side .box{padding:12px 14px}
   #side dl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin-top:8px;font-size:13px}
   #side dd{color:var(--hi);text-align:right}
-  .bar{display:grid;grid-template-columns:1fr auto;margin-top:7px;font-size:13px}.bar span:last-child{text-align:right;color:var(--hi)}
-  .bar code{grid-column:1/3;font:inherit;letter-spacing:.06em}
+  .bar{display:grid;grid-template-columns:1fr auto;margin-top:8px;font-size:13px}.bar span:last-child{text-align:right;color:var(--hi)}
+  .bar i{grid-column:1/3;height:3px;margin-top:4px;background:rgba(30,79,176,.35);position:relative}.bar i b{position:absolute;inset:0 auto 0 0;background:currentColor}
   #feed{flex:1;overflow:hidden;display:flex;flex-direction:column}
-  #feed ol{list-style:none;margin-top:8px;font-size:12px;flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
-  #feed li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:in .4s}#feed li em{font-style:normal;color:#3c5487}
+  #feed ol{list-style:none;margin-top:8px;font-size:13px;flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+  #feed li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:in .4s}
+  #feed .empty{color:#3c5487;font-size:12px}
   @keyframes in{from{opacity:0;transform:translateY(6px)}}
   </style>
+  <h1 id="title">이제는 더 이상 물러날 곳이 없다!</h1>
   <aside id="side">
-    <div class="box"><div class="h">ARCHIVE_OVERVIEW</div>
-      <dl><dt>연결된 기록</dt><dd id="oTotal">—</dd><dt>실제 플레이</dt><dd id="oReal">—</dd><dt>예시 카드</dt><dd id="oSample">—</dd><dt>Teegarden b</dt><dd id="oB">—</dd><dt>Teegarden c</dt><dd id="oC">—</dd><dt>기록 사이 연결선</dt><dd id="oLinks">—</dd><dt>상태</dt><dd id="oState" style="color:var(--deep)">CONNECTING</dd></dl></div>
-    <div class="box"><div class="h">ENDING_STATUS</div><div id="bars"></div></div>
-    <div class="box" id="feed"><div class="h">LOG_FEED / INCOMING</div><ol id="feedList"></ol></div>
+    <div class="box"><div class="h">기록</div>
+      <dl><dt>전체</dt><dd id="oTotal">—</dd><dt>실제 플레이</dt><dd id="oReal">—</dd><dt>예시</dt><dd id="oSample">—</dd><dt>Teegarden b</dt><dd id="oB">—</dd><dt>Teegarden c</dt><dd id="oC">—</dd></dl></div>
+    <div class="box"><div class="h">결말</div><div id="bars"></div></div>
+    <div class="box" id="feed"><div class="h">최근 기록</div><ol id="feedList"></ol></div>
   </aside>
-
-  <style>
-  #boot{position:absolute;top:66px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 640px));padding:14px 18px;font-size:13px;transition:opacity .6s}
-  #boot h1{font-weight:normal;font-size:26px;color:var(--hi);line-height:1.2;margin:2px 0 4px}
-  #boot p{min-height:1.55em}#boot .ok{color:var(--edge)}
-  #prog{height:8px;border:1px solid var(--line);margin:6px 0;position:relative}#prog i{position:absolute;inset:1px;width:0;background:repeating-linear-gradient(90deg,var(--deep) 0 6px,transparent 6px 8px)}
-  #boot.done #bootLog{display:none}
-  </style>
-  <section id="boot" class="box">
-    <div class="dim">ENDING ARCHIVE · 먼저 떠난 연구원들의 결과 기록</div>
-    <h1>이제는 더 이상 물러날 곳이 없다!</h1>
-    <div id="bootLog"><p id="b1"></p><div id="prog"><i></i></div><p id="b2"></p></div>
-    <p id="b3" class="ok"></p>
-  </section>
 
   <style>
   #labels div{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-size:14px;padding:4px 10px;background:rgba(2,4,12,.65);border:1px solid currentColor}
@@ -92,45 +66,42 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   <div id="labels"></div>
 
   <style>
-  #cmd{position:absolute;bottom:32px;left:300px;right:28px;display:flex;align-items:center;gap:10px;padding:10px 14px;pointer-events:auto;flex-wrap:wrap}
-  #cmd .ps{color:var(--edge)}#cmd label{color:#3c5487;font-size:12px}
+  #cmd{position:absolute;bottom:32px;left:284px;right:28px;display:flex;align-items:center;gap:10px;padding:10px 14px;pointer-events:auto;flex-wrap:wrap}
+  #cmd label{color:var(--text);font-size:13px}
   #cmd select,#cmd input{background:var(--bg0);border:1px solid var(--line);padding:7px 10px;font-size:13px;color:var(--hi);min-height:36px}
   #cmd select:focus,#cmd input:focus,#cmd button:focus-visible{outline:1px solid var(--edge)}
-  #cmd input{width:130px}
+  #cmd input{width:140px}
   #cmd button{background:var(--head);border:1px solid var(--deep);color:var(--hi);padding:7px 14px;min-height:36px;cursor:var(--cur-pointer)}
   #cmd button:hover{background:var(--deep)}
-  #cmd a#play{color:var(--edge);text-decoration:none;border:1px solid var(--line);padding:7px 12px;min-height:36px;display:inline-flex;align-items:center}#cmd a#play:hover{border-color:var(--edge)}
-  #cmd .sp{flex:1}#cmd .hint{font-size:11px;color:#3c5487}@media(max-width:1500px){#cmd .hint{display:none}}
+  #cmd a#play{color:var(--edge);text-decoration:none;border:1px solid var(--line);padding:7px 12px;min-height:36px;display:inline-flex;align-items:center;margin-left:auto}#cmd a#play:hover{border-color:var(--edge)}
   </style>
   <div id="cmd" class="box">
-    <span class="ps">ori@archive:~$</span>
-    <label for="myEnd">query --ending</label><select id="myEnd"></select>
-    <label for="nick">find --nick</label><input id="nick" maxlength="10" placeholder="닉네임으로 찾기">
-    <button id="add">SEARCH ▸ 내 카드 찾기</button>
-    <a id="play" href="../">▶ 게임 하러 가기</a>
-    <span class="sp"></span><span class="hint">드래그 둘러보기 · 휠 확대 · 카드 클릭 기록 열기</span>
+    <label for="myEnd">결말</label><select id="myEnd"></select>
+    <label for="nick">닉네임</label><input id="nick" maxlength="10">
+    <button id="add">찾기</button>
+    <a id="play" href="../">게임 하러 가기</a>
   </div>
 
   <style>
-  #panel{position:absolute;right:28px;top:66px;width:340px;max-height:calc(100% - 150px);overflow:auto;pointer-events:auto;transform:translateX(130%);transition:transform .35s;background:#02040C;
+  #panel{position:absolute;right:28px;top:22px;width:340px;max-height:calc(100% - 110px);overflow:auto;pointer-events:auto;transform:translateX(130%);transition:transform .35s;background:#02040C;
     border:1px solid var(--pc);box-shadow:0 0 28px -4px var(--pc),0 0 2px var(--pc);padding:8px}
   #panel.open{transform:none}
   #pCv{display:block;width:100%;aspect-ratio:300/372;filter:drop-shadow(0 0 3px var(--pc))}
   #pQuote{margin:10px 6px 0;font-size:13px;border-left:2px solid var(--pc);padding-left:10px;color:var(--pc)}
   #panel .acts{display:flex;gap:6px;margin:10px 4px 4px}
   #panel .acts button{background:transparent;color:var(--pc);border:1px solid var(--pc);padding:9px 12px;cursor:var(--cur-pointer);min-height:44px;text-shadow:0 0 6px var(--pc)}
-  #logBtn{flex:1;display:flex;justify-content:space-between;align-items:center}
-  #logBtn span{font-size:11px;opacity:.7}#panel .acts button:hover{background:color-mix(in srgb,var(--pc) 16%,transparent)}
+  #logBtn{flex:1}
+  #panel .acts button:hover{background:color-mix(in srgb,var(--pc) 16%,transparent)}
   </style>
   <div id="panel">
     <canvas id="pCv" width="600" height="744" aria-label="기록 카드"></canvas>
     <blockquote id="pQuote"></blockquote>
-    <div class="acts"><button id="logBtn">되돌아보기 ▸ <span>15개 선택 지도</span></button><button id="close" aria-label="닫기">✕</button></div>
+    <div class="acts"><button id="logBtn">되돌아보기</button><button id="close">닫기</button></div>
   </div>
 
   <style>
-  #note{position:absolute;bottom:13px;left:30px;font-size:10px;color:#3c5487}
-  @media(max-width:1000px){#side{display:none}#cmd{left:28px}#boot{width:calc(100% - 56px)}#cmd .hint{display:none}#panel{width:min(340px,calc(100% - 56px))}}
+  #note{position:absolute;bottom:12px;left:30px;font-size:11px;color:#3c5487}
+  @media(max-width:1000px){#side{display:none}#cmd{left:28px}#panel{width:min(340px,calc(100% - 56px))}}
   </style>
   <div id="note"></div>
 
@@ -139,8 +110,7 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
 #log.open{display:block}
 #log .win{position:absolute;inset:4vh 3vw;border:1px solid var(--b1);background:rgba(3,6,18,.97);box-shadow:0 0 40px -10px var(--b1);display:flex;flex-direction:column}
 #log .bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #1d2a55;font-size:13px;color:var(--b3)}
-#log .bar i{width:9px;height:9px;border-radius:50%;border:1px solid var(--b2);display:inline-block}#log .bar i:first-child{background:var(--amber);border-color:var(--amber)}
-#log .bar b{font-weight:normal;margin-left:6px}#log .bar button{margin-left:auto;font:inherit;background:none;border:1px solid var(--b1);color:var(--cream);width:34px;height:30px;cursor:var(--cur-pointer)}
+#log .bar b{font-weight:normal;margin-left:6px}#log .bar button{margin-left:auto;font:inherit;background:none;border:1px solid var(--b1);color:var(--cream);padding:5px 12px;cursor:var(--cur-pointer)}
 #log .legend{padding:10px 16px;font-size:11px;color:#9aa6c8;border-bottom:1px solid #1d2a55;line-height:1.8}
 #log .legend em{font-style:normal;border:1px solid;padding:0 5px;margin-right:4px}
 #log .stage{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#08112a,#02030A 70%)}
@@ -154,8 +124,8 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
 @media(max-width:700px){#log .win{inset:0}#log .info{width:auto;right:14px;bottom:60px}}
 </style>
   <div id="log"><div class="win">
-    <div class="bar"><i></i><i></i><i></i><b id="lTitle"></b><button id="lClose" aria-label="닫기">✕</button></div>
-    <div class="legend"><em style="color:#6E92FF">파랑</em>얻은 게 더 많은 선택 · <em style="color:#FF993D">주황</em>잃은 게 더 많은 선택 · <em style="color:#8b93ad">회색</em>비슷함. 왼쪽에서 오른쪽으로 고른 차례예요. 선은 앞 선택이 뒤 선택에 준 영향이고, 굵을수록 영향이 커요. 토큰이 클수록 중대한 선택이에요. 토큰에 올리면 그 선택만 보여요.</div>
+    <div class="bar"><b id="lTitle"></b><button id="lClose">닫기</button></div>
+    <div class="legend"><span style="color:#6E92FF">파랑</span> 얻은 게 많음 · <span style="color:#FF993D">주황</span> 잃은 게 많음 · 회색 비슷함 · 선이 굵을수록 영향이 커요</div>
     <div class="stage" id="lStage"><svg id="lSvg"></svg><div class="info" id="lInfo"></div><div class="tabs" id="lTabs"></div></div>
 
 </div>
@@ -253,35 +223,29 @@ function drawCard(x,r,S){
   x.strokeStyle=P;x.fillStyle=P;x.shadowColor=P;x.shadowBlur=6;x.lineWidth=1.2;
   const HL=[10,44,184,300,362],L=10,R=290;
   HL.forEach(y=>{x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();});
-  [[L,10,362],[R,10,362],[170,44,184],[96,184,300]].forEach(([vx,a,b])=>{x.beginPath();x.moveTo(vx,a);x.lineTo(vx,b);x.stroke();});
-  [[L,10],[R,10],[L,44],[R,44],[170,44],[170,184],[L,184],[R,184],[96,184],[96,300],[L,300],[R,300],[L,362],[R,362]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,2.2,0,7);x.fill();});
+  [[L,10,362],[R,10,362],[170,44,184]].forEach(([vx,a,b])=>{x.beginPath();x.moveTo(vx,a);x.lineTo(vx,b);x.stroke();});
+  [[L,10],[R,10],[L,44],[R,44],[170,44],[170,184],[L,184],[R,184],[L,300],[R,300],[L,362],[R,362]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,2.2,0,7);x.fill();});
   // 머리줄
-  x.font='15px '+FONT;x.textBaseline='middle';x.fillText((r.real?'RECORD ':'SAMPLE ')+r.id,20,28);
-  x.strokeRect(258,21,22,13);x.fillRect(261,24,12,7);x.fillRect(280,25,2,5);
+  x.font='15px '+FONT;x.textBaseline='middle';x.fillText(r.real?'RECORD':'SAMPLE',20,28);
   // 디더링 장면
   const sw=144,sh=126,img=sceneMap(r,sw,sh),d=img.data,iw=img.width;
   x.shadowBlur=0;
   for(let j=0;j<sh;j++)for(let i=0;i<iw;i++){const v=Math.min(1,d[(j*iw+i)*4]/255*1.25);if(v>BAYER[(j%4)*4+i%4])x.fillRect(18+i,52+j,1,1);}
   x.shadowBlur=6;x.strokeRect(18,52,144,126);
-  [0,1,2].forEach(k=>{x.beginPath();x.arc(132+k*11,60,3.5,0,7);x.stroke();});
   // 기지 위치 아이콘 (게임 육각 토큰)
   const ic=iconPath(DATA.icons[Pl.steps[0].choices[r.path.sel.location].icon]);
   x.save();x.translate(230,108);x.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k-Math.PI/2;x[k?'lineTo':'moveTo'](Math.cos(a)*46,Math.sin(a)*46);}x.closePath();x.stroke();
   x.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k-Math.PI/2;x[k?'lineTo':'moveTo'](Math.cos(a)*40,Math.sin(a)*40);}x.closePath();x.globalAlpha=.4;x.stroke();x.globalAlpha=1;
   x.translate(-24,-24);x.scale(2,2);x.lineWidth=1.3;x.lineCap='round';x.lineJoin='round';x.stroke(ic);x.restore();
-  x.font='11px '+FONT;x.textAlign='center';x.fillText('SITE · '+['A','B','C'][['A','B','C'].indexOf(r.path.sel.location)],230,170);x.textAlign='left';
-  // 결말 칸 (지문 칸 자리): 결말 번호 크게 + 모서리 괄호
-  [[18,192],[88,192],[18,292],[88,292]].forEach(([a,b],k)=>{x.beginPath();x.moveTo(a+(k%2?-8:8),b);x.lineTo(a,b);x.lineTo(a,b+(k<2?8:-8));x.stroke();});
-  x.font='34px '+FONT;x.textAlign='center';x.fillText('E0'+e.id,53,236);x.font='11px '+FONT;x.fillText(['FAIL','FALL','HOLD','HOME'][r.end-1],53,268);x.textAlign='left';
   // 표
   const rows=[['결말',e.name],['연구원',r.nick],['행성',r.planet],['기지',r.loc],[r.end===3?'약했던 것':'바닥난 것',r.lack]];
-  rows.forEach(([k,v],i)=>{const y=184+i*23.2;if(i){x.globalAlpha=.45;x.beginPath();x.moveTo(96,y);x.lineTo(R,y);x.stroke();x.globalAlpha=1;}
-    x.font='12px '+FONT;x.fillText(k,104,y+12);x.textAlign='right';x.font=(i?'12px ':'13px ')+FONT;x.fillText(v,282,y+12);x.textAlign='left';});
+  rows.forEach(([k,v],i)=>{const y=184+i*23.2;if(i){x.globalAlpha=.45;x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();x.globalAlpha=1;}
+    x.font='12px '+FONT;x.fillText(k,20,y+12);x.textAlign='right';x.font=(i?'12px ':'13px ')+FONT;x.fillText(v,282,y+12);x.textAlign='left';});
   // 파형: 15개 선택의 득실(얻은 것 − 잃은 것)
   const vals=Pl.steps.filter(s=>r.path.bal[s.id]).map(s=>{const[g,l]=r.path.bal[s.id];return g-l;}),mx=Math.max(10,...vals.map(Math.abs));
   x.globalAlpha=.25;for(let i=0;i<=14;i++){x.beginPath();x.moveTo(20+i*18.6,306);x.lineTo(20+i*18.6,344);x.stroke();}for(let j=0;j<=3;j++){x.beginPath();x.moveTo(20,306+j*12.7);x.lineTo(280,306+j*12.7);x.stroke();}x.globalAlpha=1;
   x.lineWidth=1.6;x.beginPath();vals.forEach((v,i)=>{const px=20+i*(260/(vals.length-1)),py=325-v/mx*17;i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();
-  x.font='8px '+FONT;x.globalAlpha=.75;let s=parseInt(r.id,16);for(let i=0;i<14;i++){s=(s*9301+49297)%233280;x.fillText((s%256).toString(16).toUpperCase().padStart(2,'0'),21+i*18.6,354);}x.globalAlpha=1;
+  x.font='10px '+FONT;x.globalAlpha=.7;x.fillText('15개 선택의 득실',20,354);x.globalAlpha=1;
   // 주사선
   x.shadowBlur=0;x.fillStyle='rgba(0,0,0,.28)';for(let y=0;y<372;y+=3)x.fillRect(0,y,300,1);
   x.restore();
@@ -317,20 +281,20 @@ function buildLines(){
 // ===== HUD =====
 const $=id=>document.getElementById(id);
 const labelDivs=ENDINGS.map(e=>{const d=document.createElement('div');d.style.color=e.color;$('labels').appendChild(d);return d;});
-const ascii=p=>'['+'#'.repeat(Math.round(p/10))+'-'.repeat(10-Math.round(p/10))+']';
 function refreshCounts(){
   const n=cards.length||1;
-  $('oTotal').textContent=cards.length;$('oReal').textContent=cards.filter(k=>k.r.real).length;$('oSample').textContent=cards.filter(k=>!k.r.real).length;$('oB').textContent=cards.filter(k=>k.r.pid==='b').length;$('oC').textContent=cards.filter(k=>k.r.pid==='c').length;$('oLinks').textContent=linkCount;
+  $('oTotal').textContent=cards.length;$('oReal').textContent=cards.filter(k=>k.r.real).length;$('oSample').textContent=cards.filter(k=>!k.r.real).length;$('oB').textContent=cards.filter(k=>k.r.pid==='b').length;$('oC').textContent=cards.filter(k=>k.r.pid==='c').length;
   $('bars').innerHTML=ENDINGS.map(e=>{const c=cards.filter(k=>k.r.end===e.id).length,p=Math.round(c/n*100);
-    labelDivs[e.id-1].innerHTML=`[E0${e.id}] ${e.name}<small>${p}% · ${c} REC</small>`;
-    return `<div class="bar" style="color:${e.color}"><span>E0${e.id} ${e.name}</span><span>${p}%</span><code>${ascii(p)}</code></div>`;}).join('');
+    labelDivs[e.id-1].innerHTML=`${e.name}<small>${c}장</small>`;
+    return `<div class="bar" style="color:${e.color}"><span>${e.name}</span><span>${p}%</span><i><b style="width:${p}%"></b></i></div>`;}).join('');
 }
 const feed=$('feedList');
-function log(c,tag){const t=new Date(),li=document.createElement('li');const e=ENDINGS[c.r.end-1];
-  li.innerHTML=`<em>[${t.toTimeString().slice(0,8)}]</em> ${tag||'RX'} ${c.r.id} <span style="color:${e.color}">E0${e.id}</span> `;li.append(document.createTextNode(c.r.nick));
+// 최근 기록: 실제 플레이만 (닉네임 · 결말)
+function log(c){feed.querySelector('.empty')?.remove();const e=ENDINGS[c.r.end-1],li=document.createElement('li');
+  li.append(document.createTextNode(c.r.nick+' '));const sp=document.createElement('span');sp.style.color=e.color;sp.textContent=e.name;li.append(sp);
   feed.appendChild(li);while(feed.children.length>16)feed.firstChild.remove();}
 let filter=0;
-const sel=$('myEnd');[{id:0,name:'전체'},...ENDINGS].forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.id?`E0${e.id} ${e.name}`:'전체';sel.appendChild(o);});
+const sel=$('myEnd');[{id:0,name:'전체'},...ENDINGS].forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name;sel.appendChild(o);});
 sel.onchange=()=>{filter=+sel.value;focus=filter?CENTERS[filter-1].clone():new THREE.Vector3();camRGoal=filter?420:950;};
 // 닉네임으로 내 카드 찾기: 같은 이름이 여럿이면 누를 때마다 다음 카드로 (실제 기록 먼저, 최근 것부터)
 let findAt=-1,findQ='';
@@ -338,9 +302,9 @@ function goTo(c){if(filter&&c.r.end!==filter){sel.value='0';filter=0;}focus=c.ta
 function find(){
   const q=$('nick').value.trim().toLowerCase();if(!q)return;
   const hits=cards.filter(k=>k.r.nick.toLowerCase().includes(q)).sort((a,b)=>(b.r.real-a.r.real)||((b.r.path.t||0)-(a.r.path.t||0)));
-  if(!hits.length){$('add').textContent='찾지 못했어요';setTimeout(()=>$('add').textContent='SEARCH ▸ 내 카드 찾기',1600);return;}
+  if(!hits.length){$('add').textContent='없어요';setTimeout(()=>$('add').textContent='찾기',1600);return;}
   findAt=q===findQ?(findAt+1)%hits.length:0;findQ=q;goTo(hits[findAt]);
-  $('add').textContent=hits.length>1?`SEARCH ▸ ${findAt+1}/${hits.length}`:'SEARCH ▸ 내 카드 찾기';
+  $('add').textContent=hits.length>1?`찾기 ${findAt+1}/${hits.length}`:'찾기';
 }
 $('add').onclick=find;$('nick').addEventListener('keydown',e=>{if(e.key==='Enter')find();});
 // 주소 끝 #r1234abcd: 게임 엔딩의 '아카이브에서 내 카드 보기'로 들어오면 그 카드를 연다
@@ -349,21 +313,10 @@ addEventListener('hashchange',openHash);
 const panel=$('panel');
 function openPanel(c){const e=ENDINGS[c.r.end-1];panel.style.setProperty('--pc',PHOS[c.r.end-1]);
  const cv2=$('pCv'),x=cv2.getContext('2d');x.clearRect(0,0,600,744);drawCard(x,c.r,2);
- $('pQuote').textContent='ORI: “'+e.ori+'”';panel.classList.add('open');selected=c;}
+ $('pQuote').textContent=e.ori;panel.classList.add('open');selected=c;}
 $('close').onclick=()=>{panel.classList.remove('open');selected=null;};
 
-// 상단 시계 · 접속 로그
-const t0=Date.now();$('sess').textContent='0x'+Math.floor(Math.random()*0xFFFF).toString(16).toUpperCase().padStart(4,'0');
-setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('up').textContent=[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');},1000);
-function type(el,text,ms=18){return new Promise(res=>{let i=0;const f=()=>{el.textContent=text.slice(0,++i);i<text.length?setTimeout(f,ms):res();};f();});}
-async function boot(dataReady){
-  await type($('b1'),'> ACCESSING ARCHIVE NODE 0x7777 ... AUTH: GUEST_OK');
-  const bar=$('prog').firstElementChild;let p=0;await new Promise(res=>{const f=()=>{p=Math.min(100,p+4+Math.random()*9);bar.style.width=p+'%';p<100?setTimeout(f,60):res();};f();});
-  await type($('b2'),'> DECRYPTING RECORD STREAM ... 100%');
-  const n=await dataReady;
-  await type($('b3'),`> ${n} RECORDS LINKED · 결말 은하 4개 · 카드를 눌러 기록을 열어 보세요`);
-  setTimeout(()=>$('boot').classList.add('done'),1200);
-}
+async function boot(ready){await ready;}
 
 // ===== 조작 =====
 let focus=new THREE.Vector3(),focusCur=new THREE.Vector3(),camRGoal=950,drag=null,moved=0,selected=null,hovered=null;
@@ -396,17 +349,16 @@ loop();
 // ===== 기록 불러오기 =====
 // steps.json(선지 이름·아이콘) · samples.json(예시 카드) · config.json(구글 시트 주소, archive-server/README.md)
 // 실제 기록은 시트에서 받아 오고, 1분마다 새 기록을 확인해 날아오게 한다. 실제 기록이 적으면 예시 카드로 은하를 채운다
-const FILL=330,REAL_ONLY=300;let CFG={},seen=new Set();
+const FILL=330,REAL_ONLY=300;let CFG={},seen=new Set(),offline=false;
 const getJSON=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();});
 const valid=r=>r&&/^r[0-9a-f]{8}$/.test(r.id||'')&&DATA.planets[r.planet]&&r.sel&&r.sel.location&&r.end>=1&&r.end<=4;
 async function fetchReal(){
   if(!CFG.endpoint)return [];
-  try{const d=await getJSON(CFG.endpoint);$('oState').textContent='ONLINE';return (d.records||[]).filter(valid);}
-  catch{$('oState').textContent='OFFLINE';$('oState').style.color='var(--orange)';return [];}
+  try{const d=await getJSON(CFG.endpoint);offline=false;return (d.records||[]).filter(valid);}
+  catch{offline=true;return [];}
 }
 function note(real){
-  $('note').textContent=!CFG.endpoint?'※ 아직 기록 저장소가 연결되지 않아 예시 카드만 보여요. SAMPLE 카드는 게임 규칙으로 무작위로 돌려 본 예시 플레이예요.'
-    :real?`※ RECORD 카드는 실제 플레이 기록이에요. SAMPLE 카드는 은하가 비어 보이지 않게 넣은 예시 플레이예요.`:'※ 아직 실제 기록이 없어요. 게임 엔딩에서 "아카이브에 기록 남기기"를 누르면 여기에 카드가 생겨요.';
+  $('note').textContent=offline?'기록을 불러오지 못했어요. 지금은 예시만 보여요.':!CFG.endpoint||!real?'SAMPLE 카드는 예시예요.':'RECORD는 실제 플레이, SAMPLE은 예시예요.';
 }
 boot(Promise.all([getJSON('steps.json'),getJSON('config.json').catch(()=>({})),document.fonts.load('15px NeoDunggeunmo').catch(()=>0)]).then(async([steps,cfg])=>{
   DATA=steps;CFG=cfg||{};
@@ -419,12 +371,12 @@ boot(Promise.all([getJSON('steps.json'),getJSON('config.json').catch(()=>({})),d
   }
   buildLines();refreshCounts();note(real.length);
   cards.filter(k=>k.r.real).slice(-10).forEach(c=>log(c));
-  cards.filter(k=>!k.r.real).slice(0,10-Math.min(10,real.length)).forEach(c=>log(c));
+  if(!real.length)feed.innerHTML='<li class="empty">아직 없어요</li>';
   openHash();
   // 새 기록 확인 (1분마다)
   if(CFG.endpoint)setInterval(async()=>{
     const fresh=(await fetchReal()).filter(r=>!seen.has(r.id));if(!fresh.length)return;
-    fresh.forEach(r=>{seen.add(r.id);const c=placeCard(makeRecord(r.planet,r),true);c.base=2;log(c,'NEW');});
+    fresh.forEach(r=>{seen.add(r.id);const c=placeCard(makeRecord(r.planet,r),true);c.base=2;log(c);});
     buildLines();refreshCounts();note(cards.filter(k=>k.r.real).length);openHash();
   },60000);
   return cards.length;
@@ -444,7 +396,7 @@ window.logOpen=false;
 function tone(g,l){return g>l*1.15+1?['#6E92FF','+']:l>g*1.15+1?['#FF993D','−']:['#8b93ad','='];}
 function openLog(card){
   const r=card.r,P=DATA.planets[r.pid],path=r.path,e=ENDINGS[r.end-1];cur=card;
-  document.getElementById('lTitle').textContent=`ORI://LOG · 되짚어 보기 · ${e.name} · 연구원 ${r.nick} · ${P.name}`;
+  document.getElementById('lTitle').textContent=`${r.nick} · ${e.name}`;
   nodes=P.steps.filter(st=>path.sel[st.id]).map((st,i)=>{const id=path.sel[st.id],ch=st.choices[id]||{label:id,icon:'_'},[g,l]=path.bal[st.id]||[0,0],w=path.w[st.id]||2;
     return {st,ch,g,l,i,x:120+i*GAP+(st.week-1)*WGAP,y:i%2?330:200,r:Math.max(28,Math.min(54,18+w*4.2)),cond:path.cond[st.id]||[]};});
   const by=Object.fromEntries(nodes.map(n=>[n.st.id,n]));
