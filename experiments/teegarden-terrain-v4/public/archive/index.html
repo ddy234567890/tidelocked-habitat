@@ -79,7 +79,7 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
     <label for="myEnd">결말</label><select id="myEnd"></select>
     <label for="nick">닉네임</label><input id="nick" maxlength="10">
     <button id="add">찾기</button>
-    <a id="play" href="../">게임 하러 가기</a>
+    <a id="play" href="../play.html" target="_top">게임 하러 가기</a>
   </div>
 
   <style>
@@ -101,6 +101,7 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
 
   <style>
   #note{position:absolute;bottom:12px;left:30px;font-size:11px;color:#3c5487}
+  .embed #title{display:none}.embed #side{top:22px}
   @media(max-width:1000px){#side{display:none}#cmd{left:28px}#panel{width:min(340px,calc(100% - 56px))}}
   </style>
   <div id="note"></div>
@@ -326,7 +327,13 @@ const cv=renderer.domElement;
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;});
 addEventListener('pointerup',e=>{if(drag&&moved<5&&!logOpen)pick(e,true);drag=null;});
 addEventListener('pointermove',e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);camT-=dx*.005;camP=Math.max(-1.2,Math.min(1.2,camP+dy*.004));drag={x:e.clientX,y:e.clientY};}else if(!logOpen)pick(e,false);});
-cv.addEventListener('wheel',e=>{camRGoal=Math.max(120,Math.min(1700,camRGoal*(1+e.deltaY*.001)));},{passive:true});
+// 소개 페이지(site/index.html) 아래에 끼워 넣으면(?embed): 그냥 휠은 바깥 페이지 스크롤로 넘기고, Ctrl+휠(트랙패드 오므리기)만 확대
+const EMBED=new URLSearchParams(location.search).has('embed');
+if(EMBED)document.documentElement.classList.add('embed');
+cv.addEventListener('wheel',e=>{
+  if(EMBED&&!e.ctrlKey){parent.postMessage({type:'archive-scroll',dy:e.deltaY},'*');return;}
+  if(EMBED)e.preventDefault();
+  camRGoal=Math.max(120,Math.min(1700,camRGoal*(1+e.deltaY*.001)));},{passive:false});
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
 function pick(e,click){if(e.target!==cv&&!click){hovered=null;return;}mv.set(e.clientX/W()*2-1,-e.clientY/H()*2+1);ray.setFromCamera(mv,camera);
  const hit=ray.intersectObjects(cards.filter(k=>!filter||k.r.end===filter).map(k=>k.m))[0];

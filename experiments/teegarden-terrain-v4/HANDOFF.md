@@ -387,3 +387,10 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 - 결말 묶기: E1·E2 → 궤도 위의 편지, E3 → 돌아가는 사람들, E4 → 반만 켜진 마을, E5 → 이름을 얻은 마을
 - 결말 색: 회청(불 꺼짐) · 주황 · 파랑 · 크림 (빨강·초록·보라 쓰지 않음)
 - 시험: `node tests/archive.test.js b|c`
+
+## 게임 사이트 첫 화면 = 소개 페이지 (2026-12-06, 브랜치 claude/ending-archive)
+- 소개 페이지 원본: `site/index.html` (세계관 · 플레이 방법 · 두 행성 → 맨 아래로 스크롤하면 우주가 원형으로 펼쳐지며 `archive/?embed`)
+- `npm run build` = `vite build` + `scripts/place-landing.mjs`: 게임 `dist/index.html` → `dist/play.html`, 소개 페이지 → `dist/index.html`
+- 그래서 배포 주소: 소개 `…/tidelocked-habitat/` · 게임 `…/tidelocked-habitat/play.html` · 아카이브 `…/tidelocked-habitat/archive/`
+- `npm run dev` 에서는 예전처럼 게임이 첫 화면이다. 소개 페이지까지 보려면 `npm run build && npx vite preview`
+- 아카이브 끼워 넣기(?embed): 그냥 휠은 바깥 페이지 스크롤로 넘기고(postMessage), Ctrl+휠(트랙패드 오므리기)만 확대
