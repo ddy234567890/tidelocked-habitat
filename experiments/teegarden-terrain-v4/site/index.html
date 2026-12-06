@@ -193,7 +193,7 @@ tick();
 // ===== 아카이브: 가까워지면 불러오고, 스크롤에 맞춰 원이 커지며 우주가 펼쳐진다 =====
 const sec=document.getElementById('archive'),space=document.getElementById('space'),ring=document.getElementById('ring'),intro=document.getElementById('aIntro'),frame=document.getElementById('aFrame');
 let loaded=false;
-new IntersectionObserver(es=>{if(es[0].isIntersecting&&!loaded){loaded=true;frame.src='./archive/?embed'+location.hash.replace(/^#?/,'#').replace(/^#(archive)?$/,'');}},{rootMargin:'150% 0px'}).observe(sec);
+new IntersectionObserver(es=>{if(es[0].isIntersecting&&!loaded){loaded=true;frame.src='./archive/index.html?embed'+location.hash.replace(/^#?/,'#').replace(/^#(archive)?$/,'');}},{rootMargin:'150% 0px'}).observe(sec);
 function open(){
   const r=sec.getBoundingClientRect(),span=r.height-innerHeight,p=Math.min(1,Math.max(0,-r.top/(span*.55)));
   const e=reduce?(p>0?1:0):1-Math.pow(1-p,3),maxR=Math.hypot(innerWidth,innerHeight)/2;
