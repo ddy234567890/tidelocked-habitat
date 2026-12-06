@@ -377,3 +377,13 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 - 표정 과장 (같은 날 사용자: 다른 에셋들도 표정을 좀 더 과장되게): Rocketbox 10개는 불러올 때 표정 변형량(morph 델타)을 1.7배로 키운다 (facePanel gainMorphs, 배율은 crewFaces.js EXPR_GAIN, 모델별 예외는 EXPR_GAIN_BY). 눈 감기(eyeBlink)와 시선(eyeLook)은 1 그대로(1이면 딱 감김, 키우면 눈꺼풀이 눈알을 뚫음). 원래 얼굴(scanRig, AMP 2)은 그대로. face-lab.html 에 '입 최대 (1.0)'·'이 악물기' 칸을 더해 10개 모두 눈꺼풀·이·입안이 깨지지 않는 것을 봤다. 주소 끝에 ?nogain 을 붙이면 배율 없이 그려 비교할 수 있다.
 - 쓰러짐 턱 (2026-12-06 사용자: 쓰러짐 때 아래턱 벌어지는 게 어색): Rocketbox 는 턱 벌림·입 옆으로 당김·아랫입술 내림·입꼬리 처짐이 함께 1.7배가 되어 아랫니가 드러난 네모난 입이 됐다. 이 넷만 배율을 낮췄다 (jawOpen 1.25, mouthStretch 0.8, mouthLowerDown 0.5, mouthFrown 1.1, crewFaces.js EXPR_GAIN). 그래서 숨 헐떡일 때 입 벌림도 전보다 조금 작다. face-lab.html?only=쓰러짐 으로 쓰러짐 칸만 크게 볼 수 있다. 같은 날 윗입술·입꼬리도 어색하다고 해서 mouthStretch 0.3, mouthFrown 0.5, mouthUpperUp 0.6, noseSneer 0.8 로 더 낮췄다 (찡그림·이 악물기 표정도 그만큼 약해짐).
 - 남은 것: Rocketbox 얼굴은 게임용 로우 폴리(머리 약 3천 삼각형)라 가까이 보면 각이 보이고, 원본 표정 폭이 작아 위처럼 1.7배로 키웠다. 다른 세션의 '같은 모델 변형' 시안과 비교해 고를 것.
+
+## 엔딩 아카이브 (2026-12-06, 브랜치 claude/ending-archive)
+사람들이 받은 결과 카드를 우주에 결말별 은하로 모아 보는 공개 페이지. 배포 주소: `…/tidelocked-habitat/archive/`
+- 페이지: `public/archive/index.html` (three.js는 cdnjs, 글꼴은 `../web/fonts/neodgm.ttf`, 포인터는 `cursor.css`(src/cursor.css 복사본) + `../web/cursor-glow.js`)
+- 고정 데이터: `public/archive/steps.json`(선지 이름·아이콘) · `samples.json`(예시 카드). 선지를 바꾸면 `node scripts/build-archive-data.mjs`로 다시 만든다
+- 실제 기록: 구글 시트 + Apps Script (`archive-server/Code.gs`, 설치 순서는 `archive-server/README.md`). 주소는 `public/archive/config.json`의 `endpoint`
+- 게임 쪽: 엔딩 단추 '아카이브에 기록 남기기' (`src/archive.js`, 기록 모양은 `src/archiveRecord.js`). endpoint가 비어 있으면 단추가 숨는다. 보낸 뒤에는 `archive/#r1234abcd` 링크로 그 카드를 연다
+- 결말 묶기: E1·E2 → 궤도 위의 편지, E3 → 돌아가는 사람들, E4 → 반만 켜진 마을, E5 → 이름을 얻은 마을
+- 결말 색: 회청(불 꺼짐) · 주황 · 파랑 · 크림 (빨강·초록·보라 쓰지 않음)
+- 시험: `node tests/archive.test.js b|c`

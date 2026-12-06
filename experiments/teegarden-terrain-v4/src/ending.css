@@ -107,6 +107,8 @@ body.ending-flicker #canvas-host { animation: ending-flicker 2.6s steps(1) infin
 .ending-actions[hidden] { display: none; }
 .ending-space { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 15px; padding: 12px 26px; cursor:var(--cur-pointer); }
 .ending-space:hover, .ending-space:focus-visible { background: #1450D8; color: #DCE6FF; }
+a.ending-space { text-decoration: none; display: inline-flex; align-items: center; }   /* 아카이브에서 내 카드 보기 (링크) */
+.ending-space:disabled { opacity: .6; cursor: var(--cur-wait); }
 .ending-actions .ending-story { flex-basis: 100%; text-align: left; max-width: 760px; }
 .ending-text h2 { margin: 6px 0 14px; color: #E8DFC8; font-size: clamp(32px, 5vw, 56px) !important; line-height: 1.25 !important; font-weight: normal; letter-spacing: .04em; }
 .ending-text p { margin: 0 0 8px; line-height: 1.7; font-size: 17px; }

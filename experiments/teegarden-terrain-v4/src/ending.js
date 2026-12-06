@@ -17,6 +17,7 @@ import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
 import { orbitCenter, closeUp } from './settlement.js';
 import { snapshot, drawCard } from './shareCard.js';
+import { archiveConfig, sendToArchive } from './archive.js';
 import './ending.css';
 
 const STORY = PLANET.story;
@@ -458,6 +459,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
         <button type="button" class="ending-space ending-log-open" id="ending-log-open">되짚어 보기 ▸</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
         <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
+        <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 기록 남기기 ▸</button>
       </div>
     </div>`;
   // 되짚어 보기 (2026-12-01 사용자 요청): 단추를 누르면 코딩 창 같은 기록 창이 뜬다. 맨 위에 이번 판 기록, 아래에 날짜별 이야기
@@ -519,6 +521,21 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   });
   root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
   root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
+  // 엔딩 아카이브 (2026-12-06 사용자 요청): 이번 판 기록을 공개 아카이브(우주의 결과 카드 은하)에 남긴다. 주소가 없으면 단추를 숨긴다
+  const archiveBtn = root.querySelector('#ending-archive');
+  archiveConfig().then(c => { if (c?.endpoint) archiveBtn.hidden = false; });
+  archiveBtn.addEventListener('click', async () => {
+    archiveBtn.disabled = true; archiveBtn.textContent = '기록 보내는 중…';
+    try {
+      const id = await sendToArchive({ selection, j });
+      const link = document.createElement('a');
+      link.className = 'ending-space ending-archive'; link.href = './archive/#' + id; link.target = '_blank'; link.rel = 'noopener';
+      link.textContent = '아카이브에서 내 카드 보기 ▸';
+      archiveBtn.replaceWith(link);
+    } catch {
+      archiveBtn.disabled = false; archiveBtn.textContent = '보내지 못했어요 · 다시 보내기';
+    }
+  });
   // 글이 다 뜨고 약 5초 뒤 단추가 나타난다
   const actions = root.querySelector('.ending-actions');
   setTimeout(() => {
