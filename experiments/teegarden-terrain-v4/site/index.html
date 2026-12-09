@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이제는 더 이상 물러날 곳이 없다!</title>
+<!-- 게임 소개 홈페이지 (2026-12-09 인트로 영상 스타일). 빌드 뒤 scripts/place-landing.mjs 가 dist/home.html 로 복사한다.
+     게임은 그대로 dist/index.html (주소 …/tidelocked-habitat/), 소개는 …/tidelocked-habitat/home.html.
+     맨 아래로 내려가면 엔딩 아카이브(archive/?embed)가 열린다. 경로는 모두 dist 바로 아래 기준. -->
+<link rel="stylesheet" href="./archive/cursor.css">
+<script src="./web/cursor-glow.js" defer></script>
+<style>
+/* VOICE: 프롤로그 영상(public/web/prologue.mp4)과 같은 말투 — 어둡고 조용한 장면, 아래 자막 한 줄
+   IDEA: 페이지 전체를 영상의 장면처럼: 남색 단색 · 점 무늬(디더링) 명암 · 주황 불빛 하나 · 자막 바
+   PICTURE: 캔버스로 낮은 해상도에 그린 뒤 픽셀 그대로 키운 장면 — 행성, 잠긴 도시, 두 행성, 가려진 원(아카이브)
+   COLOUR/TYPE: 영상에서 뽑은 색 #000008 · #0B0A2E · #2328A8 · #3F55F2 · #7FA2FA · #DCE3F2, 주황 #F59447 / NeoDunggeunmo
+   LAYOUT: 제목 장면 → 세계관 장면 → 플레이 방법 → 두 행성 → 아카이브 (장면마다 아래 자막 바) */
+@font-face{font-family:"NeoDunggeunmo";src:url("./web/fonts/neodgm.ttf") format("truetype");font-display:swap}
+/* 로고 글꼴: 접속 화면과 같은 UniPix(Unifont 일부, OFL) — prologue-access.html 에 들어 있던 것을 파일로 */
+@font-face{font-family:"UniPix";src:url("./web/fonts/unipix.woff") format("woff");font-display:block}
+:root{--k0:#000008;--k1:#0B0A2E;--k2:#2328A8;--k3:#3F55F2;--k4:#7FA2FA;--k5:#DCE3F2;--or:#F59447;--line:#1B2455;
+  --font:"NeoDunggeunmo","Apple SD Gothic Neo",monospace;
+  /* 글자: 영상 자막보다 한 톤 낮춘 엷은 파랑 3단계 (제목 · 본문 · 보조) */
+  --t1:#C4D2F2;--t2:#9DB0DE;--t3:#6E82BF}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{scroll-behavior:smooth;background:var(--k0)}
+body{background:var(--k0);color:var(--t2);font:16px/1.8 var(--font);overflow-x:clip;word-break:keep-all;-webkit-font-smoothing:none}
+a{color:inherit}
+canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:8px 22px;text-decoration:none;font-size:16px;border:1px solid var(--k2);color:var(--t1);cursor:var(--cur-pointer);background:var(--k0)}
+.btn:hover{background:var(--k1);border-color:var(--k4)}.btn:focus-visible{outline:2px solid var(--k4);outline-offset:3px}
+.btn.go{background:var(--or);border-color:var(--or);color:var(--k0)}.btn.go:hover{background:#FFB070}
+.tag{display:block;color:var(--or);font-size:13px;margin-bottom:10px;white-space:nowrap;opacity:.9}
+.cap{border-top:1px solid var(--line);background:rgba(0,0,8,.92);padding:16px max(6vw,24px);font-size:16px;line-height:1.85;min-height:60px;color:var(--t2)}
+.cap .t::after{content:"";display:inline-block;width:.55em;height:1em;margin-left:4px;vertical-align:-2px;background:var(--t2);animation:blink 1s steps(1) infinite}
+.cap.done .t::after,.cap .t:empty::after{display:none}.cap .t.on::after{display:inline-block}
+@keyframes blink{50%{opacity:0}}
+#grain{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:.5;mix-blend-mode:screen}
+/* 세계관부터 두 행성까지 이어지는 고정 배경: 잠긴 도시 → 물속 → 깊은 곳 → 별 */
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+section{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<canvas id="bg" class="px" aria-hidden="true"></canvas>
+<canvas id="grain" class="px" aria-hidden="true"></canvas>
+
+<style>
+#hero{position:relative;background:var(--k0);z-index:2}
+#hero .scene{position:relative;overflow:hidden;height:100vh;height:100svh}  /* 첫 화면은 장면만, 자막은 한 칸 내리면 나온다 */
+#hero canvas{position:absolute;inset:0;width:100%;height:100%}
+#hero .title{position:absolute;left:max(6vw,24px);top:46%;transform:translateY(-50%);z-index:2;max-width:min(580px,88vw)}
+#hero .logo{width:min(560px,86vw)}
+#hero .logo svg{display:block;width:100%;height:auto;overflow:visible}
+#hero .logo .flick{animation:tlFlick 3.6s infinite}#hero .logo .tlCaret{animation:tlCaret 1.1s steps(1) infinite}
+@keyframes tlFlick{0%,100%{opacity:1}8%{opacity:.86}9%{opacity:1}57%{opacity:1}58%{opacity:.72}60%{opacity:1}}
+@keyframes tlCaret{50%{opacity:0}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#hero .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:40px}
+@media(max-width:820px){#hero .title{top:auto;bottom:24px;transform:none}}
+</style>
+<section id="hero">
+  <div class="scene">
+    <canvas id="cvHero" class="px" aria-label="별빛을 받는 행성 Teegarden b"></canvas>
+    <div class="title">
+      <h1 class="logo"><span class="sr">이제는 더 이상 물러날 곳이 없다! 지구 멸망 후 행성 이주 시뮬레이터</span>
+       <svg viewBox="0 0 640 240" aria-hidden="true">
+        <defs>
+         <filter id="tlGlow" x="-10%" y="-40%" width="120%" height="180%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="g1"/><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="g2"/><feGaussianBlur in="SourceGraphic" stdDeviation="22" result="g3"/>
+          <feMerge><feMergeNode in="g3"/><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="SourceGraphic"/></feMerge>
+         </filter>
+         <pattern id="tlScan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><rect y="2" width="4" height="2" fill="#000" opacity=".42"/></pattern>
+         <mask id="tlScanMask" maskUnits="userSpaceOnUse" x="-40" y="60" width="720" height="160"><rect x="-40" y="60" width="720" height="160" fill="url(#tlScan)"/></mask>
+        </defs>
+        <g font-family="UniPix,NeoDunggeunmo,monospace">
+         <text x="2" y="86" font-size="24" fill="#8FC1FF" letter-spacing="10" filter="url(#tlGlow)">이제는 더 이상</text>
+         <g class="flick" mask="url(#tlScanMask)">
+          <text x="6" y="168" font-size="64" fill="#1E6BFF" opacity=".6" letter-spacing="4">물러날 곳이 없다</text>
+          <text x="0" y="164" font-size="64" fill="#EAF3FF" letter-spacing="4" filter="url(#tlGlow)">물러날 곳이 없다</text>
+         </g>
+         <rect class="tlCaret" x="622" y="116" width="16" height="50" fill="#3D8BFF" filter="url(#tlGlow)"/>
+        </g>
+        <g font-family="UniPix,monospace">
+         <rect x="0" y="194" width="640" height="2" fill="#8FC1FF" filter="url(#tlGlow)"/>
+         <rect x="0" y="194" width="96" height="6" fill="#3D8BFF"/>
+         <text x="640" y="230" font-size="13" fill="#8FC1FF" letter-spacing="5" text-anchor="end">YEAR 7777</text>
+         <text x="0" y="230" font-size="17" fill="#DCE6FF" letter-spacing="6" filter="url(#tlGlow)">지구 멸망 후 행성 이주 시뮬레이터</text>
+        </g>
+       </svg></h1>
+      <div class="acts"><a class="btn go" href="./">게임 시작</a><a class="btn" href="#archive">결과 아카이브</a></div>
+    </div>
+  </div>
+  <p class="cap" data-type><span class="t">바다에 잠긴 지구를 떠나 새 행성으로 갑니다. 이주민보다 5주 먼저 도착한 연구원이 되어, 모두가 살 수 있는 기지를 마련하세요.</span></p>
+</section>
+
+<style>
+.film{position:relative}
+.film .scene{position:relative;height:min(64vh,660px);overflow:hidden}
+.film .scene canvas{position:absolute;inset:0;width:100%;height:100%}
+.film .over{position:absolute;left:max(6vw,24px);top:clamp(40px,9vh,96px);z-index:2;max-width:min(620px,88vw)}
+.film h2{font-weight:normal;font-size:clamp(28px,3.3vw,42px);line-height:1.25;text-wrap:balance;color:var(--t1)}
+#story{height:250vh}
+#story .stick{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#story .scene{height:auto}
+#story .cap{min-height:118px}
+#story .cap p+p{margin-top:4px}
+.facts{display:flex;gap:clamp(24px,3vw,44px);flex-wrap:wrap;margin-top:28px}
+.facts div{font-size:13px;color:var(--t3)}
+.facts b{display:block;font-weight:normal;font-size:clamp(24px,2.4vw,30px);line-height:1.25;color:var(--t1);white-space:nowrap;margin-bottom:2px}
+</style>
+<section id="story" class="film">
+  <div class="stick">
+  <div class="scene">
+    <div class="over"><span class="tag">세계관</span><h2>서기 7777년,<br>땅이 거의 남지 않은 지구</h2>
+      <div class="facts"><div><b>1억 명</b>남은 인구</div><div><b>5주</b>이주민 도착까지</div><div><b>15번</b>되돌릴 수 없는 선택</div></div></div>
+  </div>
+  <div class="cap" id="storyCap">
+    <p><span class="t">바닷물이 차올라 땅 대부분이 잠겼고, 남은 사람들은 지구와 닮은 행성으로 다 함께 떠나기로 했습니다.</span></p>
+    <p><span class="t">당신은 이주선보다 먼저 행성에 내린 연구원입니다. 5주 뒤 이주민이 도착하기 전까지 기지를 세울 자리, 숨 쉴 공기, 물과 식량, 전기를 준비해야 합니다.</span></p>
+  </div>
+  </div>
+</section>
+
+<style>
+#how{padding:clamp(96px,12vw,160px) max(6vw,24px);max-width:1280px;margin:0 auto}
+#how h2{font-weight:normal;font-size:clamp(28px,3.3vw,42px);line-height:1.25;text-wrap:balance;max-width:16em;color:var(--t1)}
+#weeks{width:100%;height:auto;margin:52px 0 16px;aspect-ratio:30/1}
+.wk{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.wk li{padding-right:10px}.wk b{display:block;font-weight:normal;color:var(--t3);font-size:13px}.wk span{font-size:17px;color:var(--t1)}
+.wk li:last-child b{color:var(--or)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:64px}
+.rules article{background:rgba(0,0,8,.82);padding:24px 26px}
+.rules h3{font-weight:normal;font-size:19px;margin-bottom:12px;color:#D2DDF6;
+  text-shadow:0 0 2px rgba(220,227,242,.55),0 0 8px rgba(127,162,250,.7),0 0 18px rgba(63,85,242,.45);animation:glowPulse 4.8s ease-in-out infinite}
+.rules article:nth-child(2) h3{animation-delay:-1.6s}.rules article:nth-child(3) h3{animation-delay:-3.2s}
+@keyframes glowPulse{0%,100%{opacity:1}48%{opacity:1}50%{opacity:.82}52%{opacity:1}75%{opacity:.93}}
+.rules p{color:var(--t2);font-size:15px}
+.gauges{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.gauges span{border:1px solid var(--k2);padding:0 8px;font-size:13px;color:var(--t2)}
+@media(max-width:820px){.wk{grid-template-columns:minmax(0,1fr);margin-top:0;gap:8px}#weeks{display:none}.rules{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="how">
+  <span class="tag">플레이 방법</span>
+  <h2>한 주에 세 가지씩, 다섯 주 동안 기지를 준비해요</h2>
+  <canvas id="weeks" class="px" aria-hidden="true"></canvas>
+  <ol class="wk">
+    <li><b>1주</b><span>기지 자리와 산소</span></li>
+    <li><b>2주</b><span>전기</span></li>
+    <li><b>3주</b><span>물</span></li>
+    <li><b>4주</b><span>식량</span></li>
+    <li><b>5주</b><span>사고 대비와 입주</span></li>
+  </ol>
+  <div class="rules">
+    <article><h3>되돌릴 수 없는 선택</h3><p>고른 선지는 바꿀 수 없어요. 앞에서 고른 것이 뒤의 선지와 결과를 바꿔요.</p></article>
+    <article><h3>돌발 사건</h3><p>준비하는 동안 예상하지 못한 일이 끼어들어요. 제한 시간 안에 대응을 골라야 해요.</p></article>
+    <article><h3>네 가지 게이지</h3><p>하나라도 바닥나면 기지가 버티지 못해요. 이주민이 도착한 뒤까지 버텨야 해요.</p>
+      <div class="gauges"><span>공기</span><span>물</span><span>식량</span><span>전력</span></div></article>
+  </div>
+</section>
+
+<style>
+#planets .scene{height:min(70vh,700px)}
+#planets .over{right:max(6vw,20px)}
+/* 이름과 설명은 각 행성 중심(캔버스 가로 27% · 77%)에 맞춘다 */
+#planets .names>div,#planets .cap p{position:absolute;left:var(--cx);transform:translateX(-50%);text-align:center;width:min(44%,540px)}
+#planets .pb{--cx:27%}#planets .pc{--cx:77%}
+#planets .names>div{bottom:18px;z-index:2}
+#planets .names h3{font-weight:normal;font-size:22px;color:var(--t1)}
+#planets .names small{display:block;font-size:13px;color:var(--t3)}#planets .names .hard small{color:var(--or)}
+#planets .cap{position:relative;height:64px;font-size:15px}#planets .cap p{margin:0;top:18px}
+@media(max-width:820px){#planets .cap{height:auto;display:grid;gap:8px}#planets .cap p{position:static;transform:none;width:auto;text-align:left}}
+</style>
+<section id="planets" class="film">
+  <div class="scene">
+    <canvas id="cvTwo" class="px" aria-label="Teegarden b와 Teegarden c"></canvas>
+    <div class="over"><span class="tag">두 행성</span><h2>같은 별을 도는 두 후보지</h2></div>
+    <div class="names"><div class="pb"><small>쉬움</small><h3>Teegarden b</h3></div><div class="pc hard"><small>어려움</small><h3>Teegarden c</h3></div></div>
+  </div>
+  <div class="cap"><p class="pb">지구와 가장 닮은 후보예요. 처음이라면 여기서 시작하세요.</p><p class="pc">훨씬 춥고 거친 곳이에요. 대신 버텨 내면 얻는 것도 커요.</p></div>
+</section>
+
+<style>
+#archive{position:relative;height:420vh}
+#archive .stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#archive .intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 20px;z-index:3;pointer-events:none}
+#archive .intro h2{font-weight:normal;font-size:clamp(28px,3.6vw,44px);color:var(--t1)}
+#archive .intro p{max-width:28em;margin-top:14px;color:var(--t2)}
+#space{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
+#space iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--k0)}
+#rim{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+/* 아카이브에 들어온 뒤: 바깥 페이지는 멈추고, 아카이브 안에서만 움직인다 */
+html.arc-lock{overflow:hidden;overscroll-behavior:none}
+#fade{position:fixed;inset:0;z-index:70;background:var(--k0);opacity:0;pointer-events:none;transition:opacity .35s}
+#fade.on{opacity:1}
+</style>
+<section id="archive" aria-label="결과 아카이브">
+  <div class="stick">
+    <div class="intro" id="aIntro"><span class="tag">결과 아카이브</span><h2>먼저 떠난 연구원들의 기록</h2><p>플레이를 마친 사람들의 결과가 결말마다 하나의 은하로 모여 있어요.</p></div>
+    <div id="space"><iframe id="aFrame" title="결과 아카이브" loading="lazy"></iframe></div>
+    <canvas id="rim" class="px" aria-hidden="true"></canvas>
+  </div>
+</section>
+<div id="fade" aria-hidden="true"></div>
+
+<script>
+// 링크를 열거나 새로 고치면 항상 홈페이지 맨 위에서 시작 (브라우저가 예전 스크롤 위치·#archive 로 데려가지 않게).
+// 게임 엔딩의 '내 카드 보기'(#r1234abcd)만 예외로 아카이브로 바로 간다
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+if(!/^#r[0-9a-f]{8}$/.test(location.hash)){if(location.hash)history.replaceState(null,'',location.pathname+location.search);scrollTo(0,0);}
+{
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ===== 영상의 색과 점 무늬 =====
+// 밝기(0~1) → 영상 팔레트 6단계, 단계 사이는 8×8 베이어 점 무늬로 섞는다
+const PAL=[[0,0,8],[11,10,46],[35,40,168],[63,85,242],[127,162,250],[220,227,242]],OR=[245,148,71];
+const B8=[0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21].map(v=>(v+.5)/64);
+function shade(img,x,y,v,warm){ // v: 0~1 밝기, warm: 0~1 주황 섞임
+  const i=(y*img.width+x)*4,t=Math.max(0,Math.min(.9999,v))*(PAL.length-1),k=Math.floor(t),f=t-k,c=f>B8[(y&7)*8+(x&7)]?PAL[k+1]:PAL[k];
+  const w=warm>B8[((y+3)&7)*8+((x+5)&7)]?1:0,d=img.data;
+  d[i]=w?OR[0]:c[0];d[i+1]=w?OR[1]:c[1];d[i+2]=w?OR[2]:c[2];d[i+3]=255;
+}
+// 값 잡음 (행성 지형 · 물결)
+function hash(x,y,z){let h=x*374761393+y*668265263+z*1274126177;h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967295;}
+function noise3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),fx=x-X,fy=y-Y,fz=z-Z,s=t=>t*t*(3-2*t),u=s(fx),v=s(fy),w=s(fz);
+  const L=(a,b,t)=>a+(b-a)*t,c=(i,j,k)=>hash(X+i,Y+j,Z+k);
+  return L(L(L(c(0,0,0),c(1,0,0),u),L(c(0,1,0),c(1,1,0),u),v),L(L(c(0,0,1),c(1,0,1),u),L(c(0,1,1),c(1,1,1),u),v),w);}
+function fbm(x,y,z,o=5){let a=0,m=.5,f=1;for(let i=0;i<o;i++){a+=m*noise3(x*f,y*f,z*f);f*=2.03;m*=.5;}return a;}
+// 행성 지도를 한 번 만들어 두고(경도×위도), 매 장면 돌려서 그린다
+function planetMap(kind,W=512,H=256){const m=new Float32Array(W*H),seed=kind==='b'?0:57;
+  for(let j=0;j<H;j++){const la=(j/H-.5)*Math.PI;for(let i=0;i<W;i++){const lo=i/W*Math.PI*2,x=Math.cos(la)*Math.cos(lo),y=Math.sin(la),z=Math.cos(la)*Math.sin(lo);
+    let h=fbm(x*1.6+seed,y*1.6+seed,z*1.6,6);if(kind==='c')h=h*.8+fbm(x*6+seed,y*6,z*6,3)*.35;m[j*W+i]=h;}}return {m,W,H};}
+// 한쪽 면만 별빛을 받는 행성(조석 고정은 논문 가정). 빛은 오른쪽 낮게 뜬 붉은 별에서 온다
+function drawPlanet(img,cx,cy,R,map,kind,rot,light=[.9,.15,.42],seaLv=.5){
+  const L=Math.hypot(...light),lx=light[0]/L,ly=light[1]/L,lz=light[2]/L,{m,W,H}=map,y0=Math.max(0,Math.floor(cy-R*1.25)),y1=Math.min(img.height,Math.ceil(cy+R*1.25)),x0=Math.max(0,Math.floor(cx-R*1.25)),x1=Math.min(img.width,Math.ceil(cx+R*1.25));
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const dx=(x-cx)/R,dy=(y-cy)/R,r2=dx*dx+dy*dy;
+    if(r2>1){const r=Math.sqrt(r2);if(r<1.12){const side=Math.max(0,(dx*lx-dy*ly)/r);const glow=(1-(r-1)/.12)**2*(.18+side*.5);if(glow>.02)shade(img,x,y,glow*.75,0);}continue;}
+    const nz=Math.sqrt(1-r2),nx=dx,ny=-dy;
+    const lo=Math.atan2(nz,nx)+rot,la=Math.asin(ny),u=((lo/(Math.PI*2))%1+1)%1,v=la/Math.PI+.5;
+    const h=m[Math.min(H-1,Math.floor((1-v)*H))*W+Math.floor(u*W)%W];
+    const lam=Math.max(0,nx*lx+ny*ly+nz*lz);
+    let albedo,warm=0;
+    if(kind==='b'){const sea=h<seaLv,coast=Math.abs(h-seaLv)<.012;albedo=sea?.32+h*.25:.55+(h-seaLv)*1.2;if(coast&&!sea)albedo=.95;if(Math.abs(la)>1.25)albedo=1.05;}
+    else{albedo=.45+h*.7;if(h>.62||Math.abs(la)>.95)albedo=1.1;}
+    let b=lam*albedo*1.05+(1-nz)*.03; // 가장자리 대기
+    shade(img,x,y,b,warm);
+  }
+}
+function stars(img,n,seed){for(let k=0;k<n;k++){const x=Math.floor(hash(k,seed,1)*img.width),y=Math.floor(hash(k,seed,2)*img.height),v=hash(k,seed,3);shade(img,x,y,.25+v*.6,0);}}
+function fill(img){for(let i=0;i<img.data.length;i+=4){img.data[i]=0;img.data[i+1]=0;img.data[i+2]=8;img.data[i+3]=255;}}
+// 캔버스 크기: 화면 크기를 PX 배로 줄인 낮은 해상도
+const PX=3;
+function fit(cv){const r=cv.getBoundingClientRect(),w=Math.max(1,Math.round(r.width/PX)),h=Math.max(1,Math.round(r.height/PX));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}return cv.getContext('2d');}
+
+const mapB=planetMap('b'),mapC=planetMap('c');
+// 해수면이 천천히 올랐다 내려왔다 (대륙이 잠겼다 드러났다, 한 번에 약 14초)
+const seaLevel=t=>.5+.07*Math.sin(t*.45);
+
+// ===== 1. 제목 장면: 크게 뜬 행성 =====
+const cvHero=document.getElementById('cvHero');let heroImg=null,heroOn=true;
+function hero(t){const x=fit(cvHero),W=cvHero.width,H=cvHero.height;
+  if(!heroImg||heroImg.width!==W||heroImg.height!==H)heroImg=x.createImageData(W,H);
+  fill(heroImg);stars(heroImg,Math.round(W*H/700),1);
+  const narrow=W<H*1.1,R=narrow?W*.42:Math.min(H*.42,W*.26),cx=narrow?W*.5:W*.68,cy=narrow?H*.38:H*.5;
+  drawPlanet(heroImg,cx,cy,R,mapB,'b',t*.03,undefined,seaLevel(t));
+  x.putImageData(heroImg,0,0);}
+
+// ===== 2~4. 이어지는 배경 (화면에 고정): 스크롤을 따라 물이 차오르고, 수면이 화면 위로 넘어가 물속이 되고,
+// 깊어질수록 어두워지다가 떠오르던 물방울이 멈춰 별이 된다. 그 별빛 속에 두 행성이 뜬다.
+//   level: 화면 아래에서부터 물 높이(0~1, 1 넘으면 물속) · depth: 물속 깊이(0~1, 1이면 우주)
+const cvBg=document.getElementById('bg');let bgImg=null,bgOn=false,level=.07,depth=0,cityMask=null,maskKey='';
+// 미래 도시: 너비·높이가 제각각인 탑과 낮고 넓은 건물, 몇 개의 랜드마크 탑. 창은 건물마다 무늬가 다르고(띠 · 격자 · 세로 줄 · 드문드문 · 불 꺼짐),
+// 일부 창과 첨탑 등은 반짝인다. 칸 값: 1 건물 · 2 밝은 창 · 6 어두운 창 · 3 원 쪽 모서리 빛 · 5 반짝이는 창 · 4 첨탑 등(깜빡임)
+function buildCity(W,H,base){const m=new Uint8Array(W*H),put=(x,y,v)=>{if(x>=0&&x<W&&y>=0&&y<H&&(m[y*W+x]===0||v!==1))m[y*W+x]=v;},mxD=W*.62;
+  let s=23;const R=()=>(s=(s*9301+49297)%233280)/233280;
+  function tower(x0,w,h,far){const x1=x0+w,top=base-h,pat=far?(R()<.6?'dark':'sparse'):['band','grid','grid','strip','sparse','band','grid','dark'][Math.floor(R()*8)];
+    const sp=4+Math.floor(R()*4),lit=.4+R()*.45,seed=Math.floor(R()*1e6),side=x0+w/2<mxD?x1-1:x0;
+    // 지붕 모양
+    const roof=R(),step=roof<.3&&h>H*.2&&w>7;let topAt=x=>top;
+    if(step){const a=Math.floor(h*.12),b=Math.floor(h*.25),i1=Math.max(1,Math.floor(w*.2)),i2=Math.max(2,Math.floor(w*.35));topAt=x=>(x<x0+i2||x>=x1-i2)?((x<x0+i1||x>=x1-i1)?top+b:top+a):top;}
+    for(let x=x0;x<x1;x++)for(let y=topAt(x);y<base;y++){
+      const lx=x-x0,ly=y-top;let v=x===side&&!far?3:1;
+      if(lx>0&&lx<w-1&&ly>2){
+        if(pat==='band'&&ly%sp===1&&hash(lx>>1,ly,seed)>.2)v=hash(x,y,seed+1)<.85?2:6;
+        else if(pat==='grid'&&lx%3===1&&ly%sp===1&&hash(lx,ly,seed)<lit)v=hash(x,y,seed+1)<.7?2:6;
+        else if(pat==='strip'&&lx%4===1&&hash(lx,ly>>3,seed)<lit+.2)v=6;
+        else if(pat==='sparse'&&hash(x,y,seed)<.05)v=far?6:2;}
+      if((v===2||v===6)&&hash(x,y,seed+7)<.07)v=5;   // 반짝이는 창
+      put(x,y,v);}
+    if(roof>.3&&roof<.5&&!step){const cx=x0+(w>>1),sp2=Math.floor(H*(.04+R()*.08));for(let y=top-sp2;y<top;y++)put(cx,y,1);if(!far)put(cx,top-sp2,4);} // 첨탑
+    else if(roof>.5&&roof<.62&&w>5){const r=w/2,cx=x0+r;for(let y=-Math.ceil(r*.7);y<=0;y++)for(let x=x0;x<x1;x++)if(((x+.5-cx)/r)**2+(y/(r*.7))**2<=1)put(x,top+y,1);} // 납작한 돔
+    else if(roof>.62&&roof<.72){for(let k=0;k<w;k++)for(let y=top-Math.floor(k*.5);y<top;y++)put(x0+k,y,1);} // 비스듬한 지붕
+  }
+  // 뒤쪽 줄: 낮고 어둡게
+  for(let x=-4;x<W;){const w=5+Math.floor(R()*18),h=Math.floor(H*(.08+R()*.2));tower(x,w,h,true);x+=w+Math.floor(R()*3);}
+  // 앞쪽 줄: 낮고 넓은 건물 · 가는 탑 · 중간 탑 · 랜드마크
+  for(let x=-3;x<W;){const k=R(),nearDisc=Math.abs(x-mxD)<W*.13;let w,h;
+    if(k<.22){w=16+Math.floor(R()*16);h=H*(.07+R()*.1);}
+    else if(k<.5){w=3+Math.floor(R()*5);h=H*(.26+R()*.3);}
+    else if(k<.88){w=7+Math.floor(R()*11);h=H*(.2+R()*.3);}
+    else{w=10+Math.floor(R()*8);h=H*(.5+R()*.18);}
+    if(nearDisc)h*=.55;tower(x,w,Math.floor(h),false);x+=w+(R()<.35?0:1+Math.floor(R()*5));}
+  // 공중 다리
+  for(let i=0;i<4;i++){const x0=Math.floor(hash(i,7,1)*W),y=Math.floor(base-H*(.08+hash(i,7,2)*.14)),len=8+Math.floor(hash(i,7,3)*14);
+    for(let xx=x0;xx<Math.min(W,x0+len);xx++){put(xx,y,1);if(xx%3===0)put(xx,y,6);}}
+  // 주황 등이 달린 높은 탑
+  const tx=Math.floor(W*.82);for(let y=Math.floor(H*.2);y<base;y++){put(tx,y,1);put(tx+1,y,1);}
+  return m;}
+const NB=220; // 물방울 = 나중에 별
+function bg(t){const x=fit(cvBg),W=cvBg.width,H=cvBg.height;
+  if(!bgImg||bgImg.width!==W||bgImg.height!==H)bgImg=x.createImageData(W,H);
+  const base=Math.round(H*.96),key=W+'x'+H;if(maskKey!==key){cityMask=buildCity(W,H,base);maskKey=key;}
+  const img=bgImg,m=cityMask,sea=Math.round(H*(1-level)),mx=W*.62,my=H*.36,mr=Math.min(H*.3,W*.3),dark=1-depth;
+  // 수면 위 하늘 · 원 · 건물 밝기 (반사도 이 값을 거울처럼 가져다 쓴다)
+  const sky=(xx,y)=>{if(y<0)return .04;const X=Math.max(0,Math.min(W-1,xx)),b=m[y*W+X];
+    if(b)return b===2?.46:b===6?.26:b===3?.14:b===5?(Math.sin(t*(1.2+hash(X,y,5)*2.5)+hash(X,y,6)*30)>.2?.62:.1):b===4?(Math.sin(t*3+X)>0?.9:.2):0;
+    let v=.04+(y/H)*.13;const d=Math.hypot(xx-mx,y-my)/mr;if(d<1)return 0;if(d<1.08)v=Math.max(v,(1-(d-1)/.08)*.85);return v;};
+  // 물에서 우주로: 아래부터 어둠이 차오르는 그라데이션 + 굵은 픽셀(2칸)이 점점 촘촘한 픽셀(1칸)로 바뀐다
+  const resolve=cl((depth-.2)/.65);
+  for(let y=0;y<H;y++){const toSpace=cl(depth*1.6-.6*(1-y/H));
+   for(let xx=0;xx<W;xx++){
+    const th=B8[(y&7)*8+(xx&7)];
+    if(toSpace>th){shade(img,xx,y,.012*(1-toSpace),0);continue;}   // 이미 우주가 된 칸
+    const coarse=depth>0&&th>resolve,bx=coarse?xx&~1:xx,by=coarse?y&~1:y;
+    let v;
+    if(by<sea)v=sky(bx,by);
+    else if(sea>0){ // 수면이 보일 때: 수면 아래는 하늘·원·건물의 거울상이 물결에 흔들린다
+      const dy=by-sea,fade=Math.exp(-dy/(H*.32)),band=Math.log(dy+3)*7;
+      const rip=noise3(bx*.045,band-t*.9,0),rx=Math.round(bx+(rip-.5)*(2+dy*.12));
+      const ry=sea-1-Math.round(dy*.85);
+      const lit=noise3(bx*.02,band*.6+t*.4,3)>.48?1:.35;           // 물결 마루만 빛을 받는다
+      v=.025+.045*Math.exp(-dy/(H*.08))+sky(rx,ry)*fade*lit*.8;
+      const path=Math.exp(-(((bx-mx)/(mr*(.22+dy/H*.9)))**2));          // 원 아래로 길게 일렁이는 빛길
+      if(rip>.6)v+=path*fade*(rip-.6)*2.4;
+      if(m[by*W+bx]&&dy>0)v=Math.max(v,.05*Math.exp(-dy/(H*.12)));   // 잠긴 건물은 깊을수록 흐려진다
+      if(dy<2)v=Math.max(v,.16+.22*noise3(bx*.25,t*.8,7));         // 수면 경계
+    }else{ // 물속: 위에서 비치는 빛줄기, 깊을수록 어둡게
+      // 수면을 막 지난 직후(in≈0)에는 수면 바로 아래 물빛(.04~.07)과 같게 시작해서, 빛은 아주 옅게만 스며든다
+      const inW=cl(-sea/(H*.7)),glowAmt=Math.sin(Math.PI*.5*Math.min(1,inW))*(1-depth)*.9,surfGlow=Math.exp(-by/(H*.35));
+      v=(.035+.03*(1-by/H)+.07*surfGlow*glowAmt*(.75+.25*noise3(bx*.06,by*.05+t*.5,5)))*dark;
+      const ray=noise3(bx*.05+by*.02,t*.1,0);if(ray>.6)v+=(ray-.6)*.6*(1-by/H)*glowAmt*dark;}
+    shade(img,xx,y,v,0);}}
+  const tx=Math.floor(W*.82),ty=Math.floor(H*.2);
+  if(ty<sea&&Math.sin(t*2.4)>-.2)for(let y=-1;y<=1;y++)for(let xx=-1;xx<=2;xx++)shade(img,tx+xx,ty+y,1,1);
+  // 물방울 → 별: 물속에서는 위로 떠오르고, 깊어질수록 느려져 제자리(별 자리)에 멈춘다. 반짝임도 천천히 별처럼
+  if(sea<H*.6){const under=Math.min(1,(H*.6-sea)/(H*.6));
+    for(let i=0;i<NB;i++){const sx=Math.floor(hash(i,9,1)*W),sy=hash(i,9,2)*H,sp=.3+hash(i,9,3)*.7,drift=(1-depth)**2;
+      let yy=sy-((t*14*sp+scrollY*.08*sp)*drift)%H;if(yy<0)yy+=H;const X=Math.round(sx+Math.sin(t*1.3+i)*1.5*drift),Y=Math.round(yy);
+      if(Y<0||Y>=H||X<0||X>=W||Y<sea)continue;
+      const tw=.75+.25*Math.sin(t*(1+hash(i,9,6)*2)+i),vv=(1-depth)*under*.4+depth*(.2+hash(i,9,4)*.7)*tw;
+      if(vv>.05)shade(img,X,Y,vv,0);
+      if(depth<.5&&hash(i,9,5)>.6&&Y+1<H)shade(img,X,Y+1,vv*.6*(1-depth*2),0);}}
+  x.putImageData(img,0,0);}
+
+// ===== 3. 플레이 방법: 다섯 주 진행 막대 =====
+function weeks(){const cv=document.getElementById('weeks');if(getComputedStyle(cv).display==='none')return;const x=fit(cv),W=cv.width,H=cv.height,img=x.createImageData(W,H);
+  const y0=3,y1=H;
+  for(let w=0;w<5;w++){const a=Math.round(w*W/5),b=Math.round((w+1)*W/5)-3;
+    for(let y=y0;y<y1;y++)for(let xx=a;xx<b;xx++){const k=(xx-a)/(b-a);shade(img,xx,y,.12+k*(.25+w*.12),w===4?k*.55:0);}
+    for(let xx=a;xx<b;xx++){shade(img,xx,y0-2,.55,0);}}
+  x.putImageData(img,0,0);}
+
+// ===== 4. 두 행성 =====
+const cvTwo=document.getElementById('cvTwo');let twoImg=null,twoOn=false;
+function two(t){const x=fit(cvTwo),W=cvTwo.width,H=cvTwo.height;
+  if(!twoImg||twoImg.width!==W||twoImg.height!==H)twoImg=x.createImageData(W,H);
+  twoImg.data.fill(0);
+  const R=Math.min(H*.24,W*.16);drawPlanet(twoImg,W*.27,H*.56,R,mapB,'b',t*.04,undefined,seaLevel(t));drawPlanet(twoImg,W*.77,H*.56,R*.9,mapC,'c',t*.03+2,[ .7,.2,.5]);
+  x.putImageData(twoImg,0,0);}
+
+// ===== 필름 잡티: 아주 옅게 깜빡이는 점 =====
+const gr=document.getElementById('grain');let grImg=null;
+function grain(){const x=fit(gr),W=gr.width,H=gr.height;if(!grImg||grImg.width!==W)grImg=x.createImageData(W,H);const d=grImg.data;
+  for(let i=0;i<d.length;i+=4){const on=Math.random()<.012;d[i]=35;d[i+1]=40;d[i+2]=168;d[i+3]=on?90:0;}x.putImageData(grImg,0,0);}
+
+// 보이는 장면만 그린다
+const watch=(el,set)=>new IntersectionObserver(es=>set(es[0].isIntersecting)).observe(el);
+watch(document.getElementById('hero'),v=>heroOn=v);watch(document.getElementById('planets'),v=>twoOn=v);
+let last=0;
+function loop(now){const t=now/1000;
+  if(now-last>66){last=now;if(heroOn)hero(t);if(bgOn)bg(t);if(twoOn)two(t);if(!reduce)grain();}
+  if(!reduce)requestAnimationFrame(loop);}
+hero(0);two(0);weeks();requestAnimationFrame(loop);
+addEventListener('resize',()=>{hero(performance.now()/1000);onScroll();bg(performance.now()/1000);two(0);weeks();});
+
+// ===== 자막: 한 글자씩 =====
+async function typeCap(c){if(c.dataset.run)return;c.dataset.run=1;
+  for(const t of c.querySelectorAll('.t')){if(reduce){t.textContent=t.dataset.full;continue;}t.classList.add('on');const full=t.dataset.full;
+    for(let i=1;i<=full.length;i++){t.textContent=full.slice(0,i);await new Promise(r=>setTimeout(r,30));}t.classList.remove('on');}
+  c.classList.add('done');}
+const caps=[...document.querySelectorAll('[data-type],#storyCap')];
+caps.forEach(c=>c.querySelectorAll('.t').forEach(t=>{t.dataset.full=t.textContent;t.textContent='';}));
+// 제목 장면 자막은 바로
+{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){typeCap(e.target);io.unobserve(e.target);}}),{threshold:.9});document.querySelectorAll('[data-type]').forEach(c=>io.observe(c));}
+// 세계관: 장면이 화면을 꽉 채운 뒤(붙박이 시작) 글씨가 나오고, 더 내릴수록 물이 차오른다
+const story=document.getElementById('story'),storyCap=document.getElementById('storyCap');
+const how=document.getElementById('how'),planets=document.getElementById('planets');
+const cl=v=>Math.min(1,Math.max(0,v));
+function onScroll(){const Y=scrollY,vh=innerHeight,sTop=story.offsetTop,sEnd=sTop+story.offsetHeight-vh,pTop=planets.offsetTop-vh*.15,mid=sEnd+(pTop-sEnd)*.42;
+  // 세계관(붙박이): 0.07 → 0.59 · 플레이 방법 앞부분: 수면이 화면 위로 넘어감 · 그 뒤: 물속 깊이 0 → 1 (두 행성 화면에 닿을 때 우주)
+  level=Y<sEnd?.07+.52*cl((Y-sTop)/Math.max(1,sEnd-sTop)):.59+.5*cl((Y-sEnd)/Math.max(1,mid-sEnd));
+  {const k=cl((Y-mid)/Math.max(1,pTop-mid));depth=k*k*(3-2*k);}  // 부드럽게 시작하고 부드럽게 끝나게
+  const arc=document.getElementById('archive');bgOn=Y>sTop-vh&&Y<arc.offsetTop+arc.offsetHeight;cvBg.style.visibility=bgOn?'visible':'hidden';
+  const r=story.getBoundingClientRect();if(r.top<=vh*.05&&r.bottom>vh*.5)typeCap(storyCap);
+  if(reduce&&bgOn)bg(0);}
+addEventListener('scroll',onScroll,{passive:true});onScroll();bg(0);
+
+// ===== 아카이브: 워프로 빨려 들어가며 열린다 =====
+const sec=document.getElementById('archive'),space=document.getElementById('space'),rim=document.getElementById('rim'),intro=document.getElementById('aIntro'),frame=document.getElementById('aFrame');
+let loaded=false;
+new IntersectionObserver(es=>{if(es[0].isIntersecting&&!loaded){loaded=true;frame.src='./archive/index.html?embed';}},{rootMargin:'150% 0px'}).observe(sec);
+// 넘어가는 방식: 워프 (2026-12-09 선택). 휠을 내리는 만큼만 조금씩 진행된다:
+// 별점 → 점점 길게 늘어나며 빨라짐(가운데 정점) → 줄이 옅어지는 동안 아카이브가 먼 곳에서 다가오듯 서서히 커지며 드러남
+const ss=(a,b,v)=>{const k=cl((v-a)/(b-a));return k*k*(3-2*k);};
+function reveal(e){ // e: 0 → 1
+  const x=fit(rim),W=rim.width,H=rim.height,img=x.createImageData(W,H),cx=W/2,cy=H/2;
+  intro.style.opacity=1-ss(.05,.4,e);frame.style.pointerEvents=e>.98?'auto':'none';
+  const op=ss(.15,.97,e);frame.style.opacity=op;space.style.transform=`scale(${(.62+.38*op).toFixed(4)})`; // 멀리서 다가오듯
+  const env=ss(0,.25,e)*(1-ss(.55,.97,e)); // 워프 세기: 서서히 켜졌다가 아카이브가 드러나며 서서히 꺼짐
+  if(env>.004){const sp=ss(0,.75,e),glow=env*.24;
+    for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const d=Math.hypot(xx-cx,y-cy)/(Math.min(W,H)*.5),g=glow*Math.exp(-d*d*3);if(g>.03)shade(img,xx,y,g,0);}
+    for(let i=0;i<360;i++){const a=hash(i,3,1)*Math.PI*2,r0=(.05+hash(i,3,2))*Math.hypot(W,H)*.5,len=(.01+sp)*Math.hypot(W,H)*.35*(.3+hash(i,3,3)),ca=Math.cos(a),sa=Math.sin(a),v=(.3+hash(i,3,4)*.6)*env;
+      for(let k=0;k<=len+1;k+=.7){const rr=r0*(1+sp*.6)+k,X=Math.round(cx+ca*rr),Y=Math.round(cy+sa*rr);if(X<0||Y<0||X>=W||Y>=H)break;shade(img,X,Y,v*(1-k/(len+2))*(.55+.45*sp),0);}}}
+  x.putImageData(img,0,0);
+}
+// 다 열리면 잠금: 바깥 페이지 스크롤을 멈추고 휠·끌기는 모두 아카이브 안에서. 나갈 때는 아카이브의 '홈페이지로 돌아가기' 단추로만
+let locked=false,armed=true;
+const endY=()=>sec.offsetTop+sec.offsetHeight-innerHeight;
+function lock(){locked=true;scrollTo({top:endY(),behavior:'instant'});document.documentElement.classList.add('arc-lock');reveal(1);try{frame.contentWindow.focus();}catch(_){}}
+function unlock(){if(!locked)return;const fade=document.getElementById('fade');armed=false;fade.classList.add('on');
+  setTimeout(()=>{locked=false;document.documentElement.classList.remove('arc-lock');scrollTo({top:0,behavior:'instant'});requestAnimationFrame(()=>fade.classList.remove('on'));},reduce?0:360);}
+function open(){if(locked)return;const r=sec.getBoundingClientRect(),span=r.height-innerHeight,p=cl(-r.top/(span*.9)),e=reduce?(p>0?1:0):p; // 화면 약 3배 길이를 내려야 다 열린다
+  reveal(e);if(e<.3)armed=true;else if(armed&&e>=.98)lock();}
+addEventListener('scroll',open,{passive:true});addEventListener('resize',()=>{if(locked)scrollTo({top:endY(),behavior:'instant'});open();});open();
+addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data?.type==='archive-exit')unlock();});
+addEventListener('keydown',e=>{if(locked&&e.key==='Escape')unlock();});
+// 뒤로 가기로 돌아왔을 때(페이지가 저장돼 있던 경우)도 맨 위에서
+addEventListener('pageshow',e=>{if(e.persisted&&!/^#r[0-9a-f]{8}$/.test(location.hash)){locked=false;armed=true;document.documentElement.classList.remove('arc-lock');scrollTo(0,0);open();}});
+// 첫 화면의 '결과 아카이브' 단추: 주소에 #archive 를 남기지 않고 아카이브 입구로 이동
+document.querySelector('a[href="#archive"]')?.addEventListener('click',e=>{e.preventDefault();scrollTo({top:sec.offsetTop,behavior:reduce?'instant':'smooth'});});
+// 게임 엔딩의 '아카이브에서 내 카드 보기'처럼 주소 끝에 #r1234abcd 가 있으면 바로 아카이브로
+if(/^#r[0-9a-f]{8}$/.test(location.hash)){loaded=true;frame.src='./archive/index.html?embed'+location.hash;requestAnimationFrame(()=>scrollTo(0,sec.offsetTop+sec.offsetHeight-innerHeight));}
+}
+</script>
+</body>
+</html>

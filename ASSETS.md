@@ -184,6 +184,7 @@
 | fonts/hbios-sys.ttf | HBIOS-SYS | 팀원 제공 파일 (2026-11-16) | 확인 필요 | **라이선스 확인 필요** — 배포 전 원 배포처의 사용 조건 확인 | 화면 기본 글꼴 (experiments/teegarden-terrain-v4, src/void-theme.css) |
 | fonts/neodgm.ttf | Neo둥근모 (NeoDunggeunmo) | https://github.com/neodgm/neodgm | Eunbin Jeong (Dalgona.) 외 | SIL OFL 1.1 | 화면 기본 글꼴 (experiments/teegarden-terrain-v4, src/cosmic-theme.css) |
 | public/web/fonts/neodgm.ttf | Neo둥근모 (NeoDunggeunmo) — 위와 같은 파일 | https://github.com/neodgm/neodgm | Eunbin Jeong (Dalgona.) 외 | SIL OFL 1.1 | 접속 화면 안내 문구 · 세계관 설명 (public/web/prologue-access.html, 2026-12-01) |
+| public/web/fonts/unipix.woff | GNU Unifont 일부 (UniPix) — 접속 화면 안에 넣어 둔 것을 파일로 꺼냄 | https://unifoundry.com/unifont/ | Unifoundry 외 | SIL OFL 1.1 | 소개 페이지 타이틀 로고 (site/index.html, 2026-12-09) |
 | ori-robot.png | ORI 로봇 | 팀 디자인 캔버스 「1주차 화면 3종」 (https://claude.ai/artifact/7auowppcVKb3j5rwsvK2PQ) | 팀 제작 (올린 팀원이 작가와 라이선스를 확인해 적어 주세요) | 확인 필요 | 브리핑 화면의 탐사 로봇 |
 | face/face.glb | Face | https://sketchfab.com/3d-models/face-ffde29cb64584cf1a939ac2b58d0a931 | 2on (https://sketchfab.com/2on) | CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/) | 왼쪽 아래 대원 얼굴 (표정은 코드로 만들어 넣음). 출처 표기가 필요해서 대원 상태 팝업과 자료 설명에 적어 뒀어요 |
 | face/face.landmarks.json, face/face.credit.json | (팀 작성) | 팀 「얼굴 반응 테스트」 페이지 (https://claude.ai/artifact/7t8SLnr1DFk428FNWxZRpi) | 팀 | - | 얼굴 기준점과 출처 정보 |

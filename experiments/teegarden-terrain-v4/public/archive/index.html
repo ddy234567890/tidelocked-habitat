@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>엔딩 아카이브 — 이제는 더 이상 물러날 곳이 없다!</title>
+<style>
+/* VOICE: 기밀 기록 보관소에 접속한 연구원 단말기. 조용하고 차가운 CRT
+   IDEA: ORI 단말기로 '엔딩 기록 데이터베이스'를 해독해 들여다보는 화면
+   PICTURE: 별이 가득한 우주에 결말별로 엮인 기록 카드 은하 4개
+   COLOUR/TYPE: 본 게임 팔레트(검정·코발트·빙청색). 빨강·초록·보라 없음(CLAUDE.md). 결말색: 회청(불 꺼짐)·주황·파랑·크림 / NeoDunggeunmo(게임 기본 글꼴) + Terrarum Sans Bitmap
+   DATA: steps.json · samples.json(scripts/build-archive-data.mjs) + 구글 시트 실제 기록(config.json, archive-server/)
+   LAYOUT: 상단 상태줄 · 왼쪽 시스템 패널 · 가운데 접속 로그 · 아래 명령줄 · 오른쪽 기록 창 */
+@font-face{font-family:"NeoDunggeunmo";src:url("../web/fonts/neodgm.ttf") format("truetype");font-display:block}
+:root{--bg0:#02040C;--bg1:#03081A;--soft:#0A1A44;--head:#1450D8;--line:#1E4FB0;--deep:#3D8BFF;--edge:#8FC1FF;--text:#6A8CC8;--hi:#DCE6FF;--cream:#E8DFC8;--orange:#F2B84B;
+ --b1:#1E4FB0;--b2:#3D8BFF;--b3:#8FC1FF;--amber:#F2B84B;
+ --font:"NeoDunggeunmo","Terrarum Sans Bitmap","Apple SD Gothic Neo",monospace;--glow:0 0 6px rgba(143,193,255,.55),0 0 14px rgba(61,139,255,.25)}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%;background:var(--bg0);color:var(--text);font:14px/1.55 var(--font);overflow:hidden;text-shadow:var(--glow)}
+canvas{display:block}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
+</style>
+<link rel="stylesheet" href="cursor.css"><!-- src/cursor.css 복사본 (게임과 같은 포인터) -->
+<script src="../web/cursor-glow.js" defer></script>
+</head>
+<body>
+<style>
+#crt{position:fixed;inset:0;pointer-events:none;z-index:3;
+ background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,8,.75) 100%)}
+#crt::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(61,139,255,.06) 1px,transparent 1.4px) 0 0/6px 6px;mix-blend-mode:screen}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:4}
+.box{background:rgba(2,4,12,.84);border:1px solid var(--line);box-shadow:0 0 18px -6px rgba(61,139,255,.6),inset 0 0 24px -12px rgba(61,139,255,.5)}
+.h{color:var(--edge);font-size:13px}
+.hi{color:var(--hi)}.dim{color:#3c5487}
+</style>
+<div id="crt"></div>
+<div id="hud">
+  <style>
+  #title{position:absolute;top:22px;left:28px;font-weight:normal;font-size:24px;line-height:1.2;color:var(--hi)}
+  #side{position:absolute;top:70px;left:28px;width:240px;bottom:32px;display:flex;flex-direction:column;gap:12px}
+  #side .box{padding:12px 14px}
+  #side dl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin-top:8px;font-size:13px}
+  #side dd{color:var(--hi);text-align:right}
+  .bar{display:grid;grid-template-columns:1fr auto;margin-top:8px;font-size:13px}.bar span:last-child{text-align:right;color:var(--hi)}
+  .bar i{grid-column:1/3;height:3px;margin-top:4px;background:rgba(30,79,176,.35);position:relative}.bar i b{position:absolute;inset:0 auto 0 0;background:currentColor}
+  #feed{flex:1;overflow:hidden;display:flex;flex-direction:column}
+  #feed ol{list-style:none;margin-top:8px;font-size:13px;flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+  #feed li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:in .4s}
+  #feed .empty{color:#3c5487;font-size:12px}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}}
+  </style>
+  <h1 id="title">이제는 더 이상 물러날 곳이 없다!</h1>
+  <aside id="side">
+    <div class="box"><div class="h">기록</div>
+      <dl><dt>전체</dt><dd id="oTotal">—</dd><dt>실제 플레이</dt><dd id="oReal">—</dd><dt>예시</dt><dd id="oSample">—</dd><dt>Teegarden b</dt><dd id="oB">—</dd><dt>Teegarden c</dt><dd id="oC">—</dd></dl></div>
+    <div class="box"><div class="h">결말</div><div id="bars"></div></div>
+    <div class="box" id="feed"><div class="h">최근 기록</div><ol id="feedList"></ol></div>
+  </aside>
+
+  <style>
+  #labels div{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-size:14px;padding:4px 10px;background:rgba(2,4,12,.65);border:1px solid currentColor}
+  #labels div small{display:block;font-size:11px;color:var(--text)}
+  </style>
+  <div id="labels"></div>
+
+  <style>
+  #cmd{position:absolute;bottom:32px;left:284px;right:28px;display:flex;align-items:center;gap:10px;padding:10px 14px;pointer-events:auto;flex-wrap:wrap}
+  #cmd label{color:var(--text);font-size:13px}
+  #cmd select,#cmd input{background:var(--bg0);border:1px solid var(--line);padding:7px 10px;font-size:13px;color:var(--hi);min-height:36px}
+  #cmd select:focus,#cmd input:focus,#cmd button:focus-visible{outline:1px solid var(--edge)}
+  #cmd input{width:140px}
+  #cmd button{background:var(--head);border:1px solid var(--deep);color:var(--hi);padding:7px 14px;min-height:36px;cursor:var(--cur-pointer)}
+  #cmd button:hover{background:var(--deep)}
+  #cmd a#play{color:var(--edge);text-decoration:none;border:1px solid var(--line);padding:7px 12px;min-height:36px;display:inline-flex;align-items:center;margin-left:auto}#cmd a#play:hover{border-color:var(--edge)}
+  </style>
+  <div id="cmd" class="box">
+    <label for="myEnd">결말</label><select id="myEnd"></select>
+    <label for="nick">닉네임</label><input id="nick" maxlength="10">
+    <button id="add">찾기</button>
+    <a id="play" href="../" target="_top">게임 하러 가기</a>
+  </div>
+
+  <style>
+  #panel{position:absolute;right:28px;top:22px;width:340px;max-height:calc(100% - 110px);overflow:auto;pointer-events:auto;transform:translateX(130%);transition:transform .35s;background:#02040C;
+    border:1px solid var(--pc);box-shadow:0 0 28px -4px var(--pc),0 0 2px var(--pc);padding:8px}
+  #panel.open{transform:none}
+  #pCv{display:block;width:100%;aspect-ratio:300/372;filter:drop-shadow(0 0 3px var(--pc))}
+  #pQuote{margin:10px 6px 0;font-size:13px;border-left:2px solid var(--pc);padding-left:10px;color:var(--pc)}
+  #panel .acts{display:flex;gap:6px;margin:10px 4px 4px}
+  #panel .acts button{background:transparent;color:var(--pc);border:1px solid var(--pc);padding:9px 12px;cursor:var(--cur-pointer);min-height:44px;text-shadow:0 0 6px var(--pc)}
+  #logBtn{flex:1}
+  #panel .acts button:hover{background:color-mix(in srgb,var(--pc) 16%,transparent)}
+  </style>
+  <div id="panel">
+    <canvas id="pCv" width="600" height="744" aria-label="기록 카드"></canvas>
+    <blockquote id="pQuote"></blockquote>
+    <div class="acts"><button id="logBtn">되돌아보기</button><button id="close">닫기</button></div>
+  </div>
+
+  <style>
+  #note{position:absolute;bottom:12px;left:30px;font-size:11px;color:#3c5487}
+  .embed #title{display:none}
+  #home{display:none;position:absolute;top:22px;left:28px;pointer-events:auto;font-size:14px;color:var(--hi);padding:9px 14px;min-height:40px;cursor:var(--cur-pointer)}
+  .embed #home{display:block}#home:hover{border-color:var(--edge)}#home:focus-visible{outline:1px solid var(--edge)}
+  @media(max-width:1000px){#side{display:none}#cmd{left:28px}#panel{width:min(340px,calc(100% - 56px))}}
+  </style>
+  <div id="note"></div>
+  <button id="home" class="box" type="button">◂ 홈페이지로 돌아가기</button>
+  <script>/* 3D가 늦게 뜨거나 실패해도 돌아가기 단추는 먼저 동작하게 */
+  if(new URLSearchParams(location.search).has('embed')){document.documentElement.classList.add('embed');document.getElementById('home').onclick=()=>parent.postMessage({type:'archive-exit'},'*');}</script>
+
+<style>
+#log{position:fixed;inset:0;background:rgba(2,3,10,.72);display:none;pointer-events:auto;z-index:5}
+#log.open{display:block}
+#log .win{position:absolute;inset:4vh 3vw;border:1px solid var(--b1);background:rgba(3,6,18,.97);box-shadow:0 0 40px -10px var(--b1);display:flex;flex-direction:column}
+#log .bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #1d2a55;font-size:13px;color:var(--b3)}
+#log .bar b{font-weight:normal;margin-left:6px}#log .bar button{margin-left:auto;font:inherit;background:none;border:1px solid var(--b1);color:var(--cream);padding:5px 12px;cursor:var(--cur-pointer)}
+#log .legend{padding:10px 16px;font-size:11px;color:#9aa6c8;border-bottom:1px solid #1d2a55;line-height:1.8}
+#log .legend em{font-style:normal;border:1px solid;padding:0 5px;margin-right:4px}
+#log .stage{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#08112a,#02030A 70%)}
+#log svg{position:absolute;inset:0;width:100%;height:100%}
+#log .info{position:absolute;left:14px;bottom:14px;width:min(420px,60%);background:rgba(3,6,18,.92);border:1px solid #1d2a55;padding:12px 14px;font-size:12px;line-height:1.7;pointer-events:none}
+#log .info h4{font-weight:normal;font-size:13px;color:var(--cream)}#log .info small{color:#9aa6c8;font-size:11px;display:block}
+#log .info .n{display:inline-flex;width:18px;height:18px;border:1px solid var(--cream);border-radius:50%;align-items:center;justify-content:center;font-size:10px;margin-right:6px}
+#log .tabs{position:absolute;right:14px;bottom:14px;display:flex;gap:6px}
+#log .tabs button{font:inherit;font-size:12px;background:rgba(3,6,18,.9);color:var(--cream);border:1px solid #2a3766;padding:7px 10px;cursor:var(--cur-pointer)}
+#log .tabs button.on{background:var(--b1);border-color:var(--b2)}
+@media(max-width:700px){#log .win{inset:0}#log .info{width:auto;right:14px;bottom:60px}}
+</style>
+  <div id="log"><div class="win">
+    <div class="bar"><b id="lTitle"></b><button id="lClose">닫기</button></div>
+    <div class="legend"><span style="color:#6E92FF">파랑</span> 얻은 게 많음 · <span style="color:#FF993D">주황</span> 잃은 게 많음 · 회색 비슷함 · 선이 굵을수록 영향이 커요</div>
+    <div class="stage" id="lStage"><svg id="lSvg"></svg><div class="info" id="lInfo"></div><div class="tabs" id="lTabs"></div></div>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const ENDINGS=[
+ {id:1,name:'궤도 위의 편지',sub:'5주 도중 실패 · 이주 중단',color:'#9AA6C8',ori:'기록 전송 완료. 다음 선발대는 이 실수를 하지 않을 거예요.'},
+ {id:2,name:'돌아가는 사람들',sub:'입주 후 무너짐',color:'#F2B84B',ori:'인구 줄었음. 그래도 기지는 아직 숨 쉬고 있어요.'},
+ {id:3,name:'반만 켜진 마을',sub:'버티는 정착',color:'#3D8BFF',ori:'넉넉하진 않아도, 우리는 여기 있어요.'},
+ {id:4,name:'이름을 얻은 마을',sub:'첫 마을 · 성공',color:'#E8DFC8',ori:'탐사 임무 종료. 이제부터는 여러분의 기록이에요.'}
+];
+// 예시 카드: 게임 저장소의 실제 선지·게이지·엔딩 판정(endingJudge)으로 무작위 경로를 돌려 만든 기록 (data.json)
+const GK={air:'공기',water:'물',food:'식량',power:'전력'};
+const NAMES=['하늘','유빈','다윤','여원','새벽','파도','미르','온','별','누리','결','라온','해솔','도담','이안','시온','RX-7','nova','moss','kite'];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const hex=n=>'0x'+n.toString(16).toUpperCase().padStart(4,'0');
+let DATA=null,recNo=0x0A00;var logOpen=false;
+// path: 실제 기록(게임이 보낸 것, id 'r…' · 닉네임 있음) 또는 예시 기록(samples.json, 닉네임은 예시)
+function makeRecord(pid,path,nick){
+  const P=DATA.planets[pid],loc=P.steps[0].choices[path.sel.location]?.label||'-',real=!!path.id;
+  return {id:real?'0x'+path.id.slice(1,5).toUpperCase():hex(recNo++),key:path.id||null,real,end:path.end,nick:real?(path.nick||'익명'):(nick||rnd(NAMES)+'_'+Math.floor(Math.random()*900+100)),loc,planet:P.name,pid,path,
+    lack:path.end===4?'없음':(GK[path.key]||'-'),week:path.week?path.week+'주차 도중':(path.end===1?'입주 날':path.end===2?'입주 후 4주 안':'입주 후 4주')};
+}
+
+// ===== three.js 장면 =====
+const W=()=>innerWidth,H=()=>innerHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W(),H());
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x02040C,0.0009);
+const camera=new THREE.PerspectiveCamera(55,W()/H(),1,9000);
+let camR=950,camT=0.6,camP=0.22;
+
+// 우주 배경 이미지: 은하수 띠 · 성운 · 촘촘한 별을 캔버스에 그려 큰 구 안쪽에 입힌다 (외부 이미지는 페이지에서 불러올 수 없어 직접 그림)
+function spaceImage(){
+  const w=4096,h=2048,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  x.fillStyle='#010208';x.fillRect(0,0,w,h);
+  const band=u=>h*.5+Math.sin(u/w*Math.PI*2)*h*.16+Math.sin(u/w*Math.PI*6)*h*.03;
+  const blob1=(cx,cy,r,col,a)=>{const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col.replace('A',a));g.addColorStop(1,col.replace('A',0));x.fillStyle=g;x.fillRect(cx-r,cy-r,2*r,2*r);};
+  // 구에 감으면 그림의 왼쪽 끝과 오른쪽 끝이 맞닿는다: 끝에 걸친 성운은 반대쪽에도 이어 그려 이음매가 안 보이게
+  const blob=(cx,cy,r,col,a)=>{blob1(cx,cy,r,col,a);if(cx-r<0)blob1(cx+w,cy,r,col,a);if(cx+r>w)blob1(cx-w,cy,r,col,a);};
+  x.globalCompositeOperation='lighter';
+  for(let i=0;i<260;i++){const u=Math.random()*w;blob(u,band(u)+(Math.random()-.5)*h*.18*Math.random(),80+Math.random()*240,rnd(['rgba(20,80,216,A)','rgba(30,79,176,A)','rgba(18,40,140,A)']),.018+Math.random()*.022);}
+  x.globalCompositeOperation='source-over';
+  for(let i=0;i<160;i++){const u=Math.random()*w;blob(u,band(u)+(Math.random()-.5)*60,40+Math.random()*110,'rgba(1,2,8,A)',.3);}
+  for(let i=0;i<9000;i++){x.globalAlpha=.22+Math.random()*.55;x.fillStyle=Math.random()<.85?'#C8D6F5':'#8FC1FF';x.fillRect(Math.random()*w,Math.random()*h,1,1);}
+  for(let i=0;i<6000;i++){const u=Math.random()*w;x.globalAlpha=.2+Math.random()*.5;x.fillStyle='#C8D6F5';x.fillRect(u,band(u)+(Math.random()+Math.random()-1)*h*.1,1,1);}
+  x.globalAlpha=1;
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;t.wrapS=THREE.RepeatWrapping;return t;
+}
+const sky=new THREE.Mesh(new THREE.SphereGeometry(5000,48,32),new THREE.MeshBasicMaterial({map:spaceImage(),side:THREE.BackSide,fog:false}));
+sky.rotation.z=.35;scene.add(sky);
+// 가까운 별 (움직일 때 깊이감)
+{const g=new THREE.BufferGeometry(),n=700,p=new Float32Array(n*3);
+ for(let i=0;i<n;i++){const r=900+Math.random()*2400,t=Math.random()*Math.PI*2,f=Math.acos(2*Math.random()-1);
+  p[i*3]=r*Math.sin(f)*Math.cos(t);p[i*3+1]=r*Math.cos(f);p[i*3+2]=r*Math.sin(f)*Math.sin(t);}
+ g.setAttribute('position',new THREE.BufferAttribute(p,3));
+ scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xC8D6F5,size:2,transparent:true,opacity:.55,fog:false})));}
+
+const CENTERS=[new THREE.Vector3(-420,60,-120),new THREE.Vector3(-120,-170,260),new THREE.Vector3(180,40,-200),new THREE.Vector3(450,-40,180)];
+// 은하 중심의 빛무리 + 먼지
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
+ g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.25,'rgba(255,255,255,.25)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
+CENTERS.forEach((c,i)=>{const col=new THREE.Color(ENDINGS[i].color);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(200,200,1);s.position.copy(c);scene.add(s);
+ const g=new THREE.BufferGeometry(),n=500,p=new Float32Array(n*3);
+ for(let k=0;k<n;k++){const arm=k%3,r=Math.pow(Math.random(),.7)*240,a=r*.022+arm*2.09+(Math.random()-.5)*.6;
+  p[k*3]=c.x+Math.cos(a)*r;p[k*3+1]=c.y+(Math.random()-.5)*30*(1-r/260);p[k*3+2]=c.z+Math.sin(a)*r;}
+ g.setAttribute('position',new THREE.BufferAttribute(p,3));
+ scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:col,size:1.4,sizeAttenuation:false,transparent:true,opacity:.38,blending:THREE.AdditiveBlending,depthWrite:false})));});
+
+// 기록 카드 = 기밀 문서(dossier) 모양. 레퍼런스: 형광 단색 선 · 칸 교차점의 점 · 디더링 사진 · 표 · 파형
+// 결말마다 형광색(인광)만 다르다. 한 함수로 은하 속 작은 카드와 눌렀을 때 큰 카드를 같이 그린다
+const PHOS=['#B8C2DC','#FFC870','#8FC1FF','#E8F0FF'];
+const FONT='"NeoDunggeunmo","Terrarum Sans Bitmap",monospace';
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+function iconPath(svg){ // 게임 아이콘(SVG 조각) → Path2D
+  const p=new Path2D();if(!svg)return p;
+  for(const m of svg.matchAll(/<path d="([^"]+)"/g))p.addPath(new Path2D(m[1]));
+  for(const m of svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)){const[,cx,cy,r]=m.map(Number);p.moveTo(cx+r,cy);p.arc(cx,cy,r,0,7);}
+  for(const m of svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)){const[,x,y,w,h]=m.map(Number);p.rect(x,y,w,h);}
+  for(const m of svg.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="([\d.]+)" ry="([\d.]+)"/g)){const[,cx,cy,rx,ry]=m.map(Number);p.moveTo(cx+rx,cy);p.ellipse(cx,cy,rx,ry,0,0,7);}
+  return p;
+}
+function sceneMap(r,w,h){ // 결말 장면의 밝기 지도 (나중에 실사 이미지로 바꿀 자리) → 디더링에 쓴다
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),lit=[.05,.2,.5,1][r.end-1],seed=parseInt(r.id,16);
+  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#000');g.addColorStop(.7,`rgb(${60+lit*60|0},${60+lit*60|0},${60+lit*60|0})`);g.addColorStop(.72,'#222');g.addColorStop(1,'#555');x.fillStyle=g;x.fillRect(0,0,w,h);
+  const sg=x.createRadialGradient(w*.78,h*.66,0,w*.78,h*.66,w*.35);sg.addColorStop(0,'rgba(255,255,255,.95)');sg.addColorStop(.12,'rgba(255,255,255,.6)');sg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=sg;x.fillRect(0,0,w,h); // 낮게 뜬 붉은 별
+  x.fillStyle='#000';for(let i=0;i<9;i++){const bw=w*(.06+((seed+i*37)%5)*.012),bh=h*(.08+((seed*3+i*53)%7)*.035),bx=w*.04+i*w*.105;x.fillRect(bx,h*.72-bh,bw,bh);
+    if(((i*7+seed)%10)/10<lit){x.fillStyle='#fff';x.fillRect(bx+bw*.3,h*.72-bh*.6,2,2);x.fillStyle='#000';}}
+  if(r.end===1){x.fillStyle='#ddd';x.fillRect(w*.2,h*.18,w*.22,3);x.fillRect(w*.28,h*.15,w*.06,9);} // 궤도에 멈춘 이주선
+  if(r.end===2){x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(w*.35,h*.6);x.quadraticCurveTo(w*.38,h*.3,w*.45,h*.08);x.stroke();}
+  return x.getImageData(0,0,w,h);
+}
+function drawCard(x,r,S){
+  const P=PHOS[r.end-1],e=ENDINGS[r.end-1],Pl=DATA.planets[r.pid];
+  x.save();x.scale(S,S);x.fillStyle='#02040C';x.fillRect(0,0,300,372);
+  x.strokeStyle=P;x.fillStyle=P;x.shadowColor=P;x.shadowBlur=6;x.lineWidth=1.2;
+  const HL=[10,44,184,300,362],L=10,R=290;
+  HL.forEach(y=>{x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();});
+  [[L,10,362],[R,10,362],[170,44,184]].forEach(([vx,a,b])=>{x.beginPath();x.moveTo(vx,a);x.lineTo(vx,b);x.stroke();});
+  [[L,10],[R,10],[L,44],[R,44],[170,44],[170,184],[L,184],[R,184],[L,300],[R,300],[L,362],[R,362]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,2.2,0,7);x.fill();});
+  // 머리줄
+  x.font='15px '+FONT;x.textBaseline='middle';x.fillText(r.real?'RECORD':'SAMPLE',20,28);
+  // 디더링 장면
+  const sw=144,sh=126,img=sceneMap(r,sw,sh),d=img.data,iw=img.width;
+  x.shadowBlur=0;
+  for(let j=0;j<sh;j++)for(let i=0;i<iw;i++){const v=Math.min(1,d[(j*iw+i)*4]/255*1.25);if(v>BAYER[(j%4)*4+i%4])x.fillRect(18+i,52+j,1,1);}
+  x.shadowBlur=6;x.strokeRect(18,52,144,126);
+  // 기지 위치 아이콘 (게임 육각 토큰)
+  const ic=iconPath(DATA.icons[Pl.steps[0].choices[r.path.sel.location].icon]);
+  x.save();x.translate(230,108);x.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k-Math.PI/2;x[k?'lineTo':'moveTo'](Math.cos(a)*46,Math.sin(a)*46);}x.closePath();x.stroke();
+  x.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k-Math.PI/2;x[k?'lineTo':'moveTo'](Math.cos(a)*40,Math.sin(a)*40);}x.closePath();x.globalAlpha=.4;x.stroke();x.globalAlpha=1;
+  x.translate(-24,-24);x.scale(2,2);x.lineWidth=1.3;x.lineCap='round';x.lineJoin='round';x.stroke(ic);x.restore();
+  // 표
+  const rows=[['결말',e.name],['연구원',r.nick],['행성',r.planet],['기지',r.loc],[r.end===3?'약했던 것':'바닥난 것',r.lack]];
+  rows.forEach(([k,v],i)=>{const y=184+i*23.2;if(i){x.globalAlpha=.45;x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();x.globalAlpha=1;}
+    x.font='12px '+FONT;x.fillText(k,20,y+12);x.textAlign='right';x.font=(i?'12px ':'13px ')+FONT;x.fillText(v,282,y+12);x.textAlign='left';});
+  // 파형: 15개 선택의 득실(얻은 것 − 잃은 것)
+  const vals=Pl.steps.filter(s=>r.path.bal[s.id]).map(s=>{const[g,l]=r.path.bal[s.id];return g-l;}),mx=Math.max(10,...vals.map(Math.abs));
+  x.globalAlpha=.25;for(let i=0;i<=14;i++){x.beginPath();x.moveTo(20+i*18.6,306);x.lineTo(20+i*18.6,344);x.stroke();}for(let j=0;j<=3;j++){x.beginPath();x.moveTo(20,306+j*12.7);x.lineTo(280,306+j*12.7);x.stroke();}x.globalAlpha=1;
+  x.lineWidth=1.6;x.beginPath();vals.forEach((v,i)=>{const px=20+i*(260/(vals.length-1)),py=325-v/mx*17;i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();
+  x.font='10px '+FONT;x.globalAlpha=.7;x.fillText('15개 선택의 득실',20,354);x.globalAlpha=1;
+  // 주사선
+  x.shadowBlur=0;x.fillStyle='rgba(0,0,0,.28)';for(let y=0;y<372;y+=3)x.fillRect(0,y,300,1);
+  x.restore();
+}
+function cardTexture(r){const c=document.createElement('canvas');c.width=210;c.height=260;drawCard(c.getContext('2d'),r,210/300);const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return t;}
+
+const cards=[];const group=new THREE.Group();scene.add(group);
+const lineMats=ENDINGS.map(e=>new THREE.LineBasicMaterial({color:e.color,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false}));
+let lineObjs=[],linkCount=0;
+function placeCard(r,fly){
+  const i=r.end-1,c=CENTERS[i],idx=cards.filter(k=>k.r.end===r.end).length;
+  const arm=idx%3,t=Math.sqrt(idx)*0.55,rad=34+t*26,a=t+arm*(Math.PI*2/3)+(Math.random()-.5)*.4;
+  const target=new THREE.Vector3(c.x+Math.cos(a)*rad,c.y+(Math.random()-.5)*50,c.z+Math.sin(a)*rad);
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:cardTexture(r),transparent:true,opacity:.95}));
+  m.scale.set(21,26,1);m.position.copy(fly?camera.position.clone().add(new THREE.Vector3(0,-50,0)):target);
+  group.add(m);const card={r,m,target,base:1};cards.push(card);return card;
+}
+function buildLines(){
+  lineObjs.forEach(l=>group.remove(l));lineObjs=[];linkCount=0;
+  for(let e=1;e<=4;e++){
+    const list=cards.filter(k=>k.r.end===e),pts=[];
+    list.forEach((k,i)=>{ // 같은 결말 안에서 기지 위치가 같은 가까운 카드끼리 실로 엮기
+      let best=null,bd=1e9;for(let j=0;j<i;j++){const o=list[j];if(o.r.loc!==k.r.loc)continue;const d=o.target.distanceToSquared(k.target);if(d<bd){bd=d;best=o;}}
+      if(best){pts.push(k.target,best.target);linkCount++;}
+      if(i===0)pts.push(k.target,CENTERS[e-1]);
+    });
+    const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),lineMats[e-1]);group.add(l);lineObjs.push(l);
+  }
+  const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([CENTERS[0],CENTERS[1],CENTERS[1],CENTERS[2],CENTERS[2],CENTERS[3]]),
+    new THREE.LineDashedMaterial({color:0x3D8BFF,dashSize:8,gapSize:10,transparent:true,opacity:.35}));l.computeLineDistances();group.add(l);lineObjs.push(l);
+}
+
+// ===== HUD =====
+const $=id=>document.getElementById(id);
+const labelDivs=ENDINGS.map(e=>{const d=document.createElement('div');d.style.color=e.color;$('labels').appendChild(d);return d;});
+function refreshCounts(){
+  const n=cards.length||1;
+  $('oTotal').textContent=cards.length;$('oReal').textContent=cards.filter(k=>k.r.real).length;$('oSample').textContent=cards.filter(k=>!k.r.real).length;$('oB').textContent=cards.filter(k=>k.r.pid==='b').length;$('oC').textContent=cards.filter(k=>k.r.pid==='c').length;
+  $('bars').innerHTML=ENDINGS.map(e=>{const c=cards.filter(k=>k.r.end===e.id).length,p=Math.round(c/n*100);
+    labelDivs[e.id-1].innerHTML=`${e.name}<small>${c}장</small>`;
+    return `<div class="bar" style="color:${e.color}"><span>${e.name}</span><span>${p}%</span><i><b style="width:${p}%"></b></i></div>`;}).join('');
+}
+const feed=$('feedList');
+// 최근 기록: 실제 플레이만 (닉네임 · 결말)
+function log(c){feed.querySelector('.empty')?.remove();const e=ENDINGS[c.r.end-1],li=document.createElement('li');
+  li.append(document.createTextNode(c.r.nick+' '));const sp=document.createElement('span');sp.style.color=e.color;sp.textContent=e.name;li.append(sp);
+  feed.appendChild(li);while(feed.children.length>16)feed.firstChild.remove();}
+let filter=0;
+const sel=$('myEnd');[{id:0,name:'전체'},...ENDINGS].forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name;sel.appendChild(o);});
+sel.onchange=()=>{filter=+sel.value;focus=filter?CENTERS[filter-1].clone():new THREE.Vector3();camRGoal=filter?420:950;};
+// 닉네임으로 내 카드 찾기: 같은 이름이 여럿이면 누를 때마다 다음 카드로 (실제 기록 먼저, 최근 것부터)
+let findAt=-1,findQ='';
+function goTo(c){if(filter&&c.r.end!==filter){sel.value='0';filter=0;}focus=c.target.clone();camRGoal=260;setTimeout(()=>openPanel(c),700);}
+function find(){
+  const q=$('nick').value.trim().toLowerCase();if(!q)return;
+  const hits=cards.filter(k=>k.r.nick.toLowerCase().includes(q)).sort((a,b)=>(b.r.real-a.r.real)||((b.r.path.t||0)-(a.r.path.t||0)));
+  if(!hits.length){$('add').textContent='없어요';setTimeout(()=>$('add').textContent='찾기',1600);return;}
+  findAt=q===findQ?(findAt+1)%hits.length:0;findQ=q;goTo(hits[findAt]);
+  $('add').textContent=hits.length>1?`찾기 ${findAt+1}/${hits.length}`:'찾기';
+}
+$('add').onclick=find;$('nick').addEventListener('keydown',e=>{if(e.key==='Enter')find();});
+// 주소 끝 #r1234abcd: 게임 엔딩의 '아카이브에서 내 카드 보기'로 들어오면 그 카드를 연다
+function openHash(){const h=location.hash.slice(1);if(!/^r[0-9a-f]{8}$/.test(h))return false;const c=cards.find(k=>k.r.key===h);if(c)goTo(c);return !!c;}
+addEventListener('hashchange',openHash);
+const panel=$('panel');
+function openPanel(c){const e=ENDINGS[c.r.end-1];panel.style.setProperty('--pc',PHOS[c.r.end-1]);
+ const cv2=$('pCv'),x=cv2.getContext('2d');x.clearRect(0,0,600,744);drawCard(x,c.r,2);
+ $('pQuote').textContent=e.ori;panel.classList.add('open');selected=c;}
+$('close').onclick=()=>{panel.classList.remove('open');selected=null;};
+
+async function boot(ready){await ready;}
+
+// ===== 조작 =====
+let focus=new THREE.Vector3(),focusCur=new THREE.Vector3(),camRGoal=950,drag=null,moved=0,selected=null,hovered=null;
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;});
+addEventListener('pointerup',e=>{if(drag&&moved<5&&!logOpen)pick(e,true);drag=null;});
+addEventListener('pointermove',e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);camT-=dx*.005;camP=Math.max(-1.2,Math.min(1.2,camP+dy*.004));drag={x:e.clientX,y:e.clientY};}else if(!logOpen)pick(e,false);});
+// 소개 페이지(site/index.html) 아래에 끼워 넣으면(?embed): 들어온 뒤에는 휠이 모두 이 안에서 확대·축소.
+// 소개 페이지로 나가는 건 왼쪽 위 '홈페이지로 돌아가기' 단추(또는 Esc)로만
+const EMBED=new URLSearchParams(location.search).has('embed');
+addEventListener('keydown',e=>{if(EMBED&&e.key==='Escape'&&!logOpen&&!$('panel').classList.contains('open')&&e.target.tagName!=='INPUT')parent.postMessage({type:'archive-exit'},'*');});
+cv.addEventListener('wheel',e=>{
+  e.preventDefault();
+  camRGoal=Math.max(120,Math.min(1700,camRGoal*(1+e.deltaY*.001)));},{passive:false});
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+function pick(e,click){if(e.target!==cv&&!click){hovered=null;return;}mv.set(e.clientX/W()*2-1,-e.clientY/H()*2+1);ray.setFromCamera(mv,camera);
+ const hit=ray.intersectObjects(cards.filter(k=>!filter||k.r.end===filter).map(k=>k.m))[0];
+ hovered=hit?cards.find(k=>k.m===hit.object):null;cv.style.cursor=hovered?'var(--cur-pointer)':'';cv.toggleAttribute('data-hot',!!hovered);
+ if(click&&hovered){openPanel(hovered);focus=hovered.target.clone();camRGoal=Math.min(camRGoal,300);}}
+addEventListener('resize',()=>{camera.aspect=W()/H();camera.updateProjectionMatrix();renderer.setSize(W(),H());});
+
+// ===== 루프 =====
+const tmp=new THREE.Vector3();let time=0;
+function loop(){requestAnimationFrame(loop);time+=.016;
+ if(!drag)camT+=.0008;camR+=(camRGoal-camR)*.05;focusCur.lerp(focus,.05);sky.rotation.y+=.00004;
+ camera.position.set(focusCur.x+camR*Math.cos(camP)*Math.sin(camT),focusCur.y+camR*Math.sin(camP),focusCur.z+camR*Math.cos(camP)*Math.cos(camT));camera.lookAt(focusCur);
+ cards.forEach((k,i)=>{k.m.position.lerp(k.target,.04);const on=!filter||k.r.end===filter;
+  k.base+=((on?1:.6)-k.base)*.01;const s=(k===hovered||k===selected?1.8:1)*k.base;
+  k.m.scale.x+=(21*s-k.m.scale.x)*.15;k.m.scale.y+=(26*s-k.m.scale.y)*.15;
+  k.m.material.opacity+=((on?.95:.07)-k.m.material.opacity)*.1;k.m.position.y+=Math.sin(time+i)*.05;});
+ lineObjs.forEach((l,i)=>{if(i<4)l.material.opacity=(!filter||filter===i+1)?.2:.03;});
+ CENTERS.forEach((c,i)=>{tmp.copy(c);tmp.y+=150;tmp.project(camera);const d=labelDivs[i];
+  if(tmp.z>1){d.style.display='none';return;}d.style.display='block';d.style.left=(tmp.x*.5+.5)*W()+'px';d.style.top=(-tmp.y*.5+.5)*H()+'px';d.style.opacity=(!filter||filter===i+1)?1:.25;});
+ renderer.render(scene,camera);}
+loop();
+// ===== 기록 불러오기 =====
+// steps.json(선지 이름·아이콘) · samples.json(예시 카드) · config.json(구글 시트 주소, archive-server/README.md)
+// 실제 기록은 시트에서 받아 오고, 1분마다 새 기록을 확인해 날아오게 한다. 실제 기록이 적으면 예시 카드로 은하를 채운다
+const FILL=330,REAL_ONLY=300;let CFG={},seen=new Set(),offline=false;
+const getJSON=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();});
+const valid=r=>r&&/^r[0-9a-f]{8}$/.test(r.id||'')&&DATA.planets[r.planet]&&r.sel&&r.sel.location&&r.end>=1&&r.end<=4;
+async function fetchReal(){
+  if(!CFG.endpoint)return [];
+  try{const d=await getJSON(CFG.endpoint);offline=false;return (d.records||[]).filter(valid);}
+  catch{offline=true;return [];}
+}
+function note(real){
+  $('note').textContent=offline?'기록을 불러오지 못했어요. 지금은 예시만 보여요.':!CFG.endpoint||!real?'SAMPLE 카드는 예시예요.':'RECORD는 실제 플레이, SAMPLE은 예시예요.';
+}
+boot(Promise.all([getJSON('steps.json'),getJSON('config.json').catch(()=>({})),document.fonts.load('15px NeoDunggeunmo').catch(()=>0)]).then(async([steps,cfg])=>{
+  DATA=steps;CFG=cfg||{};
+  const real=await fetchReal();
+  real.forEach(r=>{seen.add(r.id);placeCard(makeRecord(r.planet,r));});
+  if(CFG.showSamples!==false&&real.length<REAL_ONLY){
+    const s=await getJSON('samples.json').catch(()=>({b:[],c:[]}));
+    const all=[...s.b.map(p=>['b',p]),...s.c.map(p=>['c',p])].sort(()=>Math.random()-.5).slice(0,Math.max(0,FILL-real.length));
+    all.forEach(([pid,p])=>placeCard(makeRecord(pid,p)));
+  }
+  buildLines();refreshCounts();note(real.length);
+  cards.filter(k=>k.r.real).slice(-10).forEach(c=>log(c));
+  if(!real.length)feed.innerHTML='<li class="empty">아직 없어요</li>';
+  openHash();
+  // 새 기록 확인 (1분마다)
+  if(CFG.endpoint)setInterval(async()=>{
+    const fresh=(await fetchReal()).filter(r=>!seen.has(r.id));if(!fresh.length)return;
+    fresh.forEach(r=>{seen.add(r.id);const c=placeCard(makeRecord(r.planet,r),true);c.base=2;log(c);});
+    buildLines();refreshCounts();note(cards.filter(k=>k.r.real).length);openHash();
+  },60000);
+  return cards.length;
+}).catch(()=>'?'));
+</script>
+<script>
+
+{
+// ===== 되돌아보기: 15개 선택 지도 =====
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('lSvg'),stage=document.getElementById('lStage'),info=document.getElementById('lInfo'),logEl=document.getElementById('log');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HEX=r=>Array.from({length:6},(_,k)=>{const a=Math.PI/3*k-Math.PI/2;return (r*Math.cos(a)).toFixed(1)+','+(r*Math.sin(a)).toFixed(1)}).join(' ');
+const GAP=190,WGAP=70;
+let view={x:0,y:0,k:1},nodes=[],rels=[],cur=null,top3=[];
+window.logOpen=false;
+
+function tone(g,l){return g>l*1.15+1?['#6E92FF','+']:l>g*1.15+1?['#FF993D','−']:['#8b93ad','='];}
+function openLog(card){
+  const r=card.r,P=DATA.planets[r.pid],path=r.path,e=ENDINGS[r.end-1];cur=card;
+  document.getElementById('lTitle').textContent=`${r.nick} · ${e.name}`;
+  nodes=P.steps.filter(st=>path.sel[st.id]).map((st,i)=>{const id=path.sel[st.id],ch=st.choices[id]||{label:id,icon:'_'},[g,l]=path.bal[st.id]||[0,0],w=path.w[st.id]||2;
+    return {st,ch,g,l,i,x:120+i*GAP+(st.week-1)*WGAP,y:i%2?330:200,r:Math.max(28,Math.min(54,18+w*4.2)),cond:path.cond[st.id]||[]};});
+  const by=Object.fromEntries(nodes.map(n=>[n.st.id,n]));
+  rels=path.rel.filter(x=>by[x.f]&&by[x.t]).map(x=>({...x,a:by[x.f],b:by[x.t]}));
+  top3=rels.slice(0,3);
+  draw();logEl.classList.add('open');logOpen=true;setWeek(0);showTop();
+}
+function curve(a,b){const dx=b.x-a.x,h=50+dx*.18,y0=Math.min(a.y,b.y)-a.r;return {d:`M${a.x},${a.y-a.r*.6} C${a.x+dx*.3},${y0-h} ${b.x-dx*.3},${y0-h} ${b.x},${b.y-b.r*.6}`,mx:(a.x+b.x)/2,my:y0-h*.75};}
+function draw(){
+  const weeks=[1,2,3,4,5].map(w=>{const ns=nodes.filter(n=>n.st.week===w);return ns.length?{w,x0:ns[0].x-90,x1:ns.at(-1).x+90}:null}).filter(Boolean);
+  let h='<g id="lView">';
+  weeks.forEach(b=>{h+=`<rect x="${b.x0}" y="40" width="${b.x1-b.x0}" height="420" fill="rgba(59,91,219,.05)" stroke="#1d2a55" stroke-dasharray="4 6"/><text x="${b.x0+12}" y="64" fill="#8FC1FF" font-size="14">W${b.w}</text>`;});
+  rels.forEach((x,k)=>{const c=curve(x.a,x.b);x.c=c;h+=`<path class="rl" data-k="${k}" d="${c.d}" fill="none" stroke="#E8DFC8" stroke-linecap="round" stroke-width="${(1.2+x.s*1.1).toFixed(1)}" opacity=".55"/>`;});
+  top3.forEach((x,k)=>{h+=`<g class="num" data-k="${rels.indexOf(x)}"><circle cx="${x.c.mx}" cy="${x.c.my}" r="11" fill="#050A18" stroke="#E8DFC8"/><text x="${x.c.mx}" y="${x.c.my+4}" text-anchor="middle" fill="#E8DFC8" font-size="11">${k+1}</text></g>`;});
+  nodes.forEach((n,k)=>{const [col,sg]=tone(n.g,n.l),ic=DATA.icons[n.ch.icon]||DATA.icons._||'',s=n.r*0.9/12;
+    h+=`<g class="nd" data-k="${k}" transform="translate(${n.x},${n.y})" style="cursor:var(--cur-pointer)">
+      <polygon points="${HEX(n.r+5)}" fill="none" stroke="${col}" stroke-opacity=".35"/>
+      <polygon points="${HEX(n.r)}" fill="#0a1330" stroke="${col}" stroke-width="3"/>
+      <g transform="translate(${-12*s},${-12*s}) scale(${s})" fill="none" stroke="${col==='#8b93ad'?'#c9cfe0':'#E8DFC8'}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ic}</g>
+      <circle cx="${n.r*.78}" cy="${-n.r*.72}" r="11" fill="#050A18" stroke="${col}" stroke-width="2"/><text x="${n.r*.78}" y="${-n.r*.72+4}" text-anchor="middle" fill="${col}" font-size="13">${sg}</text>
+      <text y="${n.r+26}" text-anchor="middle" fill="#E8DFC8" font-size="17">${esc(n.ch.label)}</text>
+      <text y="${n.r+46}" text-anchor="middle" fill="#9aa6c8" font-size="12">${esc(n.st.short)} · <tspan fill="#8FC1FF">득 +${n.g}</tspan> <tspan fill="#FF993D">실 −${n.l}</tspan></text></g>`;});
+  svg.innerHTML=h+'</g>';
+  svg.querySelectorAll('.nd').forEach(g=>{g.onmouseenter=()=>focusNode(+g.dataset.k);g.onmouseleave=()=>{focusNode(-1);showTop();};});
+  apply();
+}
+function focusNode(k){
+  const n=nodes[k];
+  svg.querySelectorAll('.rl').forEach(p=>{const x=rels[+p.dataset.k],on=k<0||x.a===n||x.b===n;p.setAttribute('opacity',on?(k<0?.55:.95):.06);});
+  svg.querySelectorAll('.nd').forEach(g=>{const i=+g.dataset.k,on=k<0||i===k||rels.some(x=>(x.a===n&&x.b===nodes[i])||(x.b===n&&x.a===nodes[i]));g.style.opacity=on?1:.25;});
+  svg.querySelectorAll('.num').forEach(g=>g.style.opacity=k<0?1:0);
+  if(!n)return;
+  const mine=rels.filter(x=>x.a===n||x.b===n).slice(0,3);
+  info.innerHTML=`<h4>W${n.st.week} ${esc(n.st.short)} → ${esc(n.ch.label)}</h4><small>${esc(n.st.label||'')}</small>`+
+    `<div>득 +${n.g} · 실 −${n.l}</div>`+n.cond.map(t=>`<small>· ${esc(t)}</small>`).join('')+
+    mine.map(x=>`<div style="margin-top:6px">${x.a===n?'→ 뒤의':'← 앞의'} 「${esc((x.a===n?x.b:x.a).ch.label)}」<small>${esc(x.why[0])}${x.why.length>1?' 외 '+(x.why.length-1)+'가지':''}</small></div>`).join('');
+}
+function showTop(){
+  const e=cur&&ENDINGS[cur.r.end-1],p=cur.r.path;
+  const verdict=p.end===4?'모든 게이지가 버텨 냈어요':p.end===3?`가장 아슬아슬했던 것: ${GK[p.key]||'-'}`:`가장 먼저 바닥난 것: ${GK[p.key]||'-'}`;
+  info.innerHTML=`<h4 style="color:${e.color}">${esc(e.name)} — ${verdict}</h4><small>가장 크게 이어진 선택 3개</small>`+
+    top3.map((x,k)=>`<div style="margin-top:6px"><span class="n">${k+1}</span>W${x.a.st.week} ${esc(x.a.ch.label)} → W${x.b.st.week} ${esc(x.b.ch.label)}<small style="padding-left:24px">${esc(x.why[0])}${x.why.length>1?' 외 '+(x.why.length-1)+'가지':''}</small></div>`).join('');
+}
+// 보기 이동: 드래그 · 휠 · 주차 버튼 · ←→
+function apply(){const g=document.getElementById('lView');if(g)g.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.k})`);}
+function fit(x0,x1){const W=stage.clientWidth,H=stage.clientHeight,k=Math.min(W/(x1-x0),H/520)*.92;view={k,x:(W-(x1-x0)*k)/2-x0*k,y:(H-500*k)/2-40*k};apply();}
+let week=0;const tabs=document.getElementById('lTabs');
+['전체','W1','W2','W3','W4','W5'].forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>setWeek(i);tabs.appendChild(b);});
+function setWeek(i){week=i;[...tabs.children].forEach((b,k)=>b.classList.toggle('on',k===i));
+  const ns=i?nodes.filter(n=>n.st.week===i):nodes;if(!ns.length)return;fit(ns[0].x-(i?260:110),ns.at(-1).x+(i?260:110));}
+let dr=null;
+stage.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId);});
+stage.addEventListener('pointermove',e=>{if(!dr)return;view.x+=e.clientX-dr.x;view.y+=e.clientY-dr.y;dr={x:e.clientX,y:e.clientY};apply();});
+stage.addEventListener('pointerup',()=>dr=null);
+stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,f=Math.exp(-e.deltaY*.0015),k=Math.max(.2,Math.min(3,view.k*f));
+  view.x=mx-(mx-view.x)*k/view.k;view.y=my-(my-view.y)*k/view.k;view.k=k;apply();},{passive:false});
+addEventListener('keydown',e=>{if(!logOpen)return;if(e.key==='Escape')closeLog();if(e.key==='ArrowRight')setWeek(Math.min(5,week+1));if(e.key==='ArrowLeft')setWeek(Math.max(0,week-1));});
+addEventListener('resize',()=>{if(logOpen)setWeek(week);});
+function closeLog(){logEl.classList.remove('open');logOpen=false;}
+document.getElementById('lClose').onclick=closeLog;
+logEl.addEventListener('click',e=>{if(e.target===logEl)closeLog();});
+document.getElementById('logBtn').onclick=()=>{if(selected)openLog(selected);};
+}
+</script>
+</body></html>
