@@ -57,7 +57,16 @@ function playVideo(stage, access) {
   skip.className = 'pro-skip';
   skip.textContent = '건너뛰기 ▸';
   bar.append(sound, skip);
-  stage.append(video, bar);
+  // 영상이 아직 받아지는 중이면 왼쪽 아래에 '불러오는 중' (중간에 멈칫할 때도 0.4초 넘게 멈추면 다시 보인다)
+  const wait_ = document.createElement('div');
+  wait_.className = 'pro-wait';
+  wait_.innerHTML = '불러오는 중<span>…</span>';
+  stage.append(video, bar, wait_);
+  let waitT = 0;
+  const showWait = on => { clearTimeout(waitT); if (on) waitT = setTimeout(() => wait_.classList.add('on'), 400); else wait_.classList.remove('on'); };
+  wait_.classList.add('on');
+  video.addEventListener('playing', () => showWait(false));
+  video.addEventListener('waiting', () => showWait(true));
   // 소리 켜고 끄기 (M 키도 된다). 고른 값은 이 브라우저에 남긴다
   try { video.muted = localStorage.getItem(MUTE_KEY) === '1'; } catch { /* 저장이 막혀 있으면 소리 켬 */ }
   const showSound = () => {
@@ -178,6 +187,8 @@ function addStyle() {
 .pro-stage{position:fixed;inset:0;z-index:999;background:#000}
 .pro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;image-rendering:pixelated;image-rendering:crisp-edges}
 .pro-bar{position:absolute;right:28px;bottom:24px;z-index:2;display:flex;gap:6px}
+.pro-wait{position:absolute;left:32px;bottom:28px;z-index:2;font-size:14px;letter-spacing:.12em;color:#6A8CC8;opacity:0;transition:opacity .3s;pointer-events:none}
+.pro-wait.on{opacity:1}.pro-wait span{animation:pro-blink 1.2s steps(2) infinite}
 .pro-skip,.pro-sound{font:inherit;font-size:14px;letter-spacing:.08em;color:#6A8CC8;background:none;border:0;padding:6px 10px;cursor:var(--cur-pointer);opacity:.7}
 .pro-skip:hover,.pro-skip:focus-visible,.pro-sound:hover,.pro-sound:focus-visible{opacity:1;color:#DCE6FF;outline:none;text-shadow:0 0 6px rgba(143,193,255,.7)}
 .pro-sound::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;vertical-align:2px;border-radius:50%;background:#8FC1FF;box-shadow:0 0 6px rgba(30,110,255,.9)}

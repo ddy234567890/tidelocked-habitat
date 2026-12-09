@@ -242,6 +242,7 @@ export function openBriefing(week, texts, reached, onTab, picks = []) {
 fillBrief(WEEKS[0], [], 1, () => {});
 nextButton.addEventListener('click', forward);
 
+document.getElementById('boot')?.remove(); // index.html 의 '불러오는 중' 첫 화면 (여기부터는 접속 영상 화면이 대신 덮는다)
 if (new URLSearchParams(window.startParams ?? location.search).get('intro') === '0') {
   intro.hidden = true;
 } else {

@@ -2,6 +2,9 @@
 <html lang="ko">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#02030a"><title>TEEGARDEN b / 행성 탐사</title><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/wire-theme.css"><link rel="stylesheet" href="/src/holo-boot.css"><link rel="stylesheet" href="/src/hex-board.css"><link rel="stylesheet" href="/src/events.css"><link rel="stylesheet" href="/src/void-theme.css"><link rel="stylesheet" href="/src/vivid-theme.css"><link rel="stylesheet" href="/src/cosmic-theme.css"><link rel="stylesheet" href="/src/cockpit-theme.css"><link rel="stylesheet" href="/src/holo-intro.css"><link rel="stylesheet" href="/src/open-theme.css"><link rel="stylesheet" href="/src/cursor.css"><script src="web/cursor-glow.js" defer></script></head>
 <body>
+<!-- 게임 코드가 다 받아지기 전까지 보이는 첫 화면 (2026-12-09: 처음 검은 화면이 길다는 피드백). 접속 영상 화면이 뜨면 intro.js 가 지운다 -->
+<div id="boot" aria-live="polite" style="position:fixed;inset:0;z-index:2000;background:#000;display:flex;align-items:flex-end;justify-content:flex-start;padding:0 0 28px 32px;color:#6A8CC8;font:14px/1.6 monospace;letter-spacing:.12em"><span>불러오는 중<span class="boot-dots">…</span></span></div>
+<style>.boot-dots{animation:bootBlink 1.2s steps(2) infinite}@keyframes bootBlink{50%{opacity:.2}}@media (prefers-reduced-motion:reduce){.boot-dots{animation:none}}</style>
 <!-- 화면 디자인: 팀 디자인 캔버스 「1주차 화면 3종」(이동 중 → 브리핑 → 결정). 레이아웃·색·글꼴을 그대로 따른다 -->
 <div id="intro" class="intro" role="dialog" aria-modal="true" aria-label="탐사 시작">
  <section id="intro-travel" class="screen travel" aria-live="polite">
