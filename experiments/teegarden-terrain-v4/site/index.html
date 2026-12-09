@@ -4,233 +4,307 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>이제는 더 이상 물러날 곳이 없다!</title>
-<meta name="description" content="바다에 잠긴 지구를 떠나, 이주민보다 5주 먼저 도착한 연구원이 되어 새 행성에 기지를 마련하는 웹 시뮬레이션 게임">
-<!-- 게임 사이트 첫 화면 (2026-12-06). 빌드 뒤 scripts/place-landing.mjs 가 dist/index.html 로 옮기고, 게임은 dist/play.html 이 된다.
-     아래로 내려가면 우주가 펼쳐지며 엔딩 아카이브(archive/?embed)가 나온다. 경로는 모두 dist 바로 아래 기준. -->
+<!-- 게임 사이트 첫 화면 (2026-12-09 인트로 영상 스타일로 교체). 빌드 뒤 scripts/place-landing.mjs 가 dist/index.html 로 옮기고, 게임은 dist/play.html.
+     아래로 내려가면 엔딩 아카이브(archive/?embed)가 열린다. 경로는 모두 dist 바로 아래 기준. -->
 <link rel="stylesheet" href="./archive/cursor.css">
 <script src="./web/cursor-glow.js" defer></script>
 <style>
-/* VOICE: 조용하고 차가운 연구원 단말기. 게임 화면과 같은 말투와 빛
-   IDEA: 떠나기 전 받아 보는 임무 설명서 → 맨 끝에서 먼저 떠난 사람들의 기록(우주)으로 열린다
-   PICTURE: 점 구름(포인트 클라우드)으로 그린 행성 Teegarden b, 끝에서는 결과 카드 은하
-   COLOUR/TYPE: 게임 팔레트(검정·코발트·빙청, 주황 강조). 빨강·초록·보라 없음 / NeoDunggeunmo
-   LAYOUT: 첫 화면(제목·행성·게임 시작) → 세계관 → 플레이 방법 → 두 행성 → 아카이브(전체 화면) */
+/* VOICE: 프롤로그 영상(public/web/prologue.mp4)과 같은 말투 — 어둡고 조용한 장면, 아래 자막 한 줄
+   IDEA: 페이지 전체를 영상의 장면처럼: 남색 단색 · 점 무늬(디더링) 명암 · 주황 불빛 하나 · 자막 바
+   PICTURE: 캔버스로 낮은 해상도에 그린 뒤 픽셀 그대로 키운 장면 — 행성, 잠긴 도시, 두 행성, 가려진 원(아카이브)
+   COLOUR/TYPE: 영상에서 뽑은 색 #000008 · #0B0A2E · #2328A8 · #3F55F2 · #7FA2FA · #DCE3F2, 주황 #F59447 / NeoDunggeunmo
+   LAYOUT: 제목 장면 → 세계관 장면 → 플레이 방법 → 두 행성 → 아카이브 (장면마다 아래 자막 바) */
 @font-face{font-family:"NeoDunggeunmo";src:url("./web/fonts/neodgm.ttf") format("truetype");font-display:swap}
-/* 색: CLAUDE.md 화면 토큰 · 효과: 게임 src/cockpit-theme.css (3겹 빛 번짐 · 깎인 모서리 · 점 무늬 · 지나가는 빛 띠) */
-:root{--bg:#02040C;--card:#03081A;--sel:#0A1A44;--btn-line:#3D8BFF;--line:#1E4FB0;--btn:#1450D8;--hi:#8FC1FF;--cream:#E8DFC8;--text:#DCE6FF;--dim:#6A8CC8;--gold:#F2B84B;
+:root{--k0:#000008;--k1:#0B0A2E;--k2:#2328A8;--k3:#3F55F2;--k4:#7FA2FA;--k5:#DCE3F2;--or:#F59447;--line:#1B2455;
   --font:"NeoDunggeunmo","Apple SD Gothic Neo",monospace;
-  --g:0 0 3px rgba(209,230,255,.9),0 0 10px rgba(115,168,255,.85),0 0 26px rgba(46,77,189,.8);--gs:0 0 4px rgba(30,110,255,.45);
-  --cut:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+  /* 글자: 영상 자막보다 한 톤 낮춘 엷은 파랑 3단계 (제목 · 본문 · 보조) */
+  --t1:#C4D2F2;--t2:#9DB0DE;--t3:#6E82BF}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
-html{scroll-behavior:smooth}
-body{background:#000;color:var(--text);font:16px/1.75 var(--font);text-shadow:var(--gs);overflow-x:clip;word-break:keep-all;-webkit-font-smoothing:none}
+html{scroll-behavior:smooth;background:var(--k0)}
+body{background:var(--k0);color:var(--t2);font:16px/1.8 var(--font);overflow-x:clip;word-break:keep-all;-webkit-font-smoothing:none}
 a{color:inherit}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 26px;color:var(--text);text-decoration:none;font-size:17px;clip-path:var(--cut);cursor:var(--cur-pointer);
-  background:linear-gradient(180deg,rgba(20,80,216,.35),rgba(18,31,92,.35));box-shadow:inset 0 0 0 1px rgba(61,139,255,.7),inset 0 0 18px rgba(61,139,255,.3);transition:background .15s steps(2)}
-.btn:hover{background:rgba(61,139,255,.35)}.btn:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
-.btn.go{background:var(--gold);color:#02040C;text-shadow:none;box-shadow:0 0 22px rgba(242,184,75,.6)}.btn.go:hover{background:#FFD27A}
-.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,20px)}
-h2{font-weight:normal;color:#D1E6FF;font-size:clamp(26px,3.4vw,38px);line-height:1.25;text-wrap:balance;text-shadow:var(--g)}
-.k{display:inline-block;color:#D1E6FF;font-size:13px;letter-spacing:.18em;padding:2px 40px 2px 10px;margin-bottom:14px;background:linear-gradient(90deg,rgba(61,139,255,.45),rgba(61,139,255,0));text-shadow:var(--g)}
-.box{position:relative;background:linear-gradient(180deg,rgba(20,80,216,.16),rgba(18,31,92,.1));clip-path:var(--cut);box-shadow:inset 0 0 0 1px rgba(61,139,255,.55),inset 0 0 26px rgba(61,139,255,.18)}
-/* 화면 효과 (게임과 같은 값) */
-.fx{position:fixed;inset:0;pointer-events:none;z-index:50}
-.fx .dots{position:absolute;inset:0;background:radial-gradient(circle,rgba(143,193,255,.07) .7px,transparent 1.1px) 0 0/3px 3px}
-.fx .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(2,4,12,.28) 0 1px,transparent 1px 4px)}
-.fx .band{position:absolute;left:0;right:0;top:0;height:140px;background:linear-gradient(180deg,transparent,rgba(143,193,255,.05) 45%,rgba(209,230,255,.09) 50%,rgba(143,193,255,.05) 55%,transparent);animation:sweep 8s linear infinite}
-.fx .vig{position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(20,80,216,.14),inset 0 0 220px rgba(2,4,12,.55)}
-@keyframes sweep{from{transform:translateY(-160px)}to{transform:translateY(110vh)}}
+canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:8px 22px;text-decoration:none;font-size:16px;border:1px solid var(--k2);color:var(--t1);cursor:var(--cur-pointer);background:var(--k0)}
+.btn:hover{background:var(--k1);border-color:var(--k4)}.btn:focus-visible{outline:2px solid var(--k4);outline-offset:3px}
+.btn.go{background:var(--or);border-color:var(--or);color:var(--k0)}.btn.go:hover{background:#FFB070}
+.tag{display:block;color:var(--or);font-size:13px;margin-bottom:10px;white-space:nowrap;opacity:.9}
+.cap{border-top:1px solid var(--line);background:rgba(0,0,8,.92);padding:16px max(6vw,24px);font-size:16px;line-height:1.85;min-height:60px;color:var(--t2)}
+.cap .t::after{content:"";display:inline-block;width:.55em;height:1em;margin-left:4px;vertical-align:-2px;background:var(--t2);animation:blink 1s steps(1) infinite}
+.cap.done .t::after,.cap .t:empty::after{display:none}.cap .t.on::after{display:inline-block}
+@keyframes blink{50%{opacity:0}}
+#grain{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:.5;mix-blend-mode:screen}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="fx" aria-hidden="true"><div class="dots"></div><div class="scan"></div><div class="band"></div><div class="vig"></div></div>
+<canvas id="grain" class="px" aria-hidden="true"></canvas>
 
 <style>
-#hero{position:relative;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:4vw;padding:80px max(5vw,20px) 60px;max-width:1320px;margin:0 auto}
-#hero h1{font-weight:normal;color:#D1E6FF;font-size:clamp(34px,4.6vw,56px);line-height:1.15;text-wrap:balance;text-shadow:var(--g)}
-#hero p{margin:20px 0 32px;max-width:30em;font-size:17px;text-wrap:pretty}
-#hero .acts{display:flex;gap:10px;flex-wrap:wrap}
-#planet{position:relative;aspect-ratio:1;width:100%;max-width:600px;justify-self:center}
-#planet canvas{position:absolute;inset:4%;width:92%;height:92%}
-#planet::after{content:"";position:absolute;left:50%;bottom:-2%;width:70%;height:12%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(61,139,255,.3),rgba(20,80,216,.1) 45%,transparent 70%);box-shadow:0 0 0 1px rgba(209,230,255,.12)}
-#stars{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
-@media(max-width:820px){#hero{grid-template-columns:minmax(0,1fr);padding-top:40px}#planet{order:-1;max-width:400px}}
+#hero{position:relative;min-height:100svh;display:grid;grid-template-rows:1fr auto}
+#hero .scene{position:relative;overflow:hidden}
+#hero canvas{position:absolute;inset:0;width:100%;height:100%}
+#hero .title{position:absolute;left:max(6vw,24px);top:46%;transform:translateY(-50%);z-index:2;max-width:min(580px,88vw)}
+#hero h1{font-weight:normal;font-size:clamp(36px,4.8vw,62px);line-height:1.16;text-wrap:balance;color:var(--t1)}
+#hero .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:36px}
+@media(max-width:820px){#hero .title{top:auto;bottom:24px;transform:none}}
 </style>
-<canvas id="stars" aria-hidden="true"></canvas>
 <section id="hero">
-  <div>
-    <h1>이제는 더 이상<br>물러날 곳이 없다!</h1>
-    <p>바다에 잠긴 지구를 떠나 새 행성으로 갑니다. 이주민보다 5주 먼저 도착한 연구원이 되어, 모두가 살 수 있는 기지를 마련하세요.</p>
-    <div class="acts"><a class="btn go" href="./play.html">게임 시작</a><a class="btn" href="#archive">결과 아카이브</a></div>
-  </div>
-  <div id="planet"><canvas id="pc" aria-label="점 구름으로 그린 행성 Teegarden b"></canvas></div>
-</section>
-
-<style>
-.band{padding:clamp(72px,10vw,140px) 0}
-#story .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:5vw;align-items:start}
-#story p+p{margin-top:14px}
-#story .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
-#story .facts div{padding:14px 18px}
-#story .facts b{display:block;font-weight:normal;color:#F2EBDB;font-size:clamp(24px,2.6vw,32px);line-height:1.2;white-space:nowrap;text-shadow:0 0 3px rgba(242,235,219,.9),0 0 12px rgba(115,168,255,.6)}
-#story .facts span{font-size:14px;color:var(--dim)}
-@media(max-width:820px){#story .wrap{grid-template-columns:minmax(0,1fr)}#story .facts{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section id="story" class="band">
-  <div class="wrap">
-    <div><div class="k">세계관</div><h2>서기 7777년, 땅이 거의 남지 않은 지구</h2></div>
-    <div>
-      <p>바닷물이 차올라 땅 대부분이 잠겼고, 남은 사람들은 지구와 닮은 행성으로 다 함께 떠나기로 했습니다.</p>
-      <p>당신은 이주선보다 먼저 행성에 내린 연구원입니다. 5주 뒤 이주민이 도착하기 전까지 기지를 세울 자리, 숨 쉴 공기, 물과 식량, 전기를 준비해야 합니다.</p>
-      <div class="facts">
-        <div class="box"><b>1억 명</b><span>남은 인구</span></div>
-        <div class="box"><b>5주</b><span>이주민 도착까지</span></div>
-        <div class="box"><b>15번</b><span>되돌릴 수 없는 선택</span></div>
-      </div>
+  <div class="scene">
+    <canvas id="cvHero" class="px" aria-label="별빛을 받는 행성 Teegarden b"></canvas>
+    <div class="title">
+      <h1>이제는 더 이상<br>물러날 곳이 없다!</h1>
+      <div class="acts"><a class="btn go" href="./play.html">게임 시작</a><a class="btn" href="#archive">결과 아카이브</a></div>
     </div>
   </div>
+  <p class="cap" data-type><span class="t">바다에 잠긴 지구를 떠나 새 행성으로 갑니다. 이주민보다 5주 먼저 도착한 연구원이 되어, 모두가 살 수 있는 기지를 마련하세요.</span></p>
 </section>
 
 <style>
-#how h2{max-width:16em}
-.weeks{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:40px 0 46px;border-top:1px solid rgba(61,139,255,.7)}
-.weeks li{padding:18px 14px 0;position:relative}
-.weeks li:first-child{border-left:0;padding-left:0}
-.weeks li::before{content:"";position:absolute;top:-6px;left:-6px;width:12px;height:12px;border-radius:50%;background:#D1E6FF;box-shadow:0 0 0 4px rgba(30,79,176,.9),0 0 16px 6px rgba(61,139,255,.55)}
-.weeks li:first-child::before{left:0}.weeks li:last-child::before{background:var(--gold);box-shadow:0 0 0 4px rgba(242,184,75,.25),0 0 16px 6px rgba(242,184,75,.45)}
-.weeks b{display:block;font-weight:normal;color:var(--hi);font-size:16px}
-.weeks span{color:#D1E6FF;font-size:17px;text-shadow:var(--g)}
-.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.rules article{padding:0 0 20px}
-.rules article p{padding:0 22px}
-.rules h3{font-weight:normal;color:#D1E6FF;font-size:17px;margin-bottom:12px;padding:6px 22px 6px 26px;background:linear-gradient(90deg,rgba(61,139,255,.45),rgba(61,139,255,.05));text-shadow:var(--g)}
-.gauges{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding:0 22px}
-.gauges span{border:1px solid var(--btn-line);padding:0 8px;font-size:14px;color:var(--hi)}
-@media(max-width:820px){.weeks{grid-template-columns:minmax(0,1fr);border-top:0;box-shadow:none;border-left:1px solid rgba(61,139,255,.6);margin-left:6px}.weeks li,.weeks li:first-child{padding:0 0 18px 22px}.weeks li::before,.weeks li:first-child::before{top:8px;left:-6px}.rules{grid-template-columns:minmax(0,1fr)}}
+.film{position:relative}
+.film .scene{position:relative;height:min(64vh,660px);overflow:hidden}
+.film .scene canvas{position:absolute;inset:0;width:100%;height:100%}
+.film .over{position:absolute;left:max(6vw,24px);top:clamp(40px,9vh,96px);z-index:2;max-width:min(620px,88vw)}
+.film h2{font-weight:normal;font-size:clamp(28px,3.3vw,42px);line-height:1.25;text-wrap:balance;color:var(--t1)}
+#story{height:250vh}
+#story .stick{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#story .scene{height:auto}
+#story .cap{min-height:118px}
+#story .cap p+p{margin-top:4px}
+.facts{display:flex;gap:clamp(24px,3vw,44px);flex-wrap:wrap;margin-top:28px}
+.facts div{font-size:13px;color:var(--t3)}
+.facts b{display:block;font-weight:normal;font-size:clamp(24px,2.4vw,30px);line-height:1.25;color:var(--t1);white-space:nowrap;margin-bottom:2px}
 </style>
-<section id="how" class="band">
-  <div class="wrap">
-    <div class="k">플레이 방법</div>
-    <h2>한 주에 세 가지씩, 다섯 주 동안 기지를 준비해요</h2>
-    <ol class="weeks">
-      <li><b>1주</b><span>기지 자리와 산소</span></li>
-      <li><b>2주</b><span>전기</span></li>
-      <li><b>3주</b><span>물</span></li>
-      <li><b>4주</b><span>식량</span></li>
-      <li><b>5주</b><span>사고 대비와 입주</span></li>
-    </ol>
-    <div class="rules">
-      <article class="box"><h3>되돌릴 수 없는 선택</h3><p>고른 선지는 바꿀 수 없어요. 앞에서 고른 것이 뒤의 선지와 결과를 바꿔요.</p></article>
-      <article class="box"><h3>돌발 사건</h3><p>준비하는 동안 예상하지 못한 일이 끼어들어요. 제한 시간 안에 대응을 골라야 해요.</p></article>
-      <article class="box"><h3>네 가지 게이지</h3><p>하나라도 바닥나면 기지가 버티지 못해요. 이주민이 도착한 뒤까지 버텨야 해요.</p>
-        <div class="gauges"><span>공기</span><span>물</span><span>식량</span><span>전력</span></div></article>
-    </div>
+<section id="story" class="film">
+  <div class="stick">
+  <div class="scene">
+    <canvas id="cvCity" class="px" aria-label="바닷물에 잠긴 도시"></canvas>
+    <div class="over"><span class="tag">세계관</span><h2>서기 7777년,<br>땅이 거의 남지 않은 지구</h2>
+      <div class="facts"><div><b>1억 명</b>남은 인구</div><div><b>5주</b>이주민 도착까지</div><div><b>15번</b>되돌릴 수 없는 선택</div></div></div>
+  </div>
+  <div class="cap" id="storyCap">
+    <p><span class="t">바닷물이 차올라 땅 대부분이 잠겼고, 남은 사람들은 지구와 닮은 행성으로 다 함께 떠나기로 했습니다.</span></p>
+    <p><span class="t">당신은 이주선보다 먼저 행성에 내린 연구원입니다. 5주 뒤 이주민이 도착하기 전까지 기지를 세울 자리, 숨 쉴 공기, 물과 식량, 전기를 준비해야 합니다.</span></p>
+  </div>
   </div>
 </section>
 
 <style>
-#planets .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-#planets .head{grid-column:1/-1;margin-bottom:22px}
-#planets article{padding:24px 28px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
-#planets canvas{width:120px;height:120px}
-#planets h3{font-weight:normal;color:#D1E6FF;font-size:22px;text-shadow:var(--g)}
-#planets .lv{display:inline-block;font-size:13px;letter-spacing:.1em;color:var(--hi);border:1px solid var(--btn-line);padding:0 8px}#planets .hard .lv{color:#FF993D;border-color:#FF993D}
-@media(max-width:820px){#planets .wrap{grid-template-columns:minmax(0,1fr)}#planets article{grid-template-columns:minmax(0,1fr)}}
+#how{padding:clamp(96px,12vw,160px) max(6vw,24px);max-width:1280px;margin:0 auto}
+#how h2{font-weight:normal;font-size:clamp(28px,3.3vw,42px);line-height:1.25;text-wrap:balance;max-width:16em;color:var(--t1)}
+#weeks{width:100%;height:auto;margin:52px 0 16px;aspect-ratio:30/1}
+.wk{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.wk li{padding-right:10px}.wk b{display:block;font-weight:normal;color:var(--t3);font-size:13px}.wk span{font-size:17px;color:var(--t1)}
+.wk li:last-child b{color:var(--or)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:64px}
+.rules article{background:var(--k0);padding:24px 26px}
+.rules h3{font-weight:normal;font-size:18px;margin-bottom:10px;color:var(--t1)}
+.rules p{color:var(--t2);font-size:15px}
+.gauges{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.gauges span{border:1px solid var(--k2);padding:0 8px;font-size:13px;color:var(--t2)}
+@media(max-width:820px){.wk{grid-template-columns:minmax(0,1fr);margin-top:0;gap:8px}#weeks{display:none}.rules{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section id="planets" class="band">
-  <div class="wrap">
-    <div class="head"><div class="k">두 행성</div><h2>같은 별을 도는 두 후보지</h2></div>
-    <article class="box"><canvas class="mini" data-kind="b" width="240" height="240"></canvas><div><div class="lv">쉬움</div><h3>Teegarden b</h3><p>지구와 가장 닮은 후보예요. 처음이라면 여기서 시작하세요.</p></div></article>
-    <article class="box hard"><canvas class="mini" data-kind="c" width="240" height="240"></canvas><div><div class="lv">어려움</div><h3>Teegarden c</h3><p>훨씬 춥고 거친 곳이에요. 대신 버텨 내면 얻는 것도 커요.</p></div></article>
+<section id="how">
+  <span class="tag">플레이 방법</span>
+  <h2>한 주에 세 가지씩, 다섯 주 동안 기지를 준비해요</h2>
+  <canvas id="weeks" class="px" aria-hidden="true"></canvas>
+  <ol class="wk">
+    <li><b>1주</b><span>기지 자리와 산소</span></li>
+    <li><b>2주</b><span>전기</span></li>
+    <li><b>3주</b><span>물</span></li>
+    <li><b>4주</b><span>식량</span></li>
+    <li><b>5주</b><span>사고 대비와 입주</span></li>
+  </ol>
+  <div class="rules">
+    <article><h3>되돌릴 수 없는 선택</h3><p>고른 선지는 바꿀 수 없어요. 앞에서 고른 것이 뒤의 선지와 결과를 바꿔요.</p></article>
+    <article><h3>돌발 사건</h3><p>준비하는 동안 예상하지 못한 일이 끼어들어요. 제한 시간 안에 대응을 골라야 해요.</p></article>
+    <article><h3>네 가지 게이지</h3><p>하나라도 바닥나면 기지가 버티지 못해요. 이주민이 도착한 뒤까지 버텨야 해요.</p>
+      <div class="gauges"><span>공기</span><span>물</span><span>식량</span><span>전력</span></div></article>
   </div>
+</section>
+
+<style>
+#planets .scene{height:min(70vh,700px)}
+#planets .over{right:max(6vw,20px)}
+#planets .names{position:absolute;left:0;right:0;bottom:18px;display:grid;grid-template-columns:.54fr .46fr;z-index:2;text-align:center}
+#planets .names h3{font-weight:normal;font-size:22px;color:var(--t1)}
+#planets .names small{display:block;font-size:13px;color:var(--t3)}#planets .names .hard small{color:var(--or)}
+#planets .cap{display:grid;grid-template-columns:.54fr .46fr;gap:0;text-align:center;font-size:15px}#planets .cap p{margin:0}
+@media(max-width:820px){#planets .cap{grid-template-columns:minmax(0,1fr);text-align:left}}
+</style>
+<section id="planets" class="film">
+  <div class="scene">
+    <canvas id="cvTwo" class="px" aria-label="Teegarden b와 Teegarden c"></canvas>
+    <div class="over"><span class="tag">두 행성</span><h2>같은 별을 도는 두 후보지</h2></div>
+    <div class="names"><div><small>쉬움</small><h3>Teegarden b</h3></div><div class="hard"><small>어려움</small><h3>Teegarden c</h3></div></div>
+  </div>
+  <div class="cap"><p>지구와 가장 닮은 후보예요. 처음이라면 여기서 시작하세요.</p><p>훨씬 춥고 거친 곳이에요. 대신 버텨 내면 얻는 것도 커요.</p></div>
 </section>
 
 <style>
 #archive{position:relative;height:260vh}
-#archive .stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
-#archive .intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 20px;z-index:2;pointer-events:none;transition:opacity .2s}
-#archive .intro p{max-width:28em;margin-top:12px}
-#space{position:absolute;inset:0;clip-path:circle(0% at 50% 50%);will-change:clip-path}
-#space iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
-#archive .intro h2{font-size:clamp(28px,4vw,46px)}
-#ring{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3;box-shadow:0 0 0 2px rgba(209,230,255,.9),0 0 30px 8px rgba(61,139,255,.75),inset 0 0 30px 6px rgba(61,139,255,.45)}
+#archive .stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--k0)}
+#archive .intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 20px;z-index:3;pointer-events:none}
+#archive .intro h2{font-weight:normal;font-size:clamp(28px,3.6vw,44px);color:var(--t1)}
+#archive .intro p{max-width:28em;margin-top:14px;color:var(--t2)}
+#space{position:absolute;inset:0;clip-path:circle(0px at 50% 50%)}
+#space iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--k0)}
+#rim{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 </style>
 <section id="archive" aria-label="결과 아카이브">
   <div class="stick">
-    <div class="intro" id="aIntro"><div class="k">결과 아카이브</div><h2>먼저 떠난 연구원들의 기록</h2><p>플레이를 마친 사람들의 결과가 결말마다 하나의 은하로 모여 있어요.</p></div>
+    <div class="intro" id="aIntro"><span class="tag">결과 아카이브</span><h2>먼저 떠난 연구원들의 기록</h2><p>플레이를 마친 사람들의 결과가 결말마다 하나의 은하로 모여 있어요.</p></div>
     <div id="space"><iframe id="aFrame" title="결과 아카이브" loading="lazy"></iframe></div>
-    <div id="ring"></div>
+    <canvas id="rim" class="px" aria-hidden="true"></canvas>
   </div>
 </section>
 
 <script>
 {
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-// ===== 배경 별 (화면에 고정, 아주 옅게) =====
-const sc=document.getElementById('stars'),sx=sc.getContext('2d');let stars=[];
-function sizeStars(){const d=Math.min(devicePixelRatio,2);sc.width=innerWidth*d;sc.height=innerHeight*d;
-  stars=Array.from({length:Math.round(innerWidth*innerHeight/5000)},()=>[Math.random()*sc.width,Math.random()*sc.height,Math.random()*.6+.15,Math.random()<.85?1:2]);
-  sx.clearRect(0,0,sc.width,sc.height);stars.forEach(([x,y,a,r])=>{sx.globalAlpha=a;sx.fillStyle='#C8D6F5';sx.fillRect(x,y,r*d/1.4,r*d/1.4);});}
-sizeStars();addEventListener('resize',sizeStars);
-
-// ===== 점 구름 행성: 한쪽 면만 별빛을 받는 행성(조석 고정, 논문 가정)을 점으로 그린다 =====
-// 게임 src/engine/palette.js 의 파랑 단계: #121F5C → #2E4DBD → #73A8FF → #D1E6FF
-const STOPS=[[18,31,92],[46,77,189],[115,168,255],[209,230,255]];
-function blue(t){t=Math.max(0,Math.min(1,t))*3;const i=Math.min(2,Math.floor(t)),f=t-i,a=STOPS[i],b=STOPS[i+1];return `rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(',')})`;}
-function hash(x,y,z){let h=x*374761393+y*668265263+z*1274126177;h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967295;}
-function noise3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),s=t=>t*t*(3-2*t),u=s(x-X),v=s(y-Y),w=s(z-Z),L=(a,b,t)=>a+(b-a)*t,c=(i,j,k)=>hash(X+i,Y+j,Z+k);
-  return L(L(L(c(0,0,0),c(1,0,0),u),L(c(0,1,0),c(1,1,0),u),v),L(L(c(0,0,1),c(1,0,1),u),L(c(0,1,1),c(1,1,1),u),v),w);}
-function fbm(x,y,z,o){let a=0,m=.5,f=1;for(let i=0;i<o;i++){a+=m*noise3(x*f,y*f,z*f);f*=2.03;m*=.5;}return a;}
-// 점마다 지형 높이를 미리 계산해 둔다 (b: 바다와 대륙 · c: 거친 얼음 바위)
-function makeSphere(n,kind){const pts=[],off=kind==='b'?0:57;
-  for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,rad=Math.sqrt(1-y*y),t=i*2.399963,x=Math.cos(t)*rad,z=Math.sin(t)*rad;
-    let h=fbm(x*1.6+off,y*1.6+off,z*1.6,6);if(kind==='c')h=h*.8+fbm(x*6+off,y*6,z*6,3)*.35;pts.push([x,y,z,h]);}return pts;}
-function drawPlanet(cv,pts,rot,kind,big){
-  const x=cv.getContext('2d'),W=cv.width,H=cv.height,R=Math.min(W,H)*.43,cx=W/2,cy=H/2;x.clearRect(0,0,W,H);
-  const g=x.createRadialGradient(cx,cy,R*.9,cx,cy,Math.min(W,H)*.5);g.addColorStop(0,'rgba(61,139,255,0)');g.addColorStop(.25,'rgba(61,139,255,.22)');g.addColorStop(1,'rgba(61,139,255,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
-  const sun=[.85,.25,.45],L=Math.hypot(...sun),ca=Math.cos(rot),sa=Math.sin(rot),tilt=.35,ct=Math.cos(tilt),st=Math.sin(tilt);
-  for(const [px,py,pz,nz] of pts){
-    let X=px*ca+pz*sa,Z=-px*sa+pz*ca,Y=py*ct-Z*st;Z=py*st+Z*ct;
-    if(Z<0)continue;
-    const lit=Math.max(0,(X*sun[0]+Y*sun[1]+Z*sun[2])/L);
-    // 지형: b 는 바다·땅, c 는 얼음 덮인 바위. 밝기만 정하고 색은 게임 팔레트(blue 0~1, 가장 밝은 곳은 크림)로 바꾼다
-    const h=nz;let alb;
-    if(kind==='b'){alb=h<.5?.22+h*.3:.85+(h-.5)*1.6;if(Math.abs(py)>.88)alb=1.25;}
-    else{alb=.5+h*.75;if(h>.62||Math.abs(py)>.8)alb=1.2;}
-    const v=Math.min(1,(.05+lit*1.15*alb)*(.62+Z*.45));
-    x.fillStyle=v>.95?'#F2EBDB':blue(v);x.globalAlpha=Math.min(1,.35+v);
-    const s=(big?2.5:3.6)*(W/600)*(.7+Z*.6);
-    x.fillRect(cx+X*R-s/2,cy-Y*R-s/2,s,s);
-  }
-  x.globalAlpha=1;
+// ===== 영상의 색과 점 무늬 =====
+// 밝기(0~1) → 영상 팔레트 6단계, 단계 사이는 8×8 베이어 점 무늬로 섞는다
+const PAL=[[0,0,8],[11,10,46],[35,40,168],[63,85,242],[127,162,250],[220,227,242]],OR=[245,148,71];
+const B8=[0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21].map(v=>(v+.5)/64);
+function shade(img,x,y,v,warm){ // v: 0~1 밝기, warm: 0~1 주황 섞임
+  const i=(y*img.width+x)*4,t=Math.max(0,Math.min(.9999,v))*(PAL.length-1),k=Math.floor(t),f=t-k,c=f>B8[(y&7)*8+(x&7)]?PAL[k+1]:PAL[k];
+  const w=warm>B8[((y+3)&7)*8+((x+5)&7)]?1:0,d=img.data;
+  d[i]=w?OR[0]:c[0];d[i+1]=w?OR[1]:c[1];d[i+2]=w?OR[2]:c[2];d[i+3]=255;
 }
-const pc=document.getElementById('pc'),PB=makeSphere(14000,'b');
-function sizePlanet(){const d=Math.min(devicePixelRatio,2),r=pc.getBoundingClientRect();pc.width=r.width*d;pc.height=r.height*d;}
-sizePlanet();addEventListener('resize',sizePlanet);
-const minis=[...document.querySelectorAll('.mini')].map(c=>({c,pts:makeSphere(2600,c.dataset.kind),kind:c.dataset.kind}));
-let rot=0,heroOn=true;
-new IntersectionObserver(es=>es.forEach(e=>heroOn=e.isIntersecting)).observe(document.getElementById('hero'));
-function tick(){rot+=.0022;if(heroOn)drawPlanet(pc,PB,rot,'b',true);minis.forEach(m=>drawPlanet(m.c,m.pts,rot*1.4,m.kind,false));if(!reduce)requestAnimationFrame(tick);}
-tick();
+// 값 잡음 (행성 지형 · 물결)
+function hash(x,y,z){let h=x*374761393+y*668265263+z*1274126177;h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967295;}
+function noise3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),fx=x-X,fy=y-Y,fz=z-Z,s=t=>t*t*(3-2*t),u=s(fx),v=s(fy),w=s(fz);
+  const L=(a,b,t)=>a+(b-a)*t,c=(i,j,k)=>hash(X+i,Y+j,Z+k);
+  return L(L(L(c(0,0,0),c(1,0,0),u),L(c(0,1,0),c(1,1,0),u),v),L(L(c(0,0,1),c(1,0,1),u),L(c(0,1,1),c(1,1,1),u),v),w);}
+function fbm(x,y,z,o=5){let a=0,m=.5,f=1;for(let i=0;i<o;i++){a+=m*noise3(x*f,y*f,z*f);f*=2.03;m*=.5;}return a;}
+// 행성 지도를 한 번 만들어 두고(경도×위도), 매 장면 돌려서 그린다
+function planetMap(kind,W=512,H=256){const m=new Float32Array(W*H),seed=kind==='b'?0:57;
+  for(let j=0;j<H;j++){const la=(j/H-.5)*Math.PI;for(let i=0;i<W;i++){const lo=i/W*Math.PI*2,x=Math.cos(la)*Math.cos(lo),y=Math.sin(la),z=Math.cos(la)*Math.sin(lo);
+    let h=fbm(x*1.6+seed,y*1.6+seed,z*1.6,6);if(kind==='c')h=h*.8+fbm(x*6+seed,y*6,z*6,3)*.35;m[j*W+i]=h;}}return {m,W,H};}
+// 한쪽 면만 별빛을 받는 행성(조석 고정은 논문 가정). 빛은 오른쪽 낮게 뜬 붉은 별에서 온다
+function drawPlanet(img,cx,cy,R,map,kind,rot,light=[.9,.15,.42]){
+  const L=Math.hypot(...light),lx=light[0]/L,ly=light[1]/L,lz=light[2]/L,{m,W,H}=map,y0=Math.max(0,Math.floor(cy-R*1.25)),y1=Math.min(img.height,Math.ceil(cy+R*1.25)),x0=Math.max(0,Math.floor(cx-R*1.25)),x1=Math.min(img.width,Math.ceil(cx+R*1.25));
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const dx=(x-cx)/R,dy=(y-cy)/R,r2=dx*dx+dy*dy;
+    if(r2>1){const r=Math.sqrt(r2);if(r<1.12){const side=Math.max(0,(dx*lx-dy*ly)/r);const glow=(1-(r-1)/.12)**2*(.18+side*.5);if(glow>.02)shade(img,x,y,glow*.75,0);}continue;}
+    const nz=Math.sqrt(1-r2),nx=dx,ny=-dy;
+    const lo=Math.atan2(nz,nx)+rot,la=Math.asin(ny),u=((lo/(Math.PI*2))%1+1)%1,v=la/Math.PI+.5;
+    const h=m[Math.min(H-1,Math.floor((1-v)*H))*W+Math.floor(u*W)%W];
+    const lam=Math.max(0,nx*lx+ny*ly+nz*lz);
+    let albedo,warm=0;
+    if(kind==='b'){const sea=h<.5;albedo=sea?.32+h*.25:.55+(h-.5)*1.2;if(Math.abs(la)>1.25)albedo=1.05;}
+    else{albedo=.45+h*.7;if(h>.62||Math.abs(la)>.95)albedo=1.1;}
+    let b=lam*albedo*1.05+(1-nz)*.03; // 가장자리 대기
+    shade(img,x,y,b,warm);
+  }
+}
+function stars(img,n,seed){for(let k=0;k<n;k++){const x=Math.floor(hash(k,seed,1)*img.width),y=Math.floor(hash(k,seed,2)*img.height),v=hash(k,seed,3);shade(img,x,y,.25+v*.6,0);}}
+function fill(img){for(let i=0;i<img.data.length;i+=4){img.data[i]=0;img.data[i+1]=0;img.data[i+2]=8;img.data[i+3]=255;}}
+// 캔버스 크기: 화면 크기를 PX 배로 줄인 낮은 해상도
+const PX=3;
+function fit(cv){const r=cv.getBoundingClientRect(),w=Math.max(1,Math.round(r.width/PX)),h=Math.max(1,Math.round(r.height/PX));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}return cv.getContext('2d');}
 
-// ===== 아카이브: 가까워지면 불러오고, 스크롤에 맞춰 원이 커지며 우주가 펼쳐진다 =====
-const sec=document.getElementById('archive'),space=document.getElementById('space'),ring=document.getElementById('ring'),intro=document.getElementById('aIntro'),frame=document.getElementById('aFrame');
+const mapB=planetMap('b'),mapC=planetMap('c');
+
+// ===== 1. 제목 장면: 크게 뜬 행성 =====
+const cvHero=document.getElementById('cvHero');let heroImg=null,heroOn=true;
+function hero(t){const x=fit(cvHero),W=cvHero.width,H=cvHero.height;
+  if(!heroImg||heroImg.width!==W||heroImg.height!==H)heroImg=x.createImageData(W,H);
+  fill(heroImg);stars(heroImg,Math.round(W*H/700),1);
+  const narrow=W<H*1.1,R=narrow?W*.42:Math.min(H*.42,W*.26),cx=narrow?W*.5:W*.68,cy=narrow?H*.38:H*.5;
+  drawPlanet(heroImg,cx,cy,R,mapB,'b',t*.03);
+  // 붉은 별: 행성 오른쪽 아래 멀리
+  const sx=narrow?W*.86:Math.min(W-14,cx+R*1.45),sy=narrow?cy+R*1.05:cy+R*.78;
+  for(let y=-12;y<=12;y++)for(let xx=-12;xx<=12;xx++){const d=Math.hypot(xx,y),X=Math.round(sx+xx),Y=Math.round(sy+y);if(X<0||X>=W||Y<0||Y>=H)continue;
+    if(d<2.6)shade(heroImg,X,Y,1,1);else if(d<12){const g=(1-(d-2.6)/9.4)**2;if(g>.05)shade(heroImg,X,Y,g*.35,g*.9);}}
+  x.putImageData(heroImg,0,0);}
+
+// ===== 2. 세계관 장면: 잠긴 도시. 스크롤을 내릴수록(storyP 0→1) 물이 차올라 건물이 잠긴다 =====
+const cvCity=document.getElementById('cvCity');let cityImg=null,cityOn=false,storyP=0,cityMask=null,maskKey='';
+function buildCity(W,H,base){const m=new Uint8Array(W*H);let s=7;
+  for(let b=0;b<30;b++){s=(s*9301+49297)%233280;const bw=4+s%11,bx=Math.floor((s/233280)*W),bh=Math.floor(H*(.14+((s*7)%100)/100*.5));
+    for(let y=base-bh;y<base;y++)for(let x=bx;x<Math.min(W,bx+bw);x++){const win=(x-bx)%3===1&&(y-(base-bh))%4===2&&hash(x,y,b)>.8;m[y*W+x]=win?2:1;}}
+  const tx=Math.floor(W*.82);for(let y=Math.floor(H*.16);y<base;y++){m[y*W+tx]=1;m[y*W+tx+1]=1;}
+  return m;}
+function city(t){const x=fit(cvCity),W=cvCity.width,H=cvCity.height;
+  if(!cityImg||cityImg.width!==W||cityImg.height!==H)cityImg=x.createImageData(W,H);
+  const base=Math.round(H*.96),key=W+'x'+H;if(maskKey!==key){cityMask=buildCity(W,H,base);maskKey=key;}
+  const img=cityImg,m=cityMask,sea=Math.round(H*(.93-.52*storyP)),mx=W*.62,my=H*.36,mr=Math.min(H*.3,W*.3);
+  for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){
+    const b=m[y*W+xx];let v;
+    if(y<sea){v=.04+(y/H)*.13;const d=Math.hypot(xx-mx,y-my)/mr;if(d<1)v=0;else if(d<1.08)v=Math.max(v,(1-(d-1)/.08)*.85);
+      if(b)v=b===2?.55:0;}
+    else{const k=(y-sea)/Math.max(1,H-sea),wave=noise3(xx*.05,(y-sea)*.6,t*.6),w=mr*(.25+k*.6);
+      v=.03+k*.04;const ref=Math.abs(xx-mx)<w?1-Math.abs(xx-mx)/w:0;if(wave>.55)v+=ref*.85+.04;
+      if(b)v=Math.max(v*.55,.07); // 물에 잠긴 건물은 흐릿한 그림자로
+      if(y===sea&&noise3(xx*.3,0,t)>.55)v=Math.max(v,.42);}
+    shade(img,xx,y,v,0);}
+  const tx=Math.floor(W*.82),ty=Math.floor(H*.16);
+  if(ty<sea&&Math.sin(t*2.4)>-.2)for(let y=-1;y<=1;y++)for(let xx=-1;xx<=2;xx++)shade(img,tx+xx,ty+y,1,1);
+  x.putImageData(img,0,0);}
+
+// ===== 3. 플레이 방법: 다섯 주 진행 막대 =====
+function weeks(){const cv=document.getElementById('weeks');if(getComputedStyle(cv).display==='none')return;const x=fit(cv),W=cv.width,H=cv.height,img=x.createImageData(W,H);fill(img);
+  const y0=3,y1=H;
+  for(let w=0;w<5;w++){const a=Math.round(w*W/5),b=Math.round((w+1)*W/5)-3;
+    for(let y=y0;y<y1;y++)for(let xx=a;xx<b;xx++){const k=(xx-a)/(b-a);shade(img,xx,y,.12+k*(.25+w*.12),w===4?k*.55:0);}
+    for(let xx=a;xx<b;xx++){shade(img,xx,y0-2,.55,0);}}
+  x.putImageData(img,0,0);}
+
+// ===== 4. 두 행성 =====
+const cvTwo=document.getElementById('cvTwo');let twoImg=null,twoOn=false;
+function two(t){const x=fit(cvTwo),W=cvTwo.width,H=cvTwo.height;
+  if(!twoImg||twoImg.width!==W||twoImg.height!==H)twoImg=x.createImageData(W,H);
+  fill(twoImg);stars(twoImg,Math.round(W*H/600),4);
+  const R=Math.min(H*.24,W*.16);drawPlanet(twoImg,W*.27,H*.56,R,mapB,'b',t*.04);drawPlanet(twoImg,W*.77,H*.56,R*.9,mapC,'c',t*.03+2,[ .7,.2,.5]);
+  x.putImageData(twoImg,0,0);}
+
+// ===== 필름 잡티: 아주 옅게 깜빡이는 점 =====
+const gr=document.getElementById('grain');let grImg=null;
+function grain(){const x=fit(gr),W=gr.width,H=gr.height;if(!grImg||grImg.width!==W)grImg=x.createImageData(W,H);const d=grImg.data;
+  for(let i=0;i<d.length;i+=4){const on=Math.random()<.012;d[i]=35;d[i+1]=40;d[i+2]=168;d[i+3]=on?90:0;}x.putImageData(grImg,0,0);}
+
+// 보이는 장면만 그린다
+const watch=(el,set)=>new IntersectionObserver(es=>set(es[0].isIntersecting)).observe(el);
+watch(document.getElementById('hero'),v=>heroOn=v);watch(document.getElementById('story'),v=>cityOn=v);watch(document.getElementById('planets'),v=>twoOn=v);
+let last=0;
+function loop(now){const t=now/1000;
+  if(now-last>66){last=now;if(heroOn)hero(t);if(cityOn)city(t);if(twoOn)two(t);if(!reduce)grain();}
+  if(!reduce)requestAnimationFrame(loop);}
+hero(0);city(0);two(0);weeks();requestAnimationFrame(loop);
+addEventListener('resize',()=>{hero(performance.now()/1000);city(0);two(0);weeks();});
+
+// ===== 자막: 한 글자씩 =====
+async function typeCap(c){if(c.dataset.run)return;c.dataset.run=1;
+  for(const t of c.querySelectorAll('.t')){if(reduce){t.textContent=t.dataset.full;continue;}t.classList.add('on');const full=t.dataset.full;
+    for(let i=1;i<=full.length;i++){t.textContent=full.slice(0,i);await new Promise(r=>setTimeout(r,30));}t.classList.remove('on');}
+  c.classList.add('done');}
+const caps=[...document.querySelectorAll('[data-type],#storyCap')];
+caps.forEach(c=>c.querySelectorAll('.t').forEach(t=>{t.dataset.full=t.textContent;t.textContent='';}));
+// 제목 장면 자막은 바로
+document.querySelectorAll('[data-type]').forEach(c=>setTimeout(()=>typeCap(c),600));
+// 세계관: 장면이 화면을 꽉 채운 뒤(붙박이 시작) 글씨가 나오고, 더 내릴수록 물이 차오른다
+const story=document.getElementById('story'),storyCap=document.getElementById('storyCap');
+function onStory(){const r=story.getBoundingClientRect(),span=Math.max(1,r.height-innerHeight);
+  storyP=Math.min(1,Math.max(0,-r.top/span));
+  if(r.top<=innerHeight*.05&&r.bottom>innerHeight*.5)typeCap(storyCap);
+  if(reduce&&cityOn)city(0);}
+addEventListener('scroll',onStory,{passive:true});onStory();
+
+// ===== 아카이브: 가려진 원이 커지며 열린다 (영상의 검은 원과 빛 테두리) =====
+const sec=document.getElementById('archive'),space=document.getElementById('space'),rim=document.getElementById('rim'),intro=document.getElementById('aIntro'),frame=document.getElementById('aFrame');
 let loaded=false;
-new IntersectionObserver(es=>{if(es[0].isIntersecting&&!loaded){loaded=true;frame.src='./archive/index.html?embed'+location.hash.replace(/^#?/,'#').replace(/^#(archive)?$/,'');}},{rootMargin:'150% 0px'}).observe(sec);
+new IntersectionObserver(es=>{if(es[0].isIntersecting&&!loaded){loaded=true;frame.src='./archive/index.html?embed';}},{rootMargin:'150% 0px'}).observe(sec);
 function open(){
   const r=sec.getBoundingClientRect(),span=r.height-innerHeight,p=Math.min(1,Math.max(0,-r.top/(span*.55)));
-  const e=reduce?(p>0?1:0):1-Math.pow(1-p,3),maxR=Math.hypot(innerWidth,innerHeight)/2;
-  space.style.clipPath=`circle(${(e*maxR).toFixed(1)}px at 50% 50%)`;
-  const d=e*maxR*2;ring.style.width=ring.style.height=d+'px';ring.style.opacity=e>0&&e<.98?1:0;
-  intro.style.opacity=Math.max(0,1-e*2.2);
-  frame.style.pointerEvents=e>.98?'auto':'none';
+  const e=reduce?(p>0?1:0):1-Math.pow(1-p,3),maxR=Math.hypot(innerWidth,innerHeight)/2,rad=e*maxR;
+  space.style.clipPath=`circle(${rad.toFixed(1)}px at 50% 50%)`;intro.style.opacity=Math.max(0,1-e*2.2);frame.style.pointerEvents=e>.98?'auto':'none';
+  const x=fit(rim),W=rim.width,H=rim.height,img=x.createImageData(W,H),cx=W/2,cy=H/2,R=rad/PX;
+  if(e>0&&e<.99){for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const d=Math.hypot(xx-cx,y-cy)-R;if(d>-1.5&&d<10){const v=d<0?.78:(1-d/10)**2*.6;shade(img,xx,y,v,0);}}}
+  x.putImageData(img,0,0);
 }
 addEventListener('scroll',open,{passive:true});addEventListener('resize',open);open();
-// 아카이브 안에서 굴린 휠은 바깥 페이지 스크롤로 (확대는 Ctrl+휠)
 addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data?.type==='archive-scroll')scrollBy({top:e.data.dy,behavior:'instant'});});
 // 게임 엔딩의 '아카이브에서 내 카드 보기'처럼 주소 끝에 #r1234abcd 가 있으면 바로 아카이브로
-if(/^#r[0-9a-f]{8}$/.test(location.hash))requestAnimationFrame(()=>scrollTo(0,sec.offsetTop+sec.offsetHeight-innerHeight));
+if(/^#r[0-9a-f]{8}$/.test(location.hash)){loaded=true;frame.src='./archive/index.html?embed'+location.hash;requestAnimationFrame(()=>scrollTo(0,sec.offsetTop+sec.offsetHeight-innerHeight));}
 }
 </script>
 </body>
