@@ -77,7 +77,7 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   </style>
   <div id="cmd" class="box">
     <label for="myEnd">결말</label><select id="myEnd"></select>
-    <label for="nick">닉네임</label><input id="nick" maxlength="10">
+    <label for="nick">닉네임</label><input id="nick" maxlength="10" placeholder="닉네임">
     <button id="add">찾기</button>
     <a id="play" href="../" target="_top">게임 하러 가기</a>
   </div>
@@ -105,9 +105,34 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   #home{display:none;position:absolute;top:22px;left:28px;pointer-events:auto;font-size:14px;color:var(--hi);padding:9px 14px;min-height:40px;cursor:var(--cur-pointer)}
   .embed #home{display:block}#home:hover{border-color:var(--edge)}#home:focus-visible{outline:1px solid var(--edge)}
   @media(max-width:1000px){#side{display:none}#cmd{left:28px}#panel{width:min(340px,calc(100% - 56px))}}
+  /* 휴대폰: 아래 명령줄은 화면 폭에 맞춰 두 줄, 기록 카드는 아래에서 올라오는 판 */
+  @media(max-width:640px){
+    #title{left:16px;right:16px;top:14px;font-size:18px}
+    #home{left:12px;top:12px;font-size:13px;padding:8px 12px;min-height:40px}
+    #cmd{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    #cmd label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)} /* 칸 안의 안내 글로 대신 */
+    #cmd select,#cmd input{width:100%;min-height:42px;font-size:16px}  /* 16px 미만이면 아이폰이 글자 칠 때 화면을 확대해 버림 */
+    #cmd button,#cmd a#play{min-height:42px;justify-content:center;margin-left:0;text-align:center}
+    #note{left:14px;bottom:auto;top:62px}
+    #labels div{font-size:12px;padding:3px 7px}#labels div small{display:none}
+    #panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:78%;transform:translateY(115%)}
+    #panel.open{transform:none}
+    #pCv{width:min(100%,300px);margin:0 auto}
+    #panel .acts button{flex:1}
+  }
   </style>
   <div id="note"></div>
   <button id="home" class="box" type="button">◂ 홈페이지로 돌아가기</button>
+  <style>
+  #cmd a#play[aria-disabled="true"]{color:var(--text);border-style:dashed;opacity:.7}
+  #toast{position:fixed;left:50%;bottom:140px;word-break:keep-all;width:max-content;transform:translate(-50%,10px);z-index:9;max-width:min(320px,calc(100% - 32px));padding:10px 14px;font-size:13px;line-height:1.6;text-align:center;color:var(--hi);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  </style>
+  <div id="toast" class="box" role="status" aria-live="polite"></div>
+  <script>/* 손가락만 쓰는 화면(휴대폰·태블릿): '게임 하러 가기'는 꺼진 모양, 누르면 'PC에서만' 안내 */
+  if(matchMedia('(hover:none) and (pointer:coarse)').matches){const a=document.getElementById('play'),t=document.getElementById('toast');let k=0;
+    a.setAttribute('aria-disabled','true');a.dataset.href=a.getAttribute('href');a.removeAttribute('href');a.setAttribute('role','link');a.tabIndex=0; /* 주소를 떼어 '링크 열기' 창도 안 뜨게 */
+    a.addEventListener('click',e=>{e.preventDefault();t.textContent='게임 플레이는 PC에서만 할 수 있어요. 컴퓨터로 열어 주세요.';t.classList.add('on');clearTimeout(k);k=setTimeout(()=>t.classList.remove('on'),3200);});}</script>
   <script>/* 3D가 늦게 뜨거나 실패해도 돌아가기 단추는 먼저 동작하게 */
   if(new URLSearchParams(location.search).has('embed')){document.documentElement.classList.add('embed');document.getElementById('home').onclick=()=>parent.postMessage({type:'archive-exit'},'*');}</script>
 
@@ -329,9 +354,18 @@ async function boot(ready){await ready;}
 // ===== 조작 =====
 let focus=new THREE.Vector3(),focusCur=new THREE.Vector3(),camRGoal=950,drag=null,moved=0,selected=null,hovered=null;
 const cv=renderer.domElement;
-cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;});
-addEventListener('pointerup',e=>{if(drag&&moved<5&&!logOpen)pick(e,true);drag=null;});
-addEventListener('pointermove',e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);camT-=dx*.005;camP=Math.max(-1.2,Math.min(1.2,camP+dy*.004));drag={x:e.clientX,y:e.clientY};}else if(!logOpen)pick(e,false);});
+// 손가락 두 개: 사이 거리로 확대·축소 (휴대폰). 한 개는 아래 끌기와 같다
+const touches=new Map();let pinch=null;
+const pinchDist=()=>{const [a,b]=[...touches.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1;};
+cv.style.touchAction='none';
+cv.addEventListener('pointerdown',e=>{touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size===2){pinch={d:pinchDist(),r:camRGoal};drag=null;moved=99;return;}drag={x:e.clientX,y:e.clientY};moved=0;});
+addEventListener('pointermove',e=>{if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&touches.size===2){camRGoal=Math.max(120,Math.min(1700,pinch.r*pinch.d/pinchDist()));}},{capture:true});
+addEventListener('pointercancel',e=>{touches.delete(e.pointerId);if(touches.size<2)pinch=null;drag=null;});
+addEventListener('pointerup',e=>{touches.delete(e.pointerId);if(pinch){if(touches.size<2)pinch=null;drag=null;return;}
+  if(drag&&moved<5&&!logOpen)pick(e,true);drag=null;});
+addEventListener('pointermove',e=>{if(pinch)return;if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);camT-=dx*.005;camP=Math.max(-1.2,Math.min(1.2,camP+dy*.004));drag={x:e.clientX,y:e.clientY};}else if(!logOpen&&e.pointerType==='mouse')pick(e,false);});
 // 소개 페이지(site/index.html) 아래에 끼워 넣으면(?embed): 들어온 뒤에는 휠이 모두 이 안에서 확대·축소.
 // 소개 페이지로 나가는 건 왼쪽 위 '홈페이지로 돌아가기' 단추(또는 Esc)로만
 const EMBED=new URLSearchParams(location.search).has('embed');
@@ -348,9 +382,12 @@ addEventListener('resize',()=>{camera.aspect=W()/H();camera.updateProjectionMatr
 
 // ===== 루프 =====
 const tmp=new THREE.Vector3();let time=0;
+// 휴대폰처럼 세로로 긴 화면: 가로로 보이는 폭이 좁으니 카메라를 그만큼 뒤로 물리고 안개도 옅게 (은하 4개가 한눈에)
+const fitK=()=>Math.min(2.2,Math.max(1,1.25/camera.aspect));
 function loop(){requestAnimationFrame(loop);time+=.016;
  if(!drag)camT+=.0008;camR+=(camRGoal-camR)*.05;focusCur.lerp(focus,.05);sky.rotation.y+=.00004;
- camera.position.set(focusCur.x+camR*Math.cos(camP)*Math.sin(camT),focusCur.y+camR*Math.sin(camP),focusCur.z+camR*Math.cos(camP)*Math.cos(camT));camera.lookAt(focusCur);
+ const cr=camR*fitK();scene.fog.density=.0009/fitK();
+ camera.position.set(focusCur.x+cr*Math.cos(camP)*Math.sin(camT),focusCur.y+cr*Math.sin(camP),focusCur.z+cr*Math.cos(camP)*Math.cos(camT));camera.lookAt(focusCur);
  cards.forEach((k,i)=>{k.m.position.lerp(k.target,.04);const on=!filter||k.r.end===filter;
   k.base+=((on?1:.6)-k.base)*.01;const s=(k===hovered||k===selected?1.8:1)*k.base;
   k.m.scale.x+=(21*s-k.m.scale.x)*.15;k.m.scale.y+=(26*s-k.m.scale.y)*.15;
