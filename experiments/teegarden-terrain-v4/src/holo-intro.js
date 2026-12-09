@@ -1,3 +1,4 @@
+import { arcIn, clearArc, ARC_PARTS } from './panel-arc.js';
 // 홀로그램 버전 시작 화면 · 안내 (2026-11-29, 사용자 요청). 모양은 holo-intro.css.
 // 팀 디자인 캔버스 「조종석 홀로그램 HUD 시안」의 '행성 선택 → 이동 → 도착 브리핑' 을 게임에 옮긴 것.
 //  · warp(ms): 이동 화면 위에 초공간 도약을 그린다 — 힘 모음(고리가 가운데로) → 도약 섬광 → 고속 터널(별줄기 · 속도선 · 조각 고리 · 소용돌이) → 감속.
@@ -7,6 +8,9 @@
 //    게임 화면의 행성 자리로 이어진다 (launchPlanet, intro.js 의 finish 가 부른다).
 //    같은 날 수정: 행성은 그림이 아니라 선택지 화면의 3D 행성 그대로 — 브리핑 칸을 비워 창밖처럼 보이게 하고 main.js 가 카메라를 움직인다 (#intro.bs-window).
 //  · 화면 안내(guide.js)가 뜨면 밝힌 칸 바깥을 흐리게 한다 (guide-spot 자리를 따라 구멍을 뚫음).
+
+import { mountOriHolo } from './oriHolo.js';
+import oriModelUrl from './models/ori-droid.glb'; // ORI-07 홀로그램용: Meshy 원본(57MB)에서 모양과 밝기만 남겨 줄인 파일 (2.7MB)
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd = i => { const h = Math.sin(i * 91.17 + 3.3) * 43758.5453; return h - Math.floor(h); };
@@ -90,10 +94,13 @@ export let launchPlanet = () => 0;
  *  흐릿하던 행성(body.bs-dim)도 같은 시간에 또렷해진다. 창마다 줄이 닿는 때에 맞춰 아래부터 잘라 보이게(clip-path) 한다 */
 export function scanReveal(ms = reduced ? 0 : 1600) {
   const body = document.body, H = innerHeight;
+  const arcs = new Set(ARC_PARTS.flatMap(sel => [...document.querySelectorAll(sel)]));
   const parts = [...document.querySelectorAll('#hud>:not(#stage), #stage>:not(.window-body), #stage .window-body>:not(#canvas-host), #stage-ui>*')]
-    .map(el => [el, el.getBoundingClientRect()]); // 숨김(visibility)이라도 자리는 잴 수 있다
+    .filter(el => !arcs.has(el)).map(el => [el, el.getBoundingClientRect()]); // 숨김(visibility)이라도 자리는 잴 수 있다
   body.classList.remove('bs-hold', 'bs-dim');
+  clearArc();
   if (!ms) return;
+  arcIn(); // 2026-12-05: 양옆 창은 스캔 대신 아래 바깥에서 포물선을 그리며 들어온다 (panel-arc.js)
   body.classList.add('bs-scan');
   for (const [el, r] of parts) {
     const top = Math.max(0, r.top), bottom = Math.min(H, r.bottom);
@@ -129,25 +136,24 @@ if (view) {
     }
     placeOri();
   };
-  // ORI: 1비트 망점 로봇 대신 선으로 그린 홀로그램 ORI (같은 자리 · 같은 크기)
+  // ORI: 3D 모델(Meshy AI, 팀 제작)을 홀로그램으로 그린다 (2026-12-05). 자리 · 크기는 전과 같다. 그리는 법은 oriHolo.js
   const ori = document.createElement('div');
   ori.className = 'hb-ori'; ori.setAttribute('aria-hidden', 'true');
-  ori.innerHTML = `<svg viewBox="0 0 240 300"><defs><pattern id="hb-scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#8FC1FF" opacity=".35"/></pattern></defs>
-   <g fill="none" stroke="#8FC1FF">
-    <path d="M40 130Q40 30 120 30Q200 30 200 130Q200 210 120 220Q40 210 40 130Z" fill="rgba(61,139,255,.14)" stroke-width="1.8"/>
-    <path d="M40 130Q40 30 120 30Q200 30 200 130Q200 210 120 220Q40 210 40 130Z" fill="url(#hb-scan)" stroke="none"/>
-    <rect x="58" y="96" width="124" height="48" rx="22" fill="#02040C" stroke="#D1E6FF" stroke-width="1.8"/>
-    <path class="hb-eyes" d="M80 120H106M134 120H160" stroke="#8FC1FF" stroke-width="6" stroke-linecap="round"/>
-    <path d="M40 130H28V160H40M200 130H212V160H200" stroke-width="1.6"/>
-    <path d="M110 220V244H130V220" stroke-width="1.4"/>
-   </g><g class="bs-jet"><path d="M110 246L120 286L130 246Z" fill="rgba(143,193,255,.55)"/><path d="M114 246L120 268L126 246Z" fill="#D1E6FF"/></g></svg>`;
+  // 2026-12-05: 지금 브리핑은 ORI 를 대사 칸 왼쪽(.bx-ori, index.html)에 세운다 → 홀로그램은 그 자리에 그린다. 없으면 예전처럼 떠 있는 칸(.hb-ori)
+  const oriSlot = document.querySelector("#intro-brief .bx-ori");
+  if (oriSlot) oriSlot.classList.add("has-holo");
+  const oriHolo = mountOriHolo(oriSlot ?? ori, oriModelUrl); // 눈 깜빡임 · 둘러보기 · 패널 숨쉬기는 알아서 한다
+  // 다음 장(▶▶)으로 넘길 때마다 붕 떠오르며 패널을 파닥이고, 떠날 때(bs-launch · bs-ori-out)는 패널을 펼친다. 시선은 마우스 커서를 따라간다
+  document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.react()); // 12-06: 매번 다른 동작 (oriHolo.js 의 MOVES)
+  const briefEl = document.querySelector('#intro-brief');
+  if (briefEl) new MutationObserver(() => oriHolo.setWings(briefEl.classList.contains('bs-launch') || briefEl.classList.contains('bs-ori-out') ? 1 : 0)).observe(briefEl, { attributes: true, attributeFilter: ['class'] });
   view.append(ori);
   const placeOri = () => {
     const robot = view.querySelector('.robot');
     if (!robot) return;
     const vr = view.getBoundingClientRect(), rr = robot.getBoundingClientRect();
     if (!rr.width) return;
-    const w = Math.min(rr.width * 0.9, vr.height * 0.34), h = w * 300 / 240;   // 화면에 비해 너무 크지 않게
+    const w = Math.min(rr.width * 1.3, vr.height * 0.48), h = w * 300 / 240;   // 2026-12-05: 3D ORI 는 더 크게 (너무 커지지 않게 화면 높이의 절반 아래로)
     Object.assign(ori.style, { left: rr.left - vr.left + (rr.width - w) / 2 + 'px', top: rr.bottom - vr.top - h + 'px', width: w + 'px', height: h + 'px' });
     ori.classList.add('on'); // 자리를 잡은 뒤에만 보인다 (처음 한 번 엉뚱한 자리에 번쩍이던 것 수정)
   };
@@ -158,7 +164,9 @@ if (view) {
   // ── 흐르는 별 무리 (먼 별은 느리게, 가까운 별은 빠르게) ──
   const stars = document.createElement('canvas');
   stars.className = 'bs-stars'; stars.setAttribute('aria-hidden', 'true');
-  view.prepend(stars);
+  // 12-06 사용자 요청: 창처럼 보이지 않게, 별은 브리핑 화면 전체(대사 뒤까지)에 흐른다
+  const starHost = view.closest('#intro-brief') ?? view;
+  starHost.prepend(stars);
   const beam = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   beam.classList.add('bs-beam'); beam.setAttribute('aria-hidden', 'true');
   beam.innerHTML = '<defs><linearGradient id="bs-beam-g" x1="0" x2="1"><stop offset="0" stop-color="#8FC1FF" stop-opacity=".45"/><stop offset="1" stop-color="#8FC1FF" stop-opacity=".04"/></linearGradient></defs><polygon fill="url(#bs-beam-g)"/><polyline fill="none" stroke="#8FC1FF" stroke-opacity=".5" stroke-dasharray="2 6"/>';
@@ -169,7 +177,7 @@ if (view) {
   const rand = () => rnd(seed++ + 300);
   const sizeStars = () => {
     const dpr = Math.min(2, devicePixelRatio || 1);
-    W = view.clientWidth; H = view.clientHeight;
+    W = starHost.clientWidth; H = starHost.clientHeight;
     if (!W || !H) return false;
     stars.width = Math.round(W * dpr); stars.height = Math.round(H * dpr);
     stars.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -210,7 +218,7 @@ if (view) {
   };
   const frame = time => {
     const dt = Math.min(0.05, (time - (last || time)) / 1000); last = time;
-    if (W !== view.clientWidth || H !== view.clientHeight) sizeStars();
+    if (W !== starHost.clientWidth || H !== starHost.clientHeight) sizeStars();
     let m = 1;
     if (starBoost) { const u = (performance.now() - starBoost.t0) / starBoost.ms; if (u >= 1) starBoost = null; else m = 1 + (starBoost.from - 1) * (1 - u) ** 2; }
     drawStars(reduced ? 0 : dt, reduced ? 0 : time, m);

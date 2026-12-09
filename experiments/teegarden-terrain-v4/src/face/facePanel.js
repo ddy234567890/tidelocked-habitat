@@ -201,31 +201,72 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
     return { root: g, rigged: true, estimated: !!lm.estimated };
   }
 
-  function useModel(root, source, name, extra = {}) {
-    if (model) { pivot.remove(model); }
+  /**
+   * 모델 하나를 얼굴로 쓸 수 있게 준비해요 (모델마다 한 번만). 표정 이름 매핑·피부 효과·눈알·(스캔이면) 표정 합성.
+   * 결과는 root.userData.facePrep 에 남겨 두고, 대원을 바꿔 다시 쓸 때는 이 단계를 건너뛰어요 (2026-12-05 대원마다 다른 얼굴)
+   */
+  function prepare(root, extra = {}) {
     let scan = { rigged: false };
     if (!collectMorphMeshes(root).meshes.length) { scan = prepareScan(root, extra.landmarks); root = scan.root; }
-    model = root; pivot.add(root); root.position.set(0, 0, 0); pivot.position.set(0, 0, 0); pivot.rotation.set(0, 0, 0);
-    ({ meshes } = collectMorphMeshes(root));
-    const names = [...new Set(meshes.flatMap(m => Object.keys(m.morphTargetDictionary)))];
-    const r = autoMap(names); map = r.map;
-    const skin = new Set(meshes);
+    else if (extra.landmarks) root.userData.landmarks = extra.landmarks;   // 블렌드셰이프 모델도 기준점이 있으면 얼굴 위주로 맞춰요 (모델끼리 크기·구도가 같게)
+    root.position.set(0, 0, 0);
+    const { meshes: ms } = collectMorphMeshes(root);
+    const names = [...new Set(ms.flatMap(m => Object.keys(m.morphTargetDictionary)))];
+    const r = autoMap(names);
+    if (extra.exprGain && !scan.rigged) gainMorphs(ms, r.map, extra.exprGain);
+    const skin = new Set(ms);
     root.traverse(o => { if (o.isMesh && (o.name === 'Neck' || skin.has(o))) skin.add(o); });
-    for (const m of skin) { deriveMasks(m, map); for (const mt of [].concat(m.material)) if (mt.isMeshStandardMaterial) patchSkin(mt, U); }
+    for (const m of skin) { deriveMasks(m, r.map); for (const mt of [].concat(m.material)) if (mt.isMeshStandardMaterial) patchSkin(mt, U); }
     // 눈알(이름이 eyeLeft·Eye_L 같은 노드)을 시선대로 돌려요. 쉬는 자세 기준으로 계산해 둬요
-    root.updateMatrixWorld(true); eyes = [];
+    root.updateMatrixWorld(true); const ey = [];
     root.traverse(o => {
       if (!/^eye[_\s-]?(left|right|l|r)$/i.test(o.name) || !o.parent) return;
       const pq = o.parent.getWorldQuaternion(new THREE.Quaternion());
-      eyes.push({ o, q0: o.quaternion.clone(), pq, pqi: pq.clone().invert() });
+      ey.push({ o, q0: o.quaternion.clone(), pq, pqi: pq.clone().invert() });
     });
+    const S = { root, meshes: ms, names, r, eyes: ey, scan, drops: null, holo: null, density: null };
+    root.userData.facePrep = S;
+    return S;
+  }
+
+  /**
+   * 블렌드셰이프가 원래 들어 있는 모델의 표정 변형량을 키워요 (2026-12-05 사용자: 다른 에셋들도 표정을 좀 더 과장되게).
+   * 가중치는 1에서 잘리니 가중치 대신 변형(morph 델타) 자체를 배율만큼 늘려요. 점 구름은 이 뒤에 만들어서 같이 커져요.
+   * gain: 숫자 하나, 또는 { '*': 기본 배율, 기준 이름: 그 표정만의 배율 } (예: 눈 감기는 1 = 그대로)
+   */
+  function gainMorphs(ms, map, gain) {
+    const G = typeof gain === 'number' ? { '*': gain } : gain;
+    const canon = new Map(Object.entries(map).filter(([, v]) => v).map(([c, v]) => [v, c]));
+    for (const m of ms) {
+      const geo = m.geometry; if (geo.userData.exprGain) continue; geo.userData.exprGain = G;
+      for (const [name, i] of Object.entries(m.morphTargetDictionary)) {
+        const c = canon.get(name), k = c !== undefined && G[c] !== undefined ? G[c] : G['*'] ?? 1;
+        if (k === 1) continue;
+        for (const key of ['position', 'normal']) {
+          const a = geo.morphAttributes[key]?.[i]; if (!a) continue;
+          const arr = a.array; for (let j = 0; j < arr.length; j++) arr[j] *= k;
+          a.needsUpdate = true;
+        }
+      }
+      geo.boundingBox = null; geo.boundingSphere = null;
+    }
+  }
+
+  function useModel(root, source, name, extra = {}) {
+    const S = root.userData.facePrep ?? prepare(root, extra);
+    root = S.root;
+    if (model && model !== root) { pivot.remove(model); }
+    model = root; pivot.add(root); root.position.set(0, 0, 0); pivot.position.set(0, 0, 0); pivot.rotation.set(0, 0, 0);
+    meshes = S.meshes; map = { ...S.r.map }; eyes = S.eyes;
+    for (const e of eyes) e.o.quaternion.copy(e.q0);
     const fr = frame(root); headMesh = fr.headMesh; faceSize = fr.height; refDist = fr.dist;
-    if (drops) { drops.pts.parent && drops.pts.parent.remove(drops.pts); }
-    drops = headMesh.isMesh ? setupDrops(headMesh, fr.height) : null;
-    buildHolo();
-    setStyle(style);
-    info = { source, name, names, map: { ...map }, unmapped: r.unmapped, unused: r.unused, meshes: meshes.map(m => m.name || '(이름 없음)'),
-      synthesized: scan.rigged, landmarksEstimated: !!scan.estimated, credit: extra.credit || null };
+    // 땀방울·점 구름은 모델마다 만들어 두고 다시 쓴다 (머리 메시의 자식이라 모델과 같이 붙었다 떨어진다)
+    if (!S.drops && headMesh.isMesh) S.drops = setupDrops(headMesh, fr.height);
+    drops = S.drops;
+    holo = S.holo ?? [];
+    setStyle(style);   // 점 구름은 홀로그램 보기일 때만 만든다 (setStyle → ensureHolo)
+    info = { source, name, names: S.names, map: { ...map }, unmapped: S.r.unmapped, unused: S.r.unused, meshes: meshes.map(m => m.name || '(이름 없음)'),
+      synthesized: S.scan.rigged, landmarksEstimated: !!S.scan.estimated, credit: extra.credit || null };
     onModel && onModel(info);
   }
 
@@ -251,9 +292,16 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
     }
   }
 
+  /** 지금 모델의 점 구름이 없거나 밀도가 바뀌었으면 만든다 (모델마다 기억) */
+  function ensureHolo() {
+    const S = model?.userData.facePrep; if (!S) return;
+    if (S.holo && S.density === pointOpts.density) { holo = S.holo; return; }
+    holo = S.holo ?? []; buildHolo(); S.holo = holo; S.density = pointOpts.density;
+  }
   function setStyle(s) {
     style = s;
     const h = s === 'hologram';
+    if (h) ensureHolo();
     container.dataset.style = s;
     holo.forEach(p => { p.visible = h; });
     if (drops) drops.pts.visible = !h;
@@ -273,18 +321,41 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
   const sidecar = async (url, ext) => { try { const r = await fetch(url.replace(/\.glb(\.b64\.txt)?$/i, ext)); return r.ok ? await r.json() : null; } catch { return null; } };
   const creditOf = (gltf) => { const x = gltf.asset && gltf.asset.extras; return x && (x.author || x.license) ? { title: x.title, author: x.author, license: x.license, source: x.source } : null; };
   // .glb 또는 base64로 감싼 .glb.b64.txt (.glb를 바로 올릴 수 없는 곳에서 써요)
-  async function loadUrl(url, { landmarks, credit: givenCredit } = {}) {
-    let gltf;
-    if (/\.b64\.txt$/i.test(url)) {
-      const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
-      const bin = atob((await r.text()).trim()), buf = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-      gltf = await gltfLoader().parseAsync(buf.buffer, '');
-    } else gltf = await gltfLoader().loadAsync(url);
-    // 같은 이름의 곁 파일: face.glb → face.landmarks.json (얼굴 기준점), face.credit.json (출처 표기)
-    if (!landmarks) landmarks = await sidecar(url, '.landmarks.json');
-    const credit = givenCredit || creditOf(gltf) || await sidecar(url, '.credit.json');
-    useModel(gltf.scene, 'file', url.split('/').pop().replace(/\.b64\.txt$/i, ''), { landmarks, credit });
+  // 한 번 불러온 모델은 주소별로 기억해 둔다: 대원을 바꿀 때 다시 받거나 다시 준비하지 않아 깜빡이지 않는다
+  const cache = new Map();
+  function fetchModel(url, { landmarks, credit: givenCredit, exprGain } = {}) {
+    if (cache.has(url)) return cache.get(url);
+    const job = (async () => {
+      let gltf;
+      if (/\.b64\.txt$/i.test(url)) {
+        const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
+        const bin = atob((await r.text()).trim()), buf = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        gltf = await gltfLoader().parseAsync(buf.buffer, '');
+      } else gltf = await gltfLoader().loadAsync(url);
+      // 같은 이름의 곁 파일: face.glb → face.landmarks.json (얼굴 기준점), face.credit.json (출처 표기)
+      if (!landmarks) landmarks = await sidecar(url, '.landmarks.json');
+      const credit = givenCredit || creditOf(gltf) || await sidecar(url, '.credit.json');
+      const S = prepare(gltf.scene, { landmarks, credit, exprGain });
+      // 텍스처를 미리 GPU 에 올려 둔다 (처음 보여 줄 때 멈칫하지 않게)
+      S.root.traverse(o => { if (o.isMesh) for (const mt of [].concat(o.material)) if (mt.map) renderer.initTexture(mt.map); });
+      return { root: S.root, name: url.split('/').pop().replace(/\.b64\.txt$/i, ''), landmarks, credit };
+    })();
+    cache.set(url, job);
+    job.catch(() => cache.delete(url));
+    return job;
+  }
+  let wanted = 0;
+  async function loadUrl(url, opts = {}) {
+    const ticket = ++wanted;
+    const m = await fetchModel(url, opts);
+    if (ticket !== wanted) return false;   // 그새 다른 얼굴을 골랐으면 늦게 도착한 얼굴은 버린다
+    useModel(m.root, 'file', m.name, { landmarks: m.landmarks, credit: m.credit });
+    return true;
+  }
+  /** 다음에 쓸 얼굴들을 뒤에서 차례로 미리 불러 둔다 */
+  async function preload(list) {
+    for (const [url, opts] of list) { try { await fetchModel(url, opts); } catch { /* 실패한 얼굴은 고를 때 다시 시도 */ } }
   }
   async function loadArrayBuffer(buf, name = 'model.glb', { landmarks } = {}) {
     const gltf = await gltfLoader().parseAsync(buf, '');
@@ -344,15 +415,32 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
     get face() { return lastFace; },
     get mapping() { return { ...map }; },
     setMapping(next) { map = { ...map, ...next }; if (info) info.map = { ...map }; },
-    setStyle, loadUrl, loadArrayBuffer, useTemp,
+    setStyle, loadUrl, loadArrayBuffer, useTemp, preload,
     /** 점 구름 설정: density 0|1, size(px), color */
     setPoints(next) {
       const rebuild = next.density !== undefined && next.density !== pointOpts.density;
       pointOpts = { ...pointOpts, ...next };
-      if (rebuild) buildHolo();
+      if (rebuild && style === 'hologram') ensureHolo();
       else holo.forEach(p => { p.material.uniforms.uColor.value.set(pointOpts.color); });
     },
     get points() { return { ...pointOpts, count: holo.reduce((s, p) => s + p.geometry.getAttribute('position').count, 0) }; },
+    /**
+     * 확인용 정지 화면: 정한 표정·고개·피부 효과로 한 번만 그리고 캔버스를 돌려준다 (돌려받은 즉시 drawImage 로 옮겨야 한다).
+     * 움직임 루프와 상관없이 같은 모델 준비·구도(frame)를 거친 그림이라, 미리보기 창에서 화면이 멈춰 있어도 비교할 수 있다 (face-lab.html)
+     */
+    snapshot({ weights = {}, head = {}, fx = {} } = {}) {
+      if (!model) return null;
+      const w = Object.fromEntries(CANONICAL.map(k => [k, weights[k] ?? 0]));
+      if (!map.nostrilDilate && w.nostrilDilate) { w.noseSneerLeft = clamp(w.noseSneerLeft + 0.35 * w.nostrilDilate); w.noseSneerRight = clamp(w.noseSneerRight + 0.35 * w.nostrilDilate); }
+      applyWeights(meshes, map, w);
+      holo.forEach(p => { const src = p.parent; if (src && src.morphTargetInfluences) p.morphTargetInfluences = src.morphTargetInfluences; });
+      pivot.rotation.set(head.pitch ?? 0, head.yaw ?? 0, head.roll ?? 0, 'YXZ'); pivot.position.y = baseY + (head.lift ?? 0) * (drops ? drops.height : 1);
+      U.uFlush.value = fx.flush ?? 0; U.uPallor.value = fx.pallor ?? 0; U.uCyan.value = fx.cyanosis ?? 0; U.uGloss.value = fx.gloss ?? 0; U.uTired.value = fx.tired ?? 0;
+      if (drops) drops.pts.visible = false;
+      renderer.render(scene, camera);
+      if (drops) drops.pts.visible = style !== 'hologram';
+      return renderer.domElement;
+    },
     get model() { return model; },
     get camera() { return camera; },
     canonical: CANONICAL,

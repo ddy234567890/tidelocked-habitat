@@ -81,3 +81,28 @@ export function balanceFor(selection) {
   }
   return out;
 }
+
+// 앞 선택에 따라 달라진 결과 (2026-12-05 사용자 요청: 되짚어 보기 선택 지도에서 선지 밑에 바로 보이게)
+// 그 선택의 게이지 효과 중 '앞에서 무엇을 골랐는지'에 따라 붙은 것만 모은다 (gauges.json 의 requires 가 있는 효과).
+// 큰 것부터. text 예: '「동굴 입구 거점」 때문에 전력 −7', '「용암동굴」 덕분에 매주 전력 +23'
+const sign = v => (v > 0 ? '+' : '−') + Math.abs(v);
+/** selection → { 단계id: [{ by, text, net, size }] } */
+export function conditionsFor(selection) {
+  const out = {}, labels = PLANET.gauges.labels ?? {};
+  for (const [step, id] of Object.entries(selection)) {
+    if (!weekOf[step]) continue;
+    const list = [];
+    for (const e of (PLANET.gauges.choices[id] ?? []).filter(x => x.requires && Object.keys(x.requires).length && meets(x.requires, selection))) {
+      const by = Object.keys(e.requires).filter(k => k !== step && selection[k]).map(k => `「${choiceOf(k, selection[k])?.label ?? selection[k]}」`).join(' · ');
+      if (!by) continue;
+      const parts = [], vals = [];
+      for (const [k, v] of Object.entries(e.now ?? {})) if (v) { parts.push(`${labels[k] ?? k} ${sign(v)}`); vals.push(v); }
+      for (const [k, v] of Object.entries(e.weekly ?? {})) if (v) { parts.push(`매주 ${labels[k] ?? k} ${sign(v)}`); vals.push(v); }
+      if (!parts.length) continue;
+      const word = vals.every(v => v > 0) ? '덕분에' : vals.every(v => v < 0) ? '때문에' : '에 따라'; // 오르고 내림이 섞이면 '…에 따라'
+      list.push({ by, size: size(e), text: `${by}${word === '에 따라' ? '' : ' '}${word} ${parts.join(' · ')}` });
+    }
+    if (list.length) out[step] = list.sort((a, b) => b.size - a.size);
+  }
+  return out;
+}

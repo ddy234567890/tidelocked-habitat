@@ -190,6 +190,30 @@
 
 - 글꼴은 OFL이라 그대로 쓰고 나눠 줄 수 있어요. 다만 글꼴 파일을 바꿔 다시 배포할 때는 예약 이름 「TERRARUM」을 쓰면 안 되고, 라이선스 전문을 함께 두어야 해요.
 
+### 대원 얼굴 11개 (2026-12-05 시험, 브랜치 claude/face-assets-6003da)
+
+대원마다 다른 얼굴을 붙여 보는 시험이에요. 대원 순서는 `experiments/teegarden-terrain-v4/src/crewFaces.js` 에 있어요.
+**대원 01은 원래 얼굴**(위 표의 `face/face.glb`, 2on "Face", CC BY 4.0)이에요 (사용자: 이전 대머리 친구는 빼지 말고 넣어 줘). 이 얼굴일 때 얼굴 창 아래 출처 줄은 예전처럼 `얼굴 모델 "Face" · 2on · CC BY 4.0` 이에요.
+나머지 10개는 `src/assets/face/crew/` 에 있고, 모두 **Microsoft Rocketbox** 아바타 라이브러리(https://github.com/microsoft/Microsoft-Rocketbox)에서 가져왔어요. **MIT 라이선스**라 상업 이용·수정·재배포가 되고, 저작권 문구와 라이선스 전문을 같이 두면 돼요 (전문: `crew/LICENSE-Microsoft-Rocketbox.md`). 로그인 없이 GitHub에서 받았어요.
+원본은 몸 전체 아바타(.fbx)라서 `scripts/faces/rb2glb.mjs` 로 머리·목만 잘라 .glb로 바꿨어요. 원본에 들어 있는 ARKit 표정 52개(+콧구멍 벌림)를 그대로 옮겨서 표정 이름 자동 매핑으로 움직여요. 텍스처는 1024/512로 줄였어요.
+
+| 파일명 | 원래 이름 | 출처 URL | 작가 | 라이선스 | 쓰는 곳 |
+|---|---|---|---|---|---|
+| crew/Male_Adult_14.glb | Male_Adult_14 (`Export/Male_Adult_14_facial.fbx`) | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_14 | Microsoft (Rocketbox Studios), ARKit 블렌드셰이프 Fang Ma · Matias Volonte | MIT | 대원 03 |
+| crew/Female_Adult_11.glb | Female_Adult_11 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_11 | 위와 같음 | MIT | 대원 02 |
+| crew/Male_Adult_10.glb | Male_Adult_10 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_10 | 위와 같음 | MIT | 대원 05 |
+| crew/Female_Adult_13.glb | Female_Adult_13 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_13 | 위와 같음 | MIT | 대원 04 |
+| crew/Male_Adult_12.glb | Male_Adult_12 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_12 | 위와 같음 | MIT | 대원 07 |
+| crew/Female_Adult_03.glb | Female_Adult_03 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_03 | 위와 같음 | MIT | 대원 06 |
+| crew/Male_Adult_05.glb | Male_Adult_05 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_05 | 위와 같음 | MIT | 대원 09 |
+| crew/Female_Adult_09.glb | Female_Adult_09 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_09 | 위와 같음 | MIT | 대원 08 |
+| crew/Male_Adult_07.glb | Male_Adult_07 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_07 | 위와 같음 | MIT | 11번째 사람(엔딩 이주민 등) |
+| crew/Female_Adult_05.glb | Female_Adult_05 | https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_05 | 위와 같음 | MIT | 대원 10 |
+| crew/*.landmarks.json, crew/*.credit.json | (변환할 때 자동 생성) | `scripts/faces/rb2glb.mjs` | 팀 | - | 얼굴 기준점(눈 감기·입꼬리·턱 표정에서 계산)과 출처 정보. 얼굴 창 아래 출처 줄에 지금 보이는 모델 이름이 나와요 |
+
+- Rocketbox 얼굴은 게임에서 불러올 때 표정 변형량을 1.7배로 키워요 (눈 감기·시선은 그대로). 파일은 원본 변형량 그대로예요.
+- 대원 01~10 이 남녀 5명씩이 되도록 원래 얼굴(남) 뒤에 여·남을 번갈아 두었어요. 사람이 11명보다 많으면 대원 01 얼굴부터 다시 돌아요.
+
 ## Teegarden c 선지용 (2026-11-25, experiments/teegarden-terrain-v4/src/models)
 
 점 선으로 그리므로 삼각형 수보다 **꺾인 모서리 선 수**(14° 이상)가 적은 것을 골랐어요. 모두 선 410개 이하예요. `node scripts/model-lines.mjs 파일.glb` 로 재요.
@@ -250,7 +274,20 @@
 |---|---|---|---|
 | 「Tidelocked Terminator Drift」 (2분 11초, 192 kbps) → bgm-access.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 프롤로그 영상이 끝나고 접속 화면(로그인·우주 탐사)부터 행성 이동까지 반복, 도착 브리핑에서 플레이 곡으로 넘어감 |
 | 「Tidelocked Orbital Pulse」 (2분, 192 kbps) | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 행성 이동이 끝난 도착 브리핑부터 5주차 선택까지 반복, 엔딩에서 서서히 꺼짐 (src/bgm.js) |
+| 「Tidelocked Positive Impact 20s」 (20초) → bgm-event-good.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-05, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 좋은 소식(긍정 돌발 상황) 카드가 뜰 때부터 대응을 고를 때(시간 초과 포함)까지 플레이 곡 대신, 고르면 플레이 곡으로 서서히 돌아감 (src/events.js → src/bgm.js) |
+| 「Tidelocked Negative Impact 20s」 (20초) → bgm-event-bad.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-05, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 나쁜 돌발 사건 카드가 뜰 때부터 대응을 고를 때(시간 초과 포함)까지 플레이 곡 대신 (src/events.js → src/bgm.js) |
 | 효과음 「Holo Confirm True Echo Subtle」 (1.3초) → sfx-confirm.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 선택지 육각형 버튼과 확정 버튼을 마우스로 클릭할 때 (src/hexBoard.js → src/bgm.js 의 sfx.confirm) |
 | 효과음 「Tidelocked 02 Holo Ping」 (0.3초) → sfx-ping.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 육각형·확정 버튼 말고 모든 클릭 (빈 곳 포함, 드래그 제외) (src/bgm.js) |
 | 타자 소리 「Keyboard Single Click Fixed」 (0.3초) → sfx-type.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 접속 화면 이름 칸에서 키 하나에 한 번 (src/bgm.js) |
+| 탐사 화면 이동 '슈욱' 「Exploration Wind Smooth New 2s」 (2초) → sfx-wind.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-05, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 접속 화면(탐사)에서 시점이 천체로 옮겨 가거나 행성 사이를 이동할 때 (src/bgm.js 의 whoosh) |
+| 초공간 도약 「Planet Warp Vortex」 (3초) → sfx-warp.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-05, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 행성을 확정하고 본편으로 넘어가는 이동 화면이 시작될 때 (src/intro.js → src/bgm.js) |
 - 앞으로 게임에 넣는 음원(배경음악·효과음)은 모두 팀이 ChatGPT로 만든 것을 쓴다 (2026-12-02).
+
+## 안내 로봇 ORI-07 (experiments/teegarden-terrain-v4/src/models/ori-droid.glb)
+
+| 파일명 | 원래 이름 | 출처 | 작가 | 라이선스 | 쓰는 곳 |
+|---|---|---|---|---|---|
+| ori-droid.glb | Meshy_AI_Orbital_Sensor_Droid_20261205_texture.glb | Meshy AI로 팀이 직접 만듦 (원본 57MB, 저장소에는 넣지 않음) | 팀 (디자인 담당) | 팀 제작 · Meshy 이용약관 따름 | 1주차 브리핑 화면의 ORI 홀로그램 (src/oriHolo.js) |
+
+- 점마다 부품 번호(_PART: 0 몸 · 1·2 양옆 패널 · 3·4 눈)를 붙여 패널이 펼쳐지고 눈이 깜빡여요. 부품 사이를 잇는 면은 지웠어요.
+- 원본에서 점을 합쳐 약 6만 점으로 줄이고, 색 텍스처는 빼고 밝기만 점마다 담았어요(홀로그램에서 검은 화면 · 이음새가 보이게). 원본 94만 점 → 5.8만 점, 57MB → 2.7MB.

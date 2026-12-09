@@ -172,6 +172,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     p.selfish = rand() < SELFISH; p.carrying = null; p.carriedBy = null; p.pause = null; p.knock = null;
     p.name = `대원 ${String(people.length + 1).padStart(2, '0')}`;
     p.face = FACES[people.length % FACES.length];
+    p.crewIndex = people.length;   // 얼굴 모델 고르기 (crewFaces.js faceFor): 대원 01 = 0
     play(p, 'Idle_Loop');
     people.push(p); count();
     return p;
