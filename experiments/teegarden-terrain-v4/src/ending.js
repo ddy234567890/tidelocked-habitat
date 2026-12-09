@@ -17,6 +17,7 @@ import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
 import { orbitCenter, closeUp } from './settlement.js';
 import { snapshot, drawCard } from './shareCard.js';
+import { INSTA_ENDPOINT, toJpegBase64, makeCaption, postToInstagram } from './instaPost.js';
 import './ending.css';
 
 const STORY = PLANET.story;
@@ -458,6 +459,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
         <button type="button" class="ending-space ending-log-open" id="ending-log-open">되짚어 보기 ▸</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
         <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
+        ${INSTA_ENDPOINT ? '<button type="button" class="ending-space ending-share ending-insta" id="ending-insta">기록 남기기</button>' : ''}
       </div>
     </div>`;
   // 되짚어 보기 (2026-12-01 사용자 요청): 단추를 누르면 코딩 창 같은 기록 창이 뜬다. 맨 위에 이번 판 기록, 아래에 날짜별 이야기
@@ -519,6 +521,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   });
   root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
   root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
+  root.querySelector('#ending-insta')?.addEventListener('click', event => leaveRecord(event.currentTarget, { code, final, values: story.report.values, lowest }));
   // 글이 다 뜨고 약 5초 뒤 단추가 나타난다
   const actions = root.querySelector('.ending-actions');
   setTimeout(() => {
@@ -547,6 +550,40 @@ async function shareCard(button, r) {
   a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   button.textContent = '이미지를 저장했어요'; setTimeout(() => { button.textContent = old; }, 2400);
+}
+
+// 기록 남기기 (2026-12-09): 결과 카드를 팀 인스타그램에 올린다 (src/instaPost.js → 구글 Apps Script → 인스타 API).
+// 실수로 올라가지 않게 두 번 누르게 한다: 처음 누르면 안내, 한 번 더 누르면 업로드. 한 판에 한 번만 올릴 수 있다.
+function cardInfo(r) {
+  return {
+    planetName: PLANET.name ?? 'Teegarden', code: ENDINGS[r.code], title: r.final.title, line: r.final.line,
+    values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url: location.host + location.pathname,
+  };
+}
+async function leaveRecord(button, r) {
+  if (button.dataset.state === 'done' || button.dataset.state === 'busy') return;
+  if (button.dataset.state !== 'ready') {
+    button.dataset.state = 'ready';
+    button.textContent = '한 번 더 누르면 인스타에 공개로 올라가요';
+    setTimeout(() => { if (button.dataset.state === 'ready') { button.dataset.state = ''; button.textContent = '기록 남기기'; } }, 5000);
+    return;
+  }
+  button.dataset.state = 'busy'; button.disabled = true;
+  button.textContent = '올리는 중… (10초쯤 걸려요)';
+  try {
+    const blob = await drawCard(cardInfo(r));
+    if (!blob) throw new Error('이미지를 만들지 못했어요');
+    const imageBase64 = await toJpegBase64(blob);
+    const caption = makeCaption({ endingNo: ENDINGS[r.code].n, endingName: ENDINGS[r.code].name, title: r.final.title, line: r.final.line, url: location.origin + location.pathname });
+    const { permalink } = await postToInstagram({ imageBase64, caption, ending: { n: ENDINGS[r.code].n, name: ENDINGS[r.code].name, title: r.final.title, values: r.values } });
+    button.dataset.state = 'done';
+    button.textContent = '기록을 남겼어요 ✓';
+    if (permalink) { button.disabled = false; button.onclick = () => window.open(permalink, '_blank', 'noopener'); button.textContent = '기록을 남겼어요 ✓ 보러 가기'; }
+  } catch (error) {
+    console.warn('[기록 남기기]', error);
+    button.dataset.state = ''; button.disabled = false;
+    button.textContent = '실패했어요 · 다시 누르기';
+  }
 }
 
 // 5주차 마지막 단계(입주) 결정 버튼: 고른 입주 방식과 게이지를 읽고, 게이지가 다시 그려진 뒤 엔딩을 띄운다
