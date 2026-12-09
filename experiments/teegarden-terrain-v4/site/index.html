@@ -52,13 +52,8 @@ h2{font-weight:normal;color:#D1E6FF;font-size:clamp(26px,3.4vw,38px);line-height
 #hero p{margin:20px 0 32px;max-width:30em;font-size:17px;text-wrap:pretty}
 #hero .acts{display:flex;gap:10px;flex-wrap:wrap}
 #planet{position:relative;aspect-ratio:1;width:100%;max-width:600px;justify-self:center}
-#planet canvas{position:absolute;inset:9%;width:82%;height:82%}
+#planet canvas{position:absolute;inset:4%;width:92%;height:92%}
 #planet::after{content:"";position:absolute;left:50%;bottom:-2%;width:70%;height:12%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(61,139,255,.3),rgba(20,80,216,.1) 45%,transparent 70%);box-shadow:0 0 0 1px rgba(209,230,255,.12)}
-.rings{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.rings .r{transform-box:view-box;transform-origin:0 0;animation:var(--n,cw) var(--t,20s) linear infinite}
-.rings .d{stroke-dasharray:100;animation:draw var(--p,8s) ease-in-out infinite;animation-delay:var(--dl,0s)}
-@keyframes cw{to{transform:rotate(360deg)}}@keyframes ccw{to{transform:rotate(-360deg)}}
-@keyframes draw{0%{stroke-dashoffset:100;opacity:0}6%{opacity:1}35%{stroke-dashoffset:0}78%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-100;opacity:.15}}
 #stars{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
 @media(max-width:820px){#hero{grid-template-columns:minmax(0,1fr);padding-top:40px}#planet{order:-1;max-width:400px}}
 </style>
@@ -69,7 +64,7 @@ h2{font-weight:normal;color:#D1E6FF;font-size:clamp(26px,3.4vw,38px);line-height
     <p>바다에 잠긴 지구를 떠나 새 행성으로 갑니다. 이주민보다 5주 먼저 도착한 연구원이 되어, 모두가 살 수 있는 기지를 마련하세요.</p>
     <div class="acts"><a class="btn go" href="./play.html">게임 시작</a><a class="btn" href="#archive">결과 아카이브</a></div>
   </div>
-  <div id="planet"><svg class="rings" id="rings" viewBox="-100 -100 200 200" aria-hidden="true"></svg><canvas id="pc" aria-label="점 구름으로 그린 행성 Teegarden b"></canvas></div>
+  <div id="planet"><canvas id="pc" aria-label="점 구름으로 그린 행성 Teegarden b"></canvas></div>
 </section>
 
 <style>
@@ -183,37 +178,37 @@ sizeStars();addEventListener('resize',sizeStars);
 // 게임 src/engine/palette.js 의 파랑 단계: #121F5C → #2E4DBD → #73A8FF → #D1E6FF
 const STOPS=[[18,31,92],[46,77,189],[115,168,255],[209,230,255]];
 function blue(t){t=Math.max(0,Math.min(1,t))*3;const i=Math.min(2,Math.floor(t)),f=t-i,a=STOPS[i],b=STOPS[i+1];return `rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(',')})`;}
-// 행성 둘레를 도는 고리 (게임 src/cockpit.js 의 큰 창 고리와 같은 값)
-{const ARCS=[[96,-158,-104,1.4,'#D1E6FF','cw',70,7,0],[96,28,64,1.4,'#D1E6FF','ccw',55,9,1.2],[86,-34,-18,2.4,'#FF993D','cw',8,5.5,1.6],[82,-80,95,.8,'#3D8BFF','cw',34,11,.8],
-  [78,-40,10,2.2,'#D1E6FF','ccw',11,6.5,.2],[78,60,85,2.2,'#D1E6FF','ccw',11,6.5,.9],[78,150,190,2.2,'#D1E6FF','ccw',11,6.5,1.4],[72,200,330,5,'#73A8FF','cw',44,12,3]];
- const pt=(r,a)=>[r*Math.cos(a*Math.PI/180),r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(1)).join(' ');
- const ring=(r,w,c,dash,n,t)=>`<g class="r" style="--n:${n};--t:${t}s"><circle r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity=".55" pathLength="100" stroke-dasharray="${dash}"/></g>`;
- document.getElementById('rings').innerHTML=ring(91,.6,'#73A8FF','0.3 1.1 0.3 1.1 0.3 6 0.3 1.1 0.3 14 0.3 2.4 0.3 2.4 0.3 9','cw',26)+ring(88,3,'#8FC1FF','17 3 4 7 23 4 2 11 6 14 9 0','ccw',15)
-  +ARCS.map(([r,a0,a1,w,c,n,t,p,dl])=>`<g class="r" style="--n:${n};--t:${t}s"><path class="d" pathLength="100" style="--p:${p}s;--dl:${dl}s" d="M${pt(r,a0)}A${r} ${r} 0 ${(a1-a0)%360>180?1:0} 1 ${pt(r,a1)}" fill="none" stroke="${c}" stroke-width="${w}"/></g>`).join('');}
-function makeSphere(n,seed){let s=seed;const r=()=>(s=(s*9301+49297)%233280)/233280;const pts=[];
-  for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,rad=Math.sqrt(1-y*y),t=i*2.399963;const nz=r();pts.push([Math.cos(t)*rad,y,Math.sin(t)*rad,nz]);}return pts;}
+function hash(x,y,z){let h=x*374761393+y*668265263+z*1274126177;h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967295;}
+function noise3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),s=t=>t*t*(3-2*t),u=s(x-X),v=s(y-Y),w=s(z-Z),L=(a,b,t)=>a+(b-a)*t,c=(i,j,k)=>hash(X+i,Y+j,Z+k);
+  return L(L(L(c(0,0,0),c(1,0,0),u),L(c(0,1,0),c(1,1,0),u),v),L(L(c(0,0,1),c(1,0,1),u),L(c(0,1,1),c(1,1,1),u),v),w);}
+function fbm(x,y,z,o){let a=0,m=.5,f=1;for(let i=0;i<o;i++){a+=m*noise3(x*f,y*f,z*f);f*=2.03;m*=.5;}return a;}
+// 점마다 지형 높이를 미리 계산해 둔다 (b: 바다와 대륙 · c: 거친 얼음 바위)
+function makeSphere(n,kind){const pts=[],off=kind==='b'?0:57;
+  for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,rad=Math.sqrt(1-y*y),t=i*2.399963,x=Math.cos(t)*rad,z=Math.sin(t)*rad;
+    let h=fbm(x*1.6+off,y*1.6+off,z*1.6,6);if(kind==='c')h=h*.8+fbm(x*6+off,y*6,z*6,3)*.35;pts.push([x,y,z,h]);}return pts;}
 function drawPlanet(cv,pts,rot,kind,big){
   const x=cv.getContext('2d'),W=cv.width,H=cv.height,R=Math.min(W,H)*.43,cx=W/2,cy=H/2;x.clearRect(0,0,W,H);
-  const g=x.createRadialGradient(cx,cy,R*.85,cx,cy,Math.min(W,H)*.5);g.addColorStop(0,'rgba(61,139,255,.28)');g.addColorStop(1,'rgba(61,139,255,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const g=x.createRadialGradient(cx,cy,R*.9,cx,cy,Math.min(W,H)*.5);g.addColorStop(0,'rgba(61,139,255,0)');g.addColorStop(.25,'rgba(61,139,255,.22)');g.addColorStop(1,'rgba(61,139,255,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
   const sun=[.85,.25,.45],L=Math.hypot(...sun),ca=Math.cos(rot),sa=Math.sin(rot),tilt=.35,ct=Math.cos(tilt),st=Math.sin(tilt);
   for(const [px,py,pz,nz] of pts){
     let X=px*ca+pz*sa,Z=-px*sa+pz*ca,Y=py*ct-Z*st;Z=py*st+Z*ct;
-    if(Z<-.05)continue;
+    if(Z<0)continue;
     const lit=Math.max(0,(X*sun[0]+Y*sun[1]+Z*sun[2])/L);
     // 지형: b 는 바다·땅, c 는 얼음 덮인 바위. 밝기만 정하고 색은 게임 팔레트(blue 0~1, 가장 밝은 곳은 크림)로 바꾼다
-    const land=kind==='b'?(Math.sin(px*5+py*3)+Math.cos(pz*4-py*2)>0.4):(nz>.55);
-    const ice=Math.abs(py)>(kind==='b'?.82:.55);
-    const v=Math.min(1,(.16+lit*1.15)*(.55+Z*.5)*(ice?1.15:land?1:.8));
-    x.fillStyle=v>.9?'#F2EBDB':blue(v);x.globalAlpha=Math.min(1,.35+v);
-    const s=(big?2.4:4.2)*(W/600)*(.7+Z*.6);
+    const h=nz;let alb;
+    if(kind==='b'){alb=h<.5?.22+h*.3:.85+(h-.5)*1.6;if(Math.abs(py)>.88)alb=1.25;}
+    else{alb=.5+h*.75;if(h>.62||Math.abs(py)>.8)alb=1.2;}
+    const v=Math.min(1,(.05+lit*1.15*alb)*(.62+Z*.45));
+    x.fillStyle=v>.95?'#F2EBDB':blue(v);x.globalAlpha=Math.min(1,.35+v);
+    const s=(big?2.5:3.6)*(W/600)*(.7+Z*.6);
     x.fillRect(cx+X*R-s/2,cy-Y*R-s/2,s,s);
   }
   x.globalAlpha=1;
 }
-const pc=document.getElementById('pc'),PB=makeSphere(5200,7);
+const pc=document.getElementById('pc'),PB=makeSphere(14000,'b');
 function sizePlanet(){const d=Math.min(devicePixelRatio,2),r=pc.getBoundingClientRect();pc.width=r.width*d;pc.height=r.height*d;}
 sizePlanet();addEventListener('resize',sizePlanet);
-const minis=[...document.querySelectorAll('.mini')].map(c=>({c,pts:makeSphere(1800,c.dataset.kind==='b'?3:11),kind:c.dataset.kind}));
+const minis=[...document.querySelectorAll('.mini')].map(c=>({c,pts:makeSphere(2600,c.dataset.kind),kind:c.dataset.kind}));
 let rot=0,heroOn=true;
 new IntersectionObserver(es=>es.forEach(e=>heroOn=e.isIntersecting)).observe(document.getElementById('hero'));
 function tick(){rot+=.0022;if(heroOn)drawPlanet(pc,PB,rot,'b',true);minis.forEach(m=>drawPlanet(m.c,m.pts,rot*1.4,m.kind,false));if(!reduce)requestAnimationFrame(tick);}
