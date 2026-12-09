@@ -393,4 +393,4 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 - `npm run build` = `vite build` + `scripts/place-landing.mjs`: 게임 `dist/index.html` → `dist/play.html`, 소개 페이지 → `dist/index.html`
 - 그래서 배포 주소: 소개 `…/tidelocked-habitat/` · 게임 `…/tidelocked-habitat/play.html` · 아카이브 `…/tidelocked-habitat/archive/`
 - `npm run dev` 에서는 예전처럼 게임이 첫 화면이다. 소개 페이지까지 보려면 `npm run build && npx vite preview`
-- 아카이브 끼워 넣기(?embed): 그냥 휠은 바깥 페이지 스크롤로 넘기고(postMessage), Ctrl+휠(트랙패드 오므리기)만 확대
+- 아카이브 끼워 넣기(?embed): 끝까지 내려 다 열리면 잠금(html.arc-lock, 바깥 스크롤 멈춤) → 휠·끌기는 모두 아카이브 안에서. 나가기는 왼쪽 위 '홈페이지로 돌아가기' 단추나 Esc → postMessage archive-exit → 화면이 잠깐 어두워졌다가 맨 위로. (body 에 overflow:hidden 을 주면 sticky 가 깨지니 html 에만)
