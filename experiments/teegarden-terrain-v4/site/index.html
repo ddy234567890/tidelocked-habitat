@@ -200,6 +200,13 @@ section{position:relative;z-index:1}
 html.arc-lock{overflow:hidden;overscroll-behavior:none}
 #fade{position:fixed;inset:0;z-index:70;background:var(--k0);opacity:0;pointer-events:none;transition:opacity .35s}
 #fade.on{opacity:1}
+/* 휴대폰·태블릿(손가락만 쓰는 화면): 게임은 PC 전용이라 '게임 시작'을 꺼진 모양으로. 누르면 작은 안내 */
+.btn.go[aria-disabled="true"]{background:transparent;border-color:var(--k2);color:var(--t3);border-style:dashed}
+.btn.go[aria-disabled="true"]:hover{background:transparent}
+#toast{position:fixed;left:50%;top:max(20px,env(safe-area-inset-top));word-break:keep-all;transform:translate(-50%,-12px);width:max-content;z-index:80;max-width:min(340px,calc(100% - 32px));
+  padding:12px 16px;background:rgba(0,0,8,.95);border:1px solid var(--k2);color:var(--t1);font-size:14px;line-height:1.6;text-align:center;
+  box-shadow:0 0 18px -4px rgba(63,85,242,.6);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <section id="archive" aria-label="결과 아카이브">
   <div class="stick">
@@ -209,6 +216,7 @@ html.arc-lock{overflow:hidden;overscroll-behavior:none}
   </div>
 </section>
 <div id="fade" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 // 링크를 열거나 새로 고치면 항상 홈페이지 맨 위에서 시작 (브라우저가 예전 스크롤 위치·#archive 로 데려가지 않게).
@@ -449,6 +457,11 @@ function enter(instant){if(locked||anim)return;if(!loaded){loaded=true;frame.src
   (function step(now){const k=cl((now-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;reveal(e);
     if(k<1)requestAnimationFrame(step);else{anim=false;lock();}})(t0);}
 document.getElementById('aGo').addEventListener('click',()=>enter(false));
+// 손가락만 쓰는 화면(휴대폰·태블릿): '게임 시작'은 꺼진 모양, 누르면 'PC에서만' 안내가 잠깐 뜬다
+const toast=document.getElementById('toast');let toastT=0;
+function say(msg){toast.textContent=msg;toast.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('on'),3200);}
+if(matchMedia('(hover:none) and (pointer:coarse)').matches)document.querySelectorAll('#hero .btn.go').forEach(a=>{a.setAttribute('aria-disabled','true');
+  a.addEventListener('click',e=>{e.preventDefault();say('게임 플레이는 PC에서만 할 수 있어요. 컴퓨터로 이 주소를 열어 주세요.');});});
 function open(){if(locked||anim)return;if(MOB()){reveal(0);return;}const r=sec.getBoundingClientRect(),span=r.height-innerHeight,p=cl(-r.top/(span*.9)),e=reduce?(p>0?1:0):p; // 화면 약 3배 길이를 내려야 다 열린다
   reveal(e);if(e<.3)armed=true;else if(armed&&e>=.98)lock();}
 addEventListener('scroll',open,{passive:true});addEventListener('resize',()=>{if(locked)scrollTo({top:endY(),behavior:'instant'});open();});open();

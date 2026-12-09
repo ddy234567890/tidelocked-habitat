@@ -123,6 +123,15 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   </style>
   <div id="note"></div>
   <button id="home" class="box" type="button">◂ 홈페이지로 돌아가기</button>
+  <style>
+  #cmd a#play[aria-disabled="true"]{color:var(--text);border-style:dashed;opacity:.7}
+  #toast{position:fixed;left:50%;bottom:140px;word-break:keep-all;width:max-content;transform:translate(-50%,10px);z-index:9;max-width:min(320px,calc(100% - 32px));padding:10px 14px;font-size:13px;line-height:1.6;text-align:center;color:var(--hi);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  </style>
+  <div id="toast" class="box" role="status" aria-live="polite"></div>
+  <script>/* 손가락만 쓰는 화면(휴대폰·태블릿): '게임 하러 가기'는 꺼진 모양, 누르면 'PC에서만' 안내 */
+  if(matchMedia('(hover:none) and (pointer:coarse)').matches){const a=document.getElementById('play'),t=document.getElementById('toast');let k=0;
+    a.setAttribute('aria-disabled','true');a.addEventListener('click',e=>{e.preventDefault();t.textContent='게임 플레이는 PC에서만 할 수 있어요. 컴퓨터로 열어 주세요.';t.classList.add('on');clearTimeout(k);k=setTimeout(()=>t.classList.remove('on'),3200);});}</script>
   <script>/* 3D가 늦게 뜨거나 실패해도 돌아가기 단추는 먼저 동작하게 */
   if(new URLSearchParams(location.search).has('embed')){document.documentElement.classList.add('embed');document.getElementById('home').onclick=()=>parent.postMessage({type:'archive-exit'},'*');}</script>
 
