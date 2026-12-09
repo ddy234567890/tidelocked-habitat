@@ -394,3 +394,4 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 - 그래서 배포 주소: 소개 `…/tidelocked-habitat/` · 게임 `…/tidelocked-habitat/play.html` · 아카이브 `…/tidelocked-habitat/archive/`
 - `npm run dev` 에서는 예전처럼 게임이 첫 화면이다. 소개 페이지까지 보려면 `npm run build && npx vite preview`
 - 아카이브 끼워 넣기(?embed): 끝까지 내려 다 열리면 잠금(html.arc-lock, 바깥 스크롤 멈춤) → 휠·끌기는 모두 아카이브 안에서. 나가기는 왼쪽 위 '홈페이지로 돌아가기' 단추나 Esc → postMessage archive-exit → 화면이 잠깐 어두워졌다가 맨 위로. (body 에 overflow:hidden 을 주면 sticky 가 깨지니 html 에만)
+- 아카이브로 넘어가는 장면: 워프(별이 길게 늘어나며 빨려 듦, 2026-12-09 선택). #archive 420vh, 화면 약 3배 길이(휠 20칸 남짓)를 내려야 다 열린다. 비교용 A·B·D 시안과 바꿔 보기 단추는 지움
