@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>이제는 더 이상 물러날 곳이 없다!</title>
-<!-- 게임 사이트 첫 화면 (2026-12-09 인트로 영상 스타일로 교체). 빌드 뒤 scripts/place-landing.mjs 가 dist/index.html 로 옮기고, 게임은 dist/play.html.
-     아래로 내려가면 엔딩 아카이브(archive/?embed)가 열린다. 경로는 모두 dist 바로 아래 기준. -->
+<!-- 게임 소개 홈페이지 (2026-12-09 인트로 영상 스타일). 빌드 뒤 scripts/place-landing.mjs 가 dist/home.html 로 복사한다.
+     게임은 그대로 dist/index.html (주소 …/tidelocked-habitat/), 소개는 …/tidelocked-habitat/home.html.
+     맨 아래로 내려가면 엔딩 아카이브(archive/?embed)가 열린다. 경로는 모두 dist 바로 아래 기준. -->
 <link rel="stylesheet" href="./archive/cursor.css">
 <script src="./web/cursor-glow.js" defer></script>
 <style>
@@ -88,7 +89,7 @@ section{position:relative;z-index:1}
          <text x="0" y="230" font-size="17" fill="#DCE6FF" letter-spacing="6" filter="url(#tlGlow)">지구 멸망 후 행성 이주 시뮬레이터</text>
         </g>
        </svg></h1>
-      <div class="acts"><a class="btn go" href="./play.html">게임 시작</a><a class="btn" href="#archive">결과 아카이브</a></div>
+      <div class="acts"><a class="btn go" href="./">게임 시작</a><a class="btn" href="#archive">결과 아카이브</a></div>
     </div>
   </div>
   <p class="cap" data-type><span class="t">바다에 잠긴 지구를 떠나 새 행성으로 갑니다. 이주민보다 5주 먼저 도착한 연구원이 되어, 모두가 살 수 있는 기지를 마련하세요.</span></p>
