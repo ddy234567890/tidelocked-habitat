@@ -131,7 +131,8 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   <div id="toast" class="box" role="status" aria-live="polite"></div>
   <script>/* 손가락만 쓰는 화면(휴대폰·태블릿): '게임 하러 가기'는 꺼진 모양, 누르면 'PC에서만' 안내 */
   if(matchMedia('(hover:none) and (pointer:coarse)').matches){const a=document.getElementById('play'),t=document.getElementById('toast');let k=0;
-    a.setAttribute('aria-disabled','true');a.addEventListener('click',e=>{e.preventDefault();t.textContent='게임 플레이는 PC에서만 할 수 있어요. 컴퓨터로 열어 주세요.';t.classList.add('on');clearTimeout(k);k=setTimeout(()=>t.classList.remove('on'),3200);});}</script>
+    a.setAttribute('aria-disabled','true');a.dataset.href=a.getAttribute('href');a.removeAttribute('href');a.setAttribute('role','link');a.tabIndex=0; /* 주소를 떼어 '링크 열기' 창도 안 뜨게 */
+    a.addEventListener('click',e=>{e.preventDefault();t.textContent='게임 플레이는 PC에서만 할 수 있어요. 컴퓨터로 열어 주세요.';t.classList.add('on');clearTimeout(k);k=setTimeout(()=>t.classList.remove('on'),3200);});}</script>
   <script>/* 3D가 늦게 뜨거나 실패해도 돌아가기 단추는 먼저 동작하게 */
   if(new URLSearchParams(location.search).has('embed')){document.documentElement.classList.add('embed');document.getElementById('home').onclick=()=>parent.postMessage({type:'archive-exit'},'*');}</script>
 

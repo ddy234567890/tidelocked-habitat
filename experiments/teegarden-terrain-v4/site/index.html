@@ -461,6 +461,7 @@ document.getElementById('aGo').addEventListener('click',()=>enter(false));
 const toast=document.getElementById('toast');let toastT=0;
 function say(msg){toast.textContent=msg;toast.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('on'),3200);}
 if(matchMedia('(hover:none) and (pointer:coarse)').matches)document.querySelectorAll('#hero .btn.go').forEach(a=>{a.setAttribute('aria-disabled','true');
+  a.dataset.href=a.getAttribute('href');a.removeAttribute('href');a.setAttribute('role','link');a.tabIndex=0; // 주소 자체를 떼어 앱·브라우저의 '링크 열기' 창도 안 뜨게
   a.addEventListener('click',e=>{e.preventDefault();say('게임 플레이는 PC에서만 할 수 있어요. 컴퓨터로 이 주소를 열어 주세요.');});});
 function open(){if(locked||anim)return;if(MOB()){reveal(0);return;}const r=sec.getBoundingClientRect(),span=r.height-innerHeight,p=cl(-r.top/(span*.9)),e=reduce?(p>0?1:0):p; // 화면 약 3배 길이를 내려야 다 열린다
   reveal(e);if(e<.3)armed=true;else if(armed&&e>=.98)lock();}
