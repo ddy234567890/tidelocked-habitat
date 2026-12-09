@@ -33,14 +33,18 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .cap.done .t::after,.cap .t:empty::after{display:none}.cap .t.on::after{display:inline-block}
 @keyframes blink{50%{opacity:0}}
 #grain{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:.5;mix-blend-mode:screen}
+/* 세계관부터 두 행성까지 이어지는 고정 배경: 잠긴 도시 → 물속 → 깊은 곳 → 별 */
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+section{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<canvas id="bg" class="px" aria-hidden="true"></canvas>
 <canvas id="grain" class="px" aria-hidden="true"></canvas>
 
 <style>
-#hero{position:relative;min-height:100svh;display:grid;grid-template-rows:1fr auto}
+#hero{position:relative;min-height:100svh;display:grid;grid-template-rows:1fr auto;background:var(--k0);z-index:2}
 #hero .scene{position:relative;overflow:hidden}
 #hero canvas{position:absolute;inset:0;width:100%;height:100%}
 #hero .title{position:absolute;left:max(6vw,24px);top:46%;transform:translateY(-50%);z-index:2;max-width:min(580px,88vw)}
@@ -77,7 +81,6 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 <section id="story" class="film">
   <div class="stick">
   <div class="scene">
-    <canvas id="cvCity" class="px" aria-label="바닷물에 잠긴 도시"></canvas>
     <div class="over"><span class="tag">세계관</span><h2>서기 7777년,<br>땅이 거의 남지 않은 지구</h2>
       <div class="facts"><div><b>1억 명</b>남은 인구</div><div><b>5주</b>이주민 도착까지</div><div><b>15번</b>되돌릴 수 없는 선택</div></div></div>
   </div>
@@ -96,7 +99,7 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .wk li{padding-right:10px}.wk b{display:block;font-weight:normal;color:var(--t3);font-size:13px}.wk span{font-size:17px;color:var(--t1)}
 .wk li:last-child b{color:var(--or)}
 .rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:64px}
-.rules article{background:var(--k0);padding:24px 26px}
+.rules article{background:rgba(0,0,8,.82);padding:24px 26px}
 .rules h3{font-weight:normal;font-size:18px;margin-bottom:10px;color:var(--t1)}
 .rules p{color:var(--t2);font-size:15px}
 .gauges{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.gauges span{border:1px solid var(--k2);padding:0 8px;font-size:13px;color:var(--t2)}
@@ -141,7 +144,7 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 
 <style>
 #archive{position:relative;height:260vh}
-#archive .stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--k0)}
+#archive .stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 #archive .intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 20px;z-index:3;pointer-events:none}
 #archive .intro h2{font-weight:normal;font-size:clamp(28px,3.6vw,44px);color:var(--t1)}
 #archive .intro p{max-width:28em;margin-top:14px;color:var(--t2)}
@@ -217,32 +220,47 @@ function hero(t){const x=fit(cvHero),W=cvHero.width,H=cvHero.height;
     if(d<2.6)shade(heroImg,X,Y,1,1);else if(d<12){const g=(1-(d-2.6)/9.4)**2;if(g>.05)shade(heroImg,X,Y,g*.35,g*.9);}}
   x.putImageData(heroImg,0,0);}
 
-// ===== 2. 세계관 장면: 잠긴 도시. 스크롤을 내릴수록(storyP 0→1) 물이 차올라 건물이 잠긴다 =====
-const cvCity=document.getElementById('cvCity');let cityImg=null,cityOn=false,storyP=0,cityMask=null,maskKey='';
+// ===== 2~4. 이어지는 배경 (화면에 고정): 스크롤을 따라 물이 차오르고, 수면이 화면 위로 넘어가 물속이 되고,
+// 깊어질수록 어두워지다가 떠오르던 물방울이 멈춰 별이 된다. 그 별빛 속에 두 행성이 뜬다.
+//   level: 화면 아래에서부터 물 높이(0~1, 1 넘으면 물속) · depth: 물속 깊이(0~1, 1이면 우주)
+const cvBg=document.getElementById('bg');let bgImg=null,bgOn=false,level=.07,depth=0,cityMask=null,maskKey='';
 function buildCity(W,H,base){const m=new Uint8Array(W*H);let s=7;
   for(let b=0;b<30;b++){s=(s*9301+49297)%233280;const bw=4+s%11,bx=Math.floor((s/233280)*W),bh=Math.floor(H*(.14+((s*7)%100)/100*.5));
     for(let y=base-bh;y<base;y++)for(let x=bx;x<Math.min(W,bx+bw);x++){const win=(x-bx)%3===1&&(y-(base-bh))%4===2&&hash(x,y,b)>.8;m[y*W+x]=win?2:1;}}
   const tx=Math.floor(W*.82);for(let y=Math.floor(H*.16);y<base;y++){m[y*W+tx]=1;m[y*W+tx+1]=1;}
   return m;}
-function city(t){const x=fit(cvCity),W=cvCity.width,H=cvCity.height;
-  if(!cityImg||cityImg.width!==W||cityImg.height!==H)cityImg=x.createImageData(W,H);
+const NB=220; // 물방울 = 나중에 별
+function bg(t){const x=fit(cvBg),W=cvBg.width,H=cvBg.height;
+  if(!bgImg||bgImg.width!==W||bgImg.height!==H)bgImg=x.createImageData(W,H);
   const base=Math.round(H*.96),key=W+'x'+H;if(maskKey!==key){cityMask=buildCity(W,H,base);maskKey=key;}
-  const img=cityImg,m=cityMask,sea=Math.round(H*(.93-.52*storyP)),mx=W*.62,my=H*.36,mr=Math.min(H*.3,W*.3);
+  const img=bgImg,m=cityMask,sea=Math.round(H*(1-level)),mx=W*.62,my=H*.36,mr=Math.min(H*.3,W*.3),dark=1-depth;
   for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){
     const b=m[y*W+xx];let v;
     if(y<sea){v=.04+(y/H)*.13;const d=Math.hypot(xx-mx,y-my)/mr;if(d<1)v=0;else if(d<1.08)v=Math.max(v,(1-(d-1)/.08)*.85);
       if(b)v=b===2?.55:0;}
     else{const k=(y-sea)/Math.max(1,H-sea),wave=noise3(xx*.05,(y-sea)*.6,t*.6),w=mr*(.25+k*.6);
-      v=.03+k*.04;const ref=Math.abs(xx-mx)<w?1-Math.abs(xx-mx)/w:0;if(wave>.55)v+=ref*.85+.04;
-      if(b)v=Math.max(v*.55,.07); // 물에 잠긴 건물은 흐릿한 그림자로
+      v=.03+k*.04;
+      if(sea>0){const ref=Math.abs(xx-mx)<w?1-Math.abs(xx-mx)/w:0;if(wave>.55)v+=ref*.85+.04;}
+      else{ // 물속: 위에서 비치는 빛줄기, 깊을수록 어둡게
+        const top=Math.max(0,1+sea/H*1.4);v=(.05+(1-y/H)*.09*top)*dark;
+        const ray=noise3(xx*.04+y*.02,t*.15,0);if(ray>.6)v+=(ray-.6)*.9*(1-y/H)*top*dark;}
+      if(b&&depth<.25)v=Math.max(v*.55,.07*(1-depth/.25)); // 잠긴 건물 그림자
       if(y===sea&&noise3(xx*.3,0,t)>.55)v=Math.max(v,.42);}
     shade(img,xx,y,v,0);}
   const tx=Math.floor(W*.82),ty=Math.floor(H*.16);
   if(ty<sea&&Math.sin(t*2.4)>-.2)for(let y=-1;y<=1;y++)for(let xx=-1;xx<=2;xx++)shade(img,tx+xx,ty+y,1,1);
+  // 물방울 → 별: 물속에서는 위로 떠오르고, 깊어질수록 느려져 제자리(별 자리)에 멈춘다
+  if(sea<H*.6){const under=Math.min(1,(H*.6-sea)/(H*.6));
+    for(let i=0;i<NB;i++){const sx=Math.floor(hash(i,9,1)*W),sy=hash(i,9,2)*H,sp=.3+hash(i,9,3)*.7,drift=(1-depth)**2;
+      let yy=sy-((t*14*sp+scrollY*.08*sp)*drift)%H;if(yy<0)yy+=H;const X=Math.round(sx+Math.sin(t*1.3+i)*1.5*drift),Y=Math.round(yy);
+      if(Y<0||Y>=H||X<0||X>=W||Y<sea)continue;
+      const star=depth,bub=(1-depth)*under,vv=bub*.42+star*(.2+hash(i,9,4)*.7);
+      if(vv>.05)shade(img,X,Y,vv,0);
+      if(bub>.3&&hash(i,9,5)>.6&&Y+1<H)shade(img,X,Y+1,vv*.7,0);}}
   x.putImageData(img,0,0);}
 
 // ===== 3. 플레이 방법: 다섯 주 진행 막대 =====
-function weeks(){const cv=document.getElementById('weeks');if(getComputedStyle(cv).display==='none')return;const x=fit(cv),W=cv.width,H=cv.height,img=x.createImageData(W,H);fill(img);
+function weeks(){const cv=document.getElementById('weeks');if(getComputedStyle(cv).display==='none')return;const x=fit(cv),W=cv.width,H=cv.height,img=x.createImageData(W,H);
   const y0=3,y1=H;
   for(let w=0;w<5;w++){const a=Math.round(w*W/5),b=Math.round((w+1)*W/5)-3;
     for(let y=y0;y<y1;y++)for(let xx=a;xx<b;xx++){const k=(xx-a)/(b-a);shade(img,xx,y,.12+k*(.25+w*.12),w===4?k*.55:0);}
@@ -253,7 +271,7 @@ function weeks(){const cv=document.getElementById('weeks');if(getComputedStyle(c
 const cvTwo=document.getElementById('cvTwo');let twoImg=null,twoOn=false;
 function two(t){const x=fit(cvTwo),W=cvTwo.width,H=cvTwo.height;
   if(!twoImg||twoImg.width!==W||twoImg.height!==H)twoImg=x.createImageData(W,H);
-  fill(twoImg);stars(twoImg,Math.round(W*H/600),4);
+  twoImg.data.fill(0);
   const R=Math.min(H*.24,W*.16);drawPlanet(twoImg,W*.27,H*.56,R,mapB,'b',t*.04);drawPlanet(twoImg,W*.77,H*.56,R*.9,mapC,'c',t*.03+2,[ .7,.2,.5]);
   x.putImageData(twoImg,0,0);}
 
@@ -264,13 +282,13 @@ function grain(){const x=fit(gr),W=gr.width,H=gr.height;if(!grImg||grImg.width!=
 
 // 보이는 장면만 그린다
 const watch=(el,set)=>new IntersectionObserver(es=>set(es[0].isIntersecting)).observe(el);
-watch(document.getElementById('hero'),v=>heroOn=v);watch(document.getElementById('story'),v=>cityOn=v);watch(document.getElementById('planets'),v=>twoOn=v);
+watch(document.getElementById('hero'),v=>heroOn=v);watch(document.getElementById('planets'),v=>twoOn=v);
 let last=0;
 function loop(now){const t=now/1000;
-  if(now-last>66){last=now;if(heroOn)hero(t);if(cityOn)city(t);if(twoOn)two(t);if(!reduce)grain();}
+  if(now-last>66){last=now;if(heroOn)hero(t);if(bgOn)bg(t);if(twoOn)two(t);if(!reduce)grain();}
   if(!reduce)requestAnimationFrame(loop);}
-hero(0);city(0);two(0);weeks();requestAnimationFrame(loop);
-addEventListener('resize',()=>{hero(performance.now()/1000);city(0);two(0);weeks();});
+hero(0);two(0);weeks();requestAnimationFrame(loop);
+addEventListener('resize',()=>{hero(performance.now()/1000);onScroll();bg(performance.now()/1000);two(0);weeks();});
 
 // ===== 자막: 한 글자씩 =====
 async function typeCap(c){if(c.dataset.run)return;c.dataset.run=1;
@@ -283,11 +301,16 @@ caps.forEach(c=>c.querySelectorAll('.t').forEach(t=>{t.dataset.full=t.textConten
 document.querySelectorAll('[data-type]').forEach(c=>setTimeout(()=>typeCap(c),600));
 // 세계관: 장면이 화면을 꽉 채운 뒤(붙박이 시작) 글씨가 나오고, 더 내릴수록 물이 차오른다
 const story=document.getElementById('story'),storyCap=document.getElementById('storyCap');
-function onStory(){const r=story.getBoundingClientRect(),span=Math.max(1,r.height-innerHeight);
-  storyP=Math.min(1,Math.max(0,-r.top/span));
-  if(r.top<=innerHeight*.05&&r.bottom>innerHeight*.5)typeCap(storyCap);
-  if(reduce&&cityOn)city(0);}
-addEventListener('scroll',onStory,{passive:true});onStory();
+const how=document.getElementById('how'),planets=document.getElementById('planets');
+const cl=v=>Math.min(1,Math.max(0,v));
+function onScroll(){const Y=scrollY,vh=innerHeight,sTop=story.offsetTop,sEnd=sTop+story.offsetHeight-vh,pTop=planets.offsetTop-vh*.15,mid=sEnd+(pTop-sEnd)*.42;
+  // 세계관(붙박이): 0.07 → 0.59 · 플레이 방법 앞부분: 수면이 화면 위로 넘어감 · 그 뒤: 물속 깊이 0 → 1 (두 행성 화면에 닿을 때 우주)
+  level=Y<sEnd?.07+.52*cl((Y-sTop)/Math.max(1,sEnd-sTop)):.59+.5*cl((Y-sEnd)/Math.max(1,mid-sEnd));
+  depth=cl((Y-mid)/Math.max(1,pTop-mid));
+  const arc=document.getElementById('archive');bgOn=Y>sTop-vh&&Y<arc.offsetTop+arc.offsetHeight;cvBg.style.visibility=bgOn?'visible':'hidden';
+  const r=story.getBoundingClientRect();if(r.top<=vh*.05&&r.bottom>vh*.5)typeCap(storyCap);
+  if(reduce&&bgOn)bg(0);}
+addEventListener('scroll',onScroll,{passive:true});onScroll();bg(0);
 
 // ===== 아카이브: 가려진 원이 커지며 열린다 (영상의 검은 원과 빛 테두리) =====
 const sec=document.getElementById('archive'),space=document.getElementById('space'),rim=document.getElementById('rim'),intro=document.getElementById('aIntro'),frame=document.getElementById('aFrame');
