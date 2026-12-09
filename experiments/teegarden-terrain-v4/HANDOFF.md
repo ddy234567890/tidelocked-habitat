@@ -391,7 +391,7 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 ## 게임 사이트 첫 화면 = 소개 페이지 (2026-12-06, 브랜치 claude/ending-archive)
 - 소개 페이지 원본: `site/index.html` (세계관 · 플레이 방법 · 두 행성 → 맨 아래로 스크롤하면 우주가 원형으로 펼쳐지며 `archive/?embed`)
 - `npm run build` = `vite build` + `scripts/place-landing.mjs`: 게임은 `dist/index.html` 그대로, 소개 페이지 → `dist/home.html` (2026-12-09 링크 따로로 바꿈. 전에는 소개가 첫 화면이고 게임이 play.html 이었다)
-- 휴대폰 화면 (2026-12-09): 소개 페이지는 세로로 긴 화면(tall: W<H*.8)에서 빛 원을 제목 아래 가운데로, 도시 발밑·시작 수면을 자막 판 위(.64H)로 올리고 건물을 낮게(HH=.4H). 아카이브는 세로 화면에서 카메라를 최대 2.2배 뒤로(fitK, 은하 4개가 한눈에), 두 손가락 오므리기=확대·축소, 기록 카드는 아래에서 올라오는 판, 아래 명령줄은 2×2
+- 휴대폰 화면 (2026-12-09): 소개 페이지는 세로로 긴 화면(tall: W<H*.8)에서 빛 원을 제목 아래 가운데로, 도시 발밑·시작 수면을 자막 판 위(.64H)로 올리고 건물을 낮게(HH=.4H). 아카이브는 세로 화면에서 카메라를 최대 2.2배 뒤로(fitK, 은하 4개가 한눈에), 두 손가락 오므리기=확대·축소, 기록 카드는 아래에서 올라오는 판, 아래 명령줄은 2×2. 휴대폰·태블릿(폭 640px 이하 또는 손가락 화면)은 긴 스크롤 대신 #archive 100svh + '아카이브 들어가기' 단추 → 워프 1.8초 자동 재생 → 잠금(enter). 행성 설명은 좁은 화면에서도 각 행성 아래 두 칸(54%·46%)
 - 기록 저장소(구글 시트 Apps Script) 연결됨 2026-12-09: `public/archive/config.json` endpoint
 - 그래서 배포 주소: 게임 `…/tidelocked-habitat/` · 소개 `…/tidelocked-habitat/home.html` · 아카이브 `…/tidelocked-habitat/archive/`
 - `npm run dev` 에서는 예전처럼 게임이 첫 화면이다. 소개 페이지까지 보려면 `npm run build && npx vite preview`
