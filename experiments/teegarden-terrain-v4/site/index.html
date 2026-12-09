@@ -169,6 +169,8 @@ section{position:relative;z-index:1}
 #planets .names h3{font-weight:normal;font-size:22px;color:var(--t1)}
 #planets .names small{display:block;font-size:13px;color:var(--t3)}#planets .names .hard small{color:var(--or)}
 #planets .cap{position:relative;height:64px;font-size:15px}#planets .cap p{margin:0;top:18px}
+@media(max-width:640px){.facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;margin-top:20px}.facts div{font-size:12px}#story .cap{min-height:150px}
+  #planets .names h3{font-size:18px}#planets .names small{font-size:12px}#planets .over{right:20px}}
 @media(max-width:820px){#planets .cap{height:auto;display:grid;gap:8px}#planets .cap p{position:static;transform:none;width:auto;text-align:left}}
 </style>
 <section id="planets" class="film">
@@ -271,12 +273,15 @@ function hero(t){const x=fit(cvHero),W=cvHero.width,H=cvHero.height;
 const cvBg=document.getElementById('bg');let bgImg=null,bgOn=false,level=.07,depth=0,cityMask=null,maskKey='';
 // 미래 도시: 너비·높이가 제각각인 탑과 낮고 넓은 건물, 몇 개의 랜드마크 탑. 창은 건물마다 무늬가 다르고(띠 · 격자 · 세로 줄 · 드문드문 · 불 꺼짐),
 // 일부 창과 첨탑 등은 반짝인다. 칸 값: 1 건물 · 2 밝은 창 · 6 어두운 창 · 3 원 쪽 모서리 빛 · 5 반짝이는 창 · 4 첨탑 등(깜빡임)
-function buildCity(W,H,base){const m=new Uint8Array(W*H),put=(x,y,v)=>{if(x>=0&&x<W&&y>=0&&y<H&&(m[y*W+x]===0||v!==1))m[y*W+x]=v;},mxD=W*.62;
+// 세계관 장면의 빛 테두리 원: 넓은 화면은 오른쪽 위, 세로로 긴 화면(휴대폰)은 제목·숫자 아래 가운데
+const tall=(W,H)=>W<H*.8; // 휴대폰처럼 세로로 긴 화면: 아래쪽은 자막 판에 가리니 도시·수면을 위로 올린다
+const discAt=(W,H)=>tall(W,H)?{mx:W*.5,my:H*.5,mr:Math.min(W*.27,H*.12)}:{mx:W*.62,my:H*.36,mr:Math.min(H*.3,W*.3)};
+function buildCity(W,H,base){const m=new Uint8Array(W*H),put=(x,y,v)=>{if(x>=0&&x<W&&y>=0&&y<H&&(m[y*W+x]===0||v!==1))m[y*W+x]=v;},mxD=discAt(W,H).mx,HH=tall(W,H)?H*.4:H; // HH: 건물 높이 기준 (세로 화면은 낮게)
   let s=23;const R=()=>(s=(s*9301+49297)%233280)/233280;
   function tower(x0,w,h,far){const x1=x0+w,top=base-h,pat=far?(R()<.6?'dark':'sparse'):['band','grid','grid','strip','sparse','band','grid','dark'][Math.floor(R()*8)];
     const sp=4+Math.floor(R()*4),lit=.4+R()*.45,seed=Math.floor(R()*1e6),side=x0+w/2<mxD?x1-1:x0;
     // 지붕 모양
-    const roof=R(),step=roof<.3&&h>H*.2&&w>7;let topAt=x=>top;
+    const roof=R(),step=roof<.3&&h>HH*.2&&w>7;let topAt=x=>top;
     if(step){const a=Math.floor(h*.12),b=Math.floor(h*.25),i1=Math.max(1,Math.floor(w*.2)),i2=Math.max(2,Math.floor(w*.35));topAt=x=>(x<x0+i2||x>=x1-i2)?((x<x0+i1||x>=x1-i1)?top+b:top+a):top;}
     for(let x=x0;x<x1;x++)for(let y=topAt(x);y<base;y++){
       const lx=x-x0,ly=y-top;let v=x===side&&!far?3:1;
@@ -287,30 +292,30 @@ function buildCity(W,H,base){const m=new Uint8Array(W*H),put=(x,y,v)=>{if(x>=0&&
         else if(pat==='sparse'&&hash(x,y,seed)<.05)v=far?6:2;}
       if((v===2||v===6)&&hash(x,y,seed+7)<.07)v=5;   // 반짝이는 창
       put(x,y,v);}
-    if(roof>.3&&roof<.5&&!step){const cx=x0+(w>>1),sp2=Math.floor(H*(.04+R()*.08));for(let y=top-sp2;y<top;y++)put(cx,y,1);if(!far)put(cx,top-sp2,4);} // 첨탑
+    if(roof>.3&&roof<.5&&!step){const cx=x0+(w>>1),sp2=Math.floor(HH*(.04+R()*.08));for(let y=top-sp2;y<top;y++)put(cx,y,1);if(!far)put(cx,top-sp2,4);} // 첨탑
     else if(roof>.5&&roof<.62&&w>5){const r=w/2,cx=x0+r;for(let y=-Math.ceil(r*.7);y<=0;y++)for(let x=x0;x<x1;x++)if(((x+.5-cx)/r)**2+(y/(r*.7))**2<=1)put(x,top+y,1);} // 납작한 돔
     else if(roof>.62&&roof<.72){for(let k=0;k<w;k++)for(let y=top-Math.floor(k*.5);y<top;y++)put(x0+k,y,1);} // 비스듬한 지붕
   }
   // 뒤쪽 줄: 낮고 어둡게
-  for(let x=-4;x<W;){const w=5+Math.floor(R()*18),h=Math.floor(H*(.08+R()*.2));tower(x,w,h,true);x+=w+Math.floor(R()*3);}
+  for(let x=-4;x<W;){const w=5+Math.floor(R()*18),h=Math.floor(HH*(.08+R()*.2));tower(x,w,h,true);x+=w+Math.floor(R()*3);}
   // 앞쪽 줄: 낮고 넓은 건물 · 가는 탑 · 중간 탑 · 랜드마크
   for(let x=-3;x<W;){const k=R(),nearDisc=Math.abs(x-mxD)<W*.13;let w,h;
-    if(k<.22){w=16+Math.floor(R()*16);h=H*(.07+R()*.1);}
-    else if(k<.5){w=3+Math.floor(R()*5);h=H*(.26+R()*.3);}
-    else if(k<.88){w=7+Math.floor(R()*11);h=H*(.2+R()*.3);}
-    else{w=10+Math.floor(R()*8);h=H*(.5+R()*.18);}
+    if(k<.22){w=16+Math.floor(R()*16);h=HH*(.07+R()*.1);}
+    else if(k<.5){w=3+Math.floor(R()*5);h=HH*(.26+R()*.3);}
+    else if(k<.88){w=7+Math.floor(R()*11);h=HH*(.2+R()*.3);}
+    else{w=10+Math.floor(R()*8);h=HH*(.5+R()*.18);}
     if(nearDisc)h*=.55;tower(x,w,Math.floor(h),false);x+=w+(R()<.35?0:1+Math.floor(R()*5));}
   // 공중 다리
-  for(let i=0;i<4;i++){const x0=Math.floor(hash(i,7,1)*W),y=Math.floor(base-H*(.08+hash(i,7,2)*.14)),len=8+Math.floor(hash(i,7,3)*14);
+  for(let i=0;i<4;i++){const x0=Math.floor(hash(i,7,1)*W),y=Math.floor(base-HH*(.08+hash(i,7,2)*.14)),len=8+Math.floor(hash(i,7,3)*14);
     for(let xx=x0;xx<Math.min(W,x0+len);xx++){put(xx,y,1);if(xx%3===0)put(xx,y,6);}}
   // 주황 등이 달린 높은 탑
-  const tx=Math.floor(W*.82);for(let y=Math.floor(H*.2);y<base;y++){put(tx,y,1);put(tx+1,y,1);}
+  const tx=Math.floor(W*.82);for(let y=Math.floor(base-HH*(tall(W,H)?.6:.76));y<base;y++){put(tx,y,1);put(tx+1,y,1);}
   return m;}
 const NB=220; // 물방울 = 나중에 별
 function bg(t){const x=fit(cvBg),W=cvBg.width,H=cvBg.height;
   if(!bgImg||bgImg.width!==W||bgImg.height!==H)bgImg=x.createImageData(W,H);
-  const base=Math.round(H*.96),key=W+'x'+H;if(maskKey!==key){cityMask=buildCity(W,H,base);maskKey=key;}
-  const img=bgImg,m=cityMask,sea=Math.round(H*(1-level)),mx=W*.62,my=H*.36,mr=Math.min(H*.3,W*.3),dark=1-depth;
+  const base=Math.round(H*(tall(W,H)?.64:.96)),key=W+'x'+H;if(maskKey!==key){cityMask=buildCity(W,H,base);maskKey=key;}
+  const img=bgImg,m=cityMask,sea=Math.round(H*(1-level)),{mx,my,mr}=discAt(W,H),dark=1-depth;
   // 수면 위 하늘 · 원 · 건물 밝기 (반사도 이 값을 거울처럼 가져다 쓴다)
   const sky=(xx,y)=>{if(y<0)return .04;const X=Math.max(0,Math.min(W-1,xx)),b=m[y*W+X];
     if(b)return b===2?.46:b===6?.26:b===3?.14:b===5?(Math.sin(t*(1.2+hash(X,y,5)*2.5)+hash(X,y,6)*30)>.2?.62:.1):b===4?(Math.sin(t*3+X)>0?.9:.2):0;
@@ -340,7 +345,7 @@ function bg(t){const x=fit(cvBg),W=cvBg.width,H=cvBg.height;
       v=(.035+.03*(1-by/H)+.07*surfGlow*glowAmt*(.75+.25*noise3(bx*.06,by*.05+t*.5,5)))*dark;
       const ray=noise3(bx*.05+by*.02,t*.1,0);if(ray>.6)v+=(ray-.6)*.6*(1-by/H)*glowAmt*dark;}
     shade(img,xx,y,v,0);}}
-  const tx=Math.floor(W*.82),ty=Math.floor(H*.2);
+  const tx=Math.floor(W*.82),ty=Math.floor(Math.round(H*(tall(W,H)?.64:.96))-(tall(W,H)?H*.4*.6:H*.76));
   if(ty<sea&&Math.sin(t*2.4)>-.2)for(let y=-1;y<=1;y++)for(let xx=-1;xx<=2;xx++)shade(img,tx+xx,ty+y,1,1);
   // 물방울 → 별: 물속에서는 위로 떠오르고, 깊어질수록 느려져 제자리(별 자리)에 멈춘다. 반짝임도 천천히 별처럼
   if(sea<H*.6){const under=Math.min(1,(H*.6-sea)/(H*.6));
@@ -365,7 +370,7 @@ const cvTwo=document.getElementById('cvTwo');let twoImg=null,twoOn=false;
 function two(t){const x=fit(cvTwo),W=cvTwo.width,H=cvTwo.height;
   if(!twoImg||twoImg.width!==W||twoImg.height!==H)twoImg=x.createImageData(W,H);
   twoImg.data.fill(0);
-  const R=Math.min(H*.24,W*.16);drawPlanet(twoImg,W*.27,H*.56,R,mapB,'b',t*.04,undefined,seaLevel(t));drawPlanet(twoImg,W*.77,H*.56,R*.9,mapC,'c',t*.03+2,[ .7,.2,.5]);
+  const R=Math.min(H*.24,W*(W<H?.2:.16));drawPlanet(twoImg,W*.27,H*.56,R,mapB,'b',t*.04,undefined,seaLevel(t));drawPlanet(twoImg,W*.77,H*.56,R*.9,mapC,'c',t*.03+2,[ .7,.2,.5]);
   x.putImageData(twoImg,0,0);}
 
 // ===== 필름 잡티: 아주 옅게 깜빡이는 점 =====
@@ -398,7 +403,8 @@ const how=document.getElementById('how'),planets=document.getElementById('planet
 const cl=v=>Math.min(1,Math.max(0,v));
 function onScroll(){const Y=scrollY,vh=innerHeight,sTop=story.offsetTop,sEnd=sTop+story.offsetHeight-vh,pTop=planets.offsetTop-vh*.15,mid=sEnd+(pTop-sEnd)*.42;
   // 세계관(붙박이): 0.07 → 0.59 · 플레이 방법 앞부분: 수면이 화면 위로 넘어감 · 그 뒤: 물속 깊이 0 → 1 (두 행성 화면에 닿을 때 우주)
-  level=Y<sEnd?.07+.52*cl((Y-sTop)/Math.max(1,sEnd-sTop)):.59+.5*cl((Y-sEnd)/Math.max(1,mid-sEnd));
+  const L0=tall(innerWidth,vh)?.37:.07,L1=tall(innerWidth,vh)?.62:.59; // 휴대폰은 자막 판 바로 위(도시 발밑)에서 시작
+  level=Y<sEnd?L0+(L1-L0)*cl((Y-sTop)/Math.max(1,sEnd-sTop)):L1+(1.09-L1)*cl((Y-sEnd)/Math.max(1,mid-sEnd));
   {const k=cl((Y-mid)/Math.max(1,pTop-mid));depth=k*k*(3-2*k);}  // 부드럽게 시작하고 부드럽게 끝나게
   const arc=document.getElementById('archive');bgOn=Y>sTop-vh&&Y<arc.offsetTop+arc.offsetHeight;cvBg.style.visibility=bgOn?'visible':'hidden';
   const r=story.getBoundingClientRect();if(r.top<=vh*.05&&r.bottom>vh*.5)typeCap(storyCap);
