@@ -203,6 +203,10 @@ html.arc-lock{overflow:hidden;overscroll-behavior:none}
 <div id="fade" aria-hidden="true"></div>
 
 <script>
+// 링크를 열거나 새로 고치면 항상 홈페이지 맨 위에서 시작 (브라우저가 예전 스크롤 위치·#archive 로 데려가지 않게).
+// 게임 엔딩의 '내 카드 보기'(#r1234abcd)만 예외로 아카이브로 바로 간다
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+if(!/^#r[0-9a-f]{8}$/.test(location.hash)){if(location.hash)history.replaceState(null,'',location.pathname+location.search);scrollTo(0,0);}
 {
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ===== 영상의 색과 점 무늬 =====
@@ -429,6 +433,10 @@ function open(){if(locked)return;const r=sec.getBoundingClientRect(),span=r.heig
 addEventListener('scroll',open,{passive:true});addEventListener('resize',()=>{if(locked)scrollTo({top:endY(),behavior:'instant'});open();});open();
 addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data?.type==='archive-exit')unlock();});
 addEventListener('keydown',e=>{if(locked&&e.key==='Escape')unlock();});
+// 뒤로 가기로 돌아왔을 때(페이지가 저장돼 있던 경우)도 맨 위에서
+addEventListener('pageshow',e=>{if(e.persisted&&!/^#r[0-9a-f]{8}$/.test(location.hash)){locked=false;armed=true;document.documentElement.classList.remove('arc-lock');scrollTo(0,0);open();}});
+// 첫 화면의 '결과 아카이브' 단추: 주소에 #archive 를 남기지 않고 아카이브 입구로 이동
+document.querySelector('a[href="#archive"]')?.addEventListener('click',e=>{e.preventDefault();scrollTo({top:sec.offsetTop,behavior:reduce?'instant':'smooth'});});
 // 게임 엔딩의 '아카이브에서 내 카드 보기'처럼 주소 끝에 #r1234abcd 가 있으면 바로 아카이브로
 if(/^#r[0-9a-f]{8}$/.test(location.hash)){loaded=true;frame.src='./archive/index.html?embed'+location.hash;requestAnimationFrame(()=>scrollTo(0,sec.offsetTop+sec.offsetHeight-innerHeight));}
 }
