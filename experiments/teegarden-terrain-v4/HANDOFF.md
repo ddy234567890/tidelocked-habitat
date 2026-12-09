@@ -391,6 +391,7 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 ## 게임 사이트 첫 화면 = 소개 페이지 (2026-12-06, 브랜치 claude/ending-archive)
 - 소개 페이지 원본: `site/index.html` (세계관 · 플레이 방법 · 두 행성 → 맨 아래로 스크롤하면 우주가 원형으로 펼쳐지며 `archive/?embed`)
 - `npm run build` = `vite build` + `scripts/place-landing.mjs`: 게임은 `dist/index.html` 그대로, 소개 페이지 → `dist/home.html` (2026-12-09 링크 따로로 바꿈. 전에는 소개가 첫 화면이고 게임이 play.html 이었다)
+- 기록 저장소(구글 시트 Apps Script) 연결됨 2026-12-09: `public/archive/config.json` endpoint
 - 그래서 배포 주소: 게임 `…/tidelocked-habitat/` · 소개 `…/tidelocked-habitat/home.html` · 아카이브 `…/tidelocked-habitat/archive/`
 - `npm run dev` 에서는 예전처럼 게임이 첫 화면이다. 소개 페이지까지 보려면 `npm run build && npx vite preview`
 - 아카이브 끼워 넣기(?embed): 끝까지 내려 다 열리면 잠금(html.arc-lock, 바깥 스크롤 멈춤) → 휠·끌기는 모두 아카이브 안에서. 나가기는 왼쪽 위 '홈페이지로 돌아가기' 단추나 Esc → postMessage archive-exit → 화면이 잠깐 어두워졌다가 맨 위로. (body 에 overflow:hidden 을 주면 sticky 가 깨지니 html 에만)
