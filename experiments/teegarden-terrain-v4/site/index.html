@@ -234,29 +234,43 @@ function bg(t){const x=fit(cvBg),W=cvBg.width,H=cvBg.height;
   if(!bgImg||bgImg.width!==W||bgImg.height!==H)bgImg=x.createImageData(W,H);
   const base=Math.round(H*.96),key=W+'x'+H;if(maskKey!==key){cityMask=buildCity(W,H,base);maskKey=key;}
   const img=bgImg,m=cityMask,sea=Math.round(H*(1-level)),mx=W*.62,my=H*.36,mr=Math.min(H*.3,W*.3),dark=1-depth;
-  for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){
-    const b=m[y*W+xx];let v;
-    if(y<sea){v=.04+(y/H)*.13;const d=Math.hypot(xx-mx,y-my)/mr;if(d<1)v=0;else if(d<1.08)v=Math.max(v,(1-(d-1)/.08)*.85);
-      if(b)v=b===2?.55:0;}
-    else{const k=(y-sea)/Math.max(1,H-sea),wave=noise3(xx*.05,(y-sea)*.6,t*.6),w=mr*(.25+k*.6);
-      v=.03+k*.04;
-      if(sea>0){const ref=Math.abs(xx-mx)<w?1-Math.abs(xx-mx)/w:0;if(wave>.55)v+=ref*.85+.04;}
-      else{ // 물속: 위에서 비치는 빛줄기, 깊을수록 어둡게
-        const top=Math.max(0,1+sea/H*1.4);v=(.05+(1-y/H)*.09*top)*dark;
-        const ray=noise3(xx*.04+y*.02,t*.15,0);if(ray>.6)v+=(ray-.6)*.9*(1-y/H)*top*dark;}
-      if(b&&depth<.25)v=Math.max(v*.55,.07*(1-depth/.25)); // 잠긴 건물 그림자
-      if(y===sea&&noise3(xx*.3,0,t)>.55)v=Math.max(v,.42);}
-    shade(img,xx,y,v,0);}
+  // 수면 위 하늘 · 원 · 건물 밝기 (반사도 이 값을 거울처럼 가져다 쓴다)
+  const sky=(xx,y)=>{if(y<0)return .04;const b=m[y*W+Math.max(0,Math.min(W-1,xx))];if(b)return b===2?.55:0;
+    let v=.04+(y/H)*.13;const d=Math.hypot(xx-mx,y-my)/mr;if(d<1)return 0;if(d<1.08)v=Math.max(v,(1-(d-1)/.08)*.85);return v;};
+  // 물에서 우주로: 아래부터 어둠이 차오르는 그라데이션 + 굵은 픽셀(2칸)이 점점 촘촘한 픽셀(1칸)로 바뀐다
+  const resolve=cl((depth-.25)/.55);
+  for(let y=0;y<H;y++){const toSpace=cl(depth*1.8-.8*(1-y/H));
+   for(let xx=0;xx<W;xx++){
+    const th=B8[(y&7)*8+(xx&7)];
+    if(toSpace>th){shade(img,xx,y,.012*(1-toSpace),0);continue;}   // 이미 우주가 된 칸
+    const coarse=depth>0&&th>resolve,bx=coarse?xx&~1:xx,by=coarse?y&~1:y;
+    let v;
+    if(by<sea)v=sky(bx,by);
+    else if(sea>0){ // 수면이 보일 때: 수면 아래는 하늘·원·건물의 거울상이 물결에 흔들린다
+      const dy=by-sea,fade=Math.exp(-dy/(H*.32)),band=Math.log(dy+3)*7;
+      const rip=noise3(bx*.045,band-t*.9,0),rx=Math.round(bx+(rip-.5)*(2+dy*.12));
+      const ry=sea-1-Math.round(dy*.85);
+      const lit=noise3(bx*.02,band*.6+t*.4,3)>.48?1:.35;           // 물결 마루만 빛을 받는다
+      v=.025+.045*Math.exp(-dy/(H*.08))+sky(rx,ry)*fade*lit*.8;
+      const path=Math.exp(-(((bx-mx)/(mr*(.22+dy/H*.9)))**2));          // 원 아래로 길게 일렁이는 빛길
+      if(rip>.6)v+=path*fade*(rip-.6)*2.4;
+      if(m[by*W+bx]&&dy>0)v=Math.max(v,.05*Math.exp(-dy/(H*.12)));   // 잠긴 건물은 깊을수록 흐려진다
+      if(dy<2)v=Math.max(v,.16+.22*noise3(bx*.25,t*.8,7));         // 수면 경계
+    }else{ // 물속: 위에서 비치는 빛줄기, 깊을수록 어둡게
+      const top=Math.max(0,1+sea/(H*.9)),surfGlow=Math.exp(-by/(H*.3))*top;
+      v=(.04+.05*(1-by/H)+.2*surfGlow*(.7+.3*noise3(bx*.06,by*.05+t*.5,5)))*dark;   // 머리 위 수면이 밝게 일렁인다
+      const ray=noise3(bx*.03+by*.016,t*.12,0);if(ray>.55)v+=(ray-.55)*1.1*(1-by/H)*(.35+top)*dark;}
+    shade(img,xx,y,v,0);}}
   const tx=Math.floor(W*.82),ty=Math.floor(H*.16);
   if(ty<sea&&Math.sin(t*2.4)>-.2)for(let y=-1;y<=1;y++)for(let xx=-1;xx<=2;xx++)shade(img,tx+xx,ty+y,1,1);
-  // 물방울 → 별: 물속에서는 위로 떠오르고, 깊어질수록 느려져 제자리(별 자리)에 멈춘다
+  // 물방울 → 별: 물속에서는 위로 떠오르고, 깊어질수록 느려져 제자리(별 자리)에 멈춘다. 반짝임도 천천히 별처럼
   if(sea<H*.6){const under=Math.min(1,(H*.6-sea)/(H*.6));
     for(let i=0;i<NB;i++){const sx=Math.floor(hash(i,9,1)*W),sy=hash(i,9,2)*H,sp=.3+hash(i,9,3)*.7,drift=(1-depth)**2;
       let yy=sy-((t*14*sp+scrollY*.08*sp)*drift)%H;if(yy<0)yy+=H;const X=Math.round(sx+Math.sin(t*1.3+i)*1.5*drift),Y=Math.round(yy);
       if(Y<0||Y>=H||X<0||X>=W||Y<sea)continue;
-      const star=depth,bub=(1-depth)*under,vv=bub*.42+star*(.2+hash(i,9,4)*.7);
+      const tw=.75+.25*Math.sin(t*(1+hash(i,9,6)*2)+i),vv=(1-depth)*under*.4+depth*(.2+hash(i,9,4)*.7)*tw;
       if(vv>.05)shade(img,X,Y,vv,0);
-      if(bub>.3&&hash(i,9,5)>.6&&Y+1<H)shade(img,X,Y+1,vv*.7,0);}}
+      if(depth<.5&&hash(i,9,5)>.6&&Y+1<H)shade(img,X,Y+1,vv*.6*(1-depth*2),0);}}
   x.putImageData(img,0,0);}
 
 // ===== 3. 플레이 방법: 다섯 주 진행 막대 =====
