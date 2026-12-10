@@ -230,10 +230,14 @@ void main(){
     warn(sec = 2.4) { const t = nowSec(); FX.warnUntil = t + sec; FX.clicks = []; },
     point(sec = 2.6) { S.pointUntil = (performance.now() - t0) / 1000 + sec; },
     // 다음 장으로 넘길 때: 붕 떠오르기 · 한 바퀴 빙글 · 끄덕끄덕 · 고개 갸웃 · 통통 튀기 · 파닥파닥 · 두리번 중 하나
-    react(name) {
+    // ORI 를 직접 눌렀을 때: 2.2초 안에 7번째부터는 경고, 아니면 평소처럼 통 튄다
+    poke() {
       const t = nowSec();
       FX.clicks = FX.clicks.filter(c => t - c < 2.2); FX.clicks.push(t);
-      if (FX.clicks.length > 6) { api.warn(); return 'warn'; }   // 너무 자주 누르면 경고
+      if (FX.clicks.length > 6) { api.warn(); return 'warn'; }
+      return api.react();
+    },
+    react(name) {
       if (fxActive()) return null;                                 // 어지럽거나 경고 중엔 통 튀지 않는다
       const pool = MOVES.filter(m => m !== S.act), pick = name ?? pool[Math.floor(Math.random() * pool.length)];
       S.act = pick; S.actT = (performance.now() - t0) / 1000;

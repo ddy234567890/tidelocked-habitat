@@ -158,7 +158,8 @@ if (view) {
   const oriHolo = mountOriHolo(oriSlot ?? ori, oriModelUrl);
   window.ori = oriHolo; // 개발용 (콘솔): ori.dizzy() 어지러움 · ori.warn() 경고 · ori.setMood('happy' | 'surprised' | 'worried') · ori.point() // 눈 깜빡임 · 둘러보기 · 패널 숨쉬기는 알아서 한다
   // 다음 장(▶▶)으로 넘길 때마다 붕 떠오르며 패널을 파닥이고, 떠날 때(bs-launch · bs-ori-out)는 패널을 펼친다. 시선은 마우스 커서를 따라간다
-  document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.react()); // 12-06: 매번 다른 동작 (oriHolo.js 의 MOVES)
+  document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.react());
+  document.addEventListener('ori:poke', () => oriHolo.poke()); // ORI 를 직접 누르면 (intro.js): 통 튀고, 너무 자주 누르면 경고 // 12-06: 매번 다른 동작 (oriHolo.js 의 MOVES)
   // ORI 표정 · 짚기 (2026-12-10 사용자 요청): 대사 한 줄이 찍히기 시작할 때마다(intro.js 'ori:line') 글의 느낌을 읽어 표정을 바꾸고,
   // 숫자 · '관측 메모' 처럼 짚어 볼 말이 있으면 패널을 펼치고 글 쪽으로 몸을 돌려 그 줄을 형광펜처럼 밝힌다 (기상 캐스터처럼)
   document.addEventListener('ori:line', ({ detail: { text, el } }) => {
