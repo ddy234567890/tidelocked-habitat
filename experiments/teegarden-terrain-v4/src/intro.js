@@ -281,8 +281,18 @@ nextButton.addEventListener('click', forward);
 // 주차 탭 같은 다른 버튼을 누를 때는 넘기지 않는다. 안내를 누른 것처럼 처리해 ORI 동작(holo-intro.js)도 같이 일어난다
 brief.addEventListener('click', event => {
   if (event.target.closest('button, a, input, select, textarea, [role="tab"]')) return;
+  // 2026-12-10: ORI 를 누르면 넘기지 않고 ORI 가 반응한다 (holo-intro.js 'ori:poke'). 홀로그램은 클릭을 받지 않아 자리(타원)로 판단
+  const robot = brief.querySelector('.bx-ori.has-holo');
+  if (robot && onRobot(robot, event)) { document.dispatchEvent(new CustomEvent('ori:poke')); return; }
   nextButton.click();
 });
+/** 누른 곳이 ORI 몸 위인가: 로봇 칸 안의 타원 (몸통이 칸 가운데보다 조금 위에 있다) */
+function onRobot(robot, { clientX: x, clientY: y }) {
+  const r = robot.getBoundingClientRect();
+  if (!r.width) return false;
+  const dx = (x - (r.left + r.width / 2)) / (r.width * 0.5), dy = (y - (r.top + r.height * 0.46)) / (r.height * 0.44);
+  return dx * dx + dy * dy <= 1;
+}
 
 document.getElementById('boot')?.remove(); // index.html 의 '불러오는 중' 첫 화면 (여기부터는 접속 영상 화면이 대신 덮는다)
 if (new URLSearchParams(window.startParams ?? location.search).get('intro') === '0') {

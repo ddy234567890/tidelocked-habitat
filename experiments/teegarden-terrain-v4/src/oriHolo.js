@@ -101,7 +101,9 @@ export function mountOriHolo(host, url, { onReady } = {}) {
   // ── 눈 패널: 화면(가리개) 위에 붙은 빛나는 세로 타원 두 개. 화면 곡면을 따라 미끄러지듯 움직인다 ──
   const EYE_FRAG = /* glsl */`
 uniform float uOpen, uAlpha, uTime, uSide;
-uniform vec4 uMood;   // 표정 비율: 보통 · 웃음(^ ^) · 놀람(O O) · 걱정 (2026-12-10). 모양 사이를 거리값으로 섞어 스르르 바뀐다
+uniform vec4 uMood;
+uniform vec2 uFx;     // 장난 반응 (2026-12-10): x 어지러움 — 빙글빙글 도는 골뱅이 눈(@ @) · y 경고 — 깜빡이는 주황 삼각형 안 느낌표
+float triEq(vec2 p, float r){ const float k = 1.7320508; p.x = abs(p.x) - r; p.y = p.y + r / k; if (p.x + k * p.y > 0.0) p = vec2(p.x - k * p.y, -k * p.x - p.y) / 2.0; p.x -= clamp(p.x, -2.0 * r, 0.0); return -length(p) * sign(p.y); }   // 표정 비율: 보통 · 웃음(^ ^) · 놀람(O O) · 걱정 (2026-12-10). 모양 사이를 거리값으로 섞어 스르르 바뀐다
 varying vec2 vUv;
 float oval(vec2 q){ vec2 e = abs(vec2(q.x / 0.46, q.y / 0.78)); return pow(pow(e.x, 3.0) + pow(e.y, 3.0), 1.0 / 3.0); } // 위아래 끝이 둥근 세로 타원 (1 보다 작으면 안쪽)
 void main(){
@@ -113,13 +115,23 @@ void main(){
   float cut = 1.0 + (q.y - (0.18 + 0.55 * q.x * uSide)) * 4.0;                      // 걱정: 바깥쪽 위가 비스듬히 잘려 처진 눈
   float dW = max(oval(qb * vec2(1.0, 1.1)), cut);
   float d = dot(uMood, vec4(dN, dH, dS, dW)) / max(0.001, dot(uMood, vec4(1.0)));
+  vec2 qs = vec2(q.x, q.y * 1.545);                                                   // 눈 판은 세로로 길다 → 동그랗게 보이도록 맞춘 좌표
+  float r = length(qs), ang = atan(qs.y, qs.x);
+  float dSp = r > 0.95 ? 3.0 : abs(fract(r * 2.4 - (ang + uTime * 7.0) / 6.2832) - 0.5) / 0.16;   // 골뱅이: 안으로 감겨 들며 돈다
+  vec2 pw = qs - vec2(0.0, -0.12);
+  float bar = max(abs(pw.x) - 0.075, abs(pw.y - 0.18) - 0.3);                        // 느낌표 막대
+  float dot_ = length(pw - vec2(0.0, -0.36)) - 0.09;                                  // 느낌표 점
+  float dWarn = min(abs(triEq(pw, 0.92)) / 0.09, min(bar, dot_) / 0.05 + 1.0);
+  d = mix(mix(d, dSp, uFx.x), dWarn, uFx.y);
   float core = smoothstep(1.0, 0.86, d);
   float glow = exp(-max(0.0, d - 0.9) * 3.2) * 0.55;
   float a = (core + glow * (1.0 - core)) * uAlpha * (0.94 + 0.06 * sin(uTime * 31.0));
+  a *= mix(1.0, 0.2 + 0.8 * step(0.45, fract(uTime * 2.6)), uFx.y);                 // 경고는 깜빡깜빡
   vec3 col = mix(vec3(0.56, 0.76, 1.0), vec3(0.96, 0.98, 1.0), core);
+  col = mix(col, mix(vec3(1.0, 0.6, 0.24), vec3(1.0, 0.85, 0.6), core * 0.5), uFx.y); // 경고는 주황 #FF993D (경고는 주황으로: CLAUDE.md 색 규칙)
   gl_FragColor = vec4(col, a);
 }`;
-  const eyeU = { uOpen: { value: 1 }, uAlpha: U.uAlpha, uTime: U.uTime, uMood: { value: new THREE.Vector4(1, 0, 0, 0) } };
+  const eyeU = { uOpen: { value: 1 }, uAlpha: U.uAlpha, uTime: U.uTime, uMood: { value: new THREE.Vector4(1, 0, 0, 0) }, uFx: { value: new THREE.Vector2() } };
   const eyeMatOf = side => new THREE.ShaderMaterial({ uniforms: { ...eyeU, uSide: { value: side } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: EYE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const EYES = [new THREE.Vector3(-0.100, 0.182, -0.425), new THREE.Vector3(0.119, 0.182, -0.419)];
@@ -172,6 +184,13 @@ void main(){
   const S = { flapAmp: 0.38, flapBeats: 4.4, flapLen: 0.9, eyeYaw: 0, eyePitch: 0, wing: 0, wingGoal: 0, flapT: -9, hopT: -9, blinkT: -9, nextBlink: 2.2, look: 0, lookGoal: 0, nextLook: 3.5, pitch: 0, mx: 0, my: 0, mouseT: -9, act: '', actT: -9, eyeX: 0, mood: 'neutral', moodT: -9, moodUntil: 0, pointUntil: 0, lean: 0, droop: 0 };
   const MOODS = { neutral: [1, 0, 0, 0], happy: [0, 1, 0, 0], surprised: [0, 0, 1, 0], worried: [0, 0, 0, 1] };
   const moodNow = new THREE.Vector4(1, 0, 0, 0), moodGoal = new THREE.Vector4(1, 0, 0, 0);
+  // 장난 반응 (2026-12-10 사용자 요청)
+  //  · 어지러움: 커서로 로봇 둘레를 빙글빙글 돌리거나(같은 쪽으로 약 2바퀴 반) 좌우로 마구 흔들면 골뱅이 눈으로 휘청 (2.6초)
+  //  · 경고: 2.2초 안에 6번 넘게 누르면 눈 대신 주황 경고 표시가 깜빡이고 고개를 저으며, 그동안은 통 튀지 않는다 (2.4초)
+  const FX = { spin: 0, shake: 0, lastAng: null, lastX: null, lastMove: 0, clicks: [], dizzyUntil: 0, warnUntil: 0, calmUntil: 0 };
+  const fxNow = new THREE.Vector2(), fxGoal = new THREE.Vector2();
+  const nowSec = () => (performance.now() - t0) / 1000;
+  const fxActive = () => nowSec() < Math.max(FX.dizzyUntil, FX.warnUntil);
   // 12-06: ▶▶ 를 누를 때마다 고르는 동작 (바로 전과 같은 것은 빼고 무작위). 길이(초)는 아래 frame 의 ACTS 와 같다
   const MOVES = ['hop', 'spin', 'nod', 'tilt', 'bounce', 'flap', 'scan'];
   const onMove = e => { // 커서 위치를 로봇 기준 -1~1 로 (화면 끝까지 가도 너무 많이 돌지 않게)
@@ -180,6 +199,14 @@ void main(){
     S.mx = Math.max(-1, Math.min(1, (e.clientX - cx) / (innerWidth * 0.45)));
     S.my = Math.max(-1, Math.min(1, (e.clientY - cy) / (innerHeight * 0.45)));
     S.mouseT = (performance.now() - t0) / 1000;
+    // 어지러움 재기: 로봇 기준 커서 각도가 같은 쪽으로 쌓인 양(spin)과, 좌우로 오간 거리(shake). 둘 다 시간이 지나면 서서히 줄어든다
+    const t = S.mouseT, gap = t - FX.lastMove; FX.lastMove = t;
+    FX.spin *= Math.exp(-gap / 1.6); FX.shake *= Math.exp(-gap / 0.9);
+    const dx = e.clientX - cx, dy = e.clientY - cy, ang = Math.atan2(dy, dx);
+    if (FX.lastAng != null && Math.hypot(dx, dy) > 40) { let d = ang - FX.lastAng; d = Math.atan2(Math.sin(d), Math.cos(d)); FX.spin += d; }
+    if (FX.lastX != null) FX.shake += Math.abs(S.mx - FX.lastX);
+    FX.lastAng = ang; FX.lastX = S.mx;
+    if (!reduced && t > FX.calmUntil && (Math.abs(FX.spin) > Math.PI * 5 || FX.shake > 9)) api.dizzy();
   };
   addEventListener('pointermove', onMove, { passive: true });
   const api = {
@@ -193,13 +220,25 @@ void main(){
       if (!MOODS[name]) name = 'neutral';
       const t = (performance.now() - t0) / 1000;
       moodGoal.fromArray(MOODS[name]); S.mood = name; S.moodT = t; S.moodUntil = hold ? t + hold : Infinity;
+      if (fxActive()) return;
       if (name === 'happy') { S.act = 'bounce'; S.actT = t; api.flap(); }        // 통통 튀며 파닥
       else if (name === 'surprised') { S.act = 'hop'; S.actT = t; api.hop(); }   // 흠칫 떠오름
     },
     // 짚어 줄 때 (2026-12-10): 기상 캐스터처럼 패널을 펼치고 몸을 글 쪽(오른쪽)으로 돌려 기울인다
+    get fx() { return { spin: +FX.spin.toFixed(2), shake: +FX.shake.toFixed(2), clicks: FX.clicks.length, dizzy: nowSec() < FX.dizzyUntil, warn: nowSec() < FX.warnUntil }; }, // 개발용: 지금 어지러움 · 경고 상태
+    dizzy(sec = 2.6) { const t = nowSec(); FX.dizzyUntil = t + sec; FX.calmUntil = t + sec + 1.5; FX.spin = 0; FX.shake = 0; },
+    warn(sec = 2.4) { const t = nowSec(); FX.warnUntil = t + sec; FX.clicks = []; },
     point(sec = 2.6) { S.pointUntil = (performance.now() - t0) / 1000 + sec; },
     // 다음 장으로 넘길 때: 붕 떠오르기 · 한 바퀴 빙글 · 끄덕끄덕 · 고개 갸웃 · 통통 튀기 · 파닥파닥 · 두리번 중 하나
+    // ORI 를 직접 눌렀을 때: 2.2초 안에 7번째부터는 경고, 아니면 평소처럼 통 튄다
+    poke() {
+      const t = nowSec();
+      FX.clicks = FX.clicks.filter(c => t - c < 2.2); FX.clicks.push(t);
+      if (FX.clicks.length > 6) { api.warn(); return 'warn'; }
+      return api.react();
+    },
     react(name) {
+      if (fxActive()) return null;                                 // 어지럽거나 경고 중엔 통 튀지 않는다
       const pool = MOVES.filter(m => m !== S.act), pick = name ?? pool[Math.floor(Math.random() * pool.length)];
       S.act = pick; S.actT = (performance.now() - t0) / 1000;
       if (pick === 'hop') api.hop(); else if (pick === 'flap') api.flap();
@@ -221,6 +260,8 @@ void main(){
     const pointing = !reduced && t < S.pointUntil;
     if (t > S.moodUntil && S.mood !== 'neutral') { moodGoal.fromArray(MOODS.neutral); S.mood = 'neutral'; }
     moodNow.lerp(moodGoal, 1 - Math.exp(-dt * 7)); eyeU.uMood.value.copy(moodNow);
+    const dizzy = t < FX.dizzyUntil, warning = t < FX.warnUntil;
+    fxNow.lerp(fxGoal.set(dizzy && !warning ? 1 : 0, warning ? 1 : 0), 1 - Math.exp(-dt * 9)); eyeU.uFx.value.copy(fxNow);
     S.droop += ((S.mood === 'worried' ? 0.14 : 0) - S.droop) * (1 - Math.exp(-dt * 3));   // 걱정이면 고개가 살짝 숙여진다
     S.lean += ((pointing ? 1 : 0) - S.lean) * (1 - Math.exp(-dt * 4));
     S.wing += (Math.max(S.wingGoal, pointing ? 0.85 : 0) - S.wing) * (1 - Math.exp(-dt * 5));
@@ -267,10 +308,10 @@ void main(){
       const vel = Math.cos(T * 0.9) * 0.9 * 0.075;
       model.position.y = bob + 0.03 + hop + aY;
       model.scale.set(1 + aSq * 0.6, 1 - aSq, 1 + aSq * 0.6);
-      model.position.x = Math.sin(T * 0.37) * 0.025;
-      model.rotation.y = Math.PI + S.look + aRy; // 모델은 -Z 쪽이 얼굴이라 반 바퀴 돌려 정면을 본다
+      model.position.x = Math.sin(T * 0.37) * 0.025 + fxNow.y * Math.sin(T * 38) * 0.012; // 경고: 부르르
+      model.rotation.y = Math.PI + S.look + aRy + fxNow.y * Math.sin(T * 9) * 0.32 + fxNow.x * Math.sin(T * 3.1) * 0.25; // 경고: 도리도리 · 어지러움: 휘청 // 모델은 -Z 쪽이 얼굴이라 반 바퀴 돌려 정면을 본다
       model.rotation.x = -vel * 1.1 + S.pitch - hop * 0.6 + aRx + S.droop;
-      model.rotation.z = Math.sin(T * 0.37 + 0.6) * 0.06 + aRz - S.lean * 0.16; // 짚어 줄 때 글 쪽으로 기운다
+      model.rotation.z = Math.sin(T * 0.37 + 0.6) * 0.06 + aRz - S.lean * 0.16 + fxNow.x * Math.sin(T * 4.3) * 0.22; // 짚어 줄 때 글 쪽으로 기운다
       // 바닥 빛 고리: 높이 뜨면 작고 흐려지고, 내려오면 커지고 진해진다
       const h = Math.min(1.6, (bob + hop + aY + 0.09) / 0.18);
       rings.forEach((r, i) => { r.scale.setScalar(1.08 - h * 0.18 + 0.03 * Math.sin(T * 2 + i)); r.material.opacity = 0.55 * fade * (1.1 - h * 0.6); });
