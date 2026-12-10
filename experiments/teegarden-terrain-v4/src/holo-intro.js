@@ -155,7 +155,8 @@ if (view) {
   // 2026-12-05: 지금 브리핑은 ORI 를 대사 칸 왼쪽(.bx-ori, index.html)에 세운다 → 홀로그램은 그 자리에 그린다. 없으면 예전처럼 떠 있는 칸(.hb-ori)
   const oriSlot = document.querySelector("#intro-brief .bx-ori");
   if (oriSlot) oriSlot.classList.add("has-holo");
-  const oriHolo = mountOriHolo(oriSlot ?? ori, oriModelUrl); // 눈 깜빡임 · 둘러보기 · 패널 숨쉬기는 알아서 한다
+  const oriHolo = mountOriHolo(oriSlot ?? ori, oriModelUrl);
+  window.ori = oriHolo; // 개발용 (콘솔): ori.dizzy() 어지러움 · ori.warn() 경고 · ori.setMood('happy' | 'surprised' | 'worried') · ori.point() // 눈 깜빡임 · 둘러보기 · 패널 숨쉬기는 알아서 한다
   // 다음 장(▶▶)으로 넘길 때마다 붕 떠오르며 패널을 파닥이고, 떠날 때(bs-launch · bs-ori-out)는 패널을 펼친다. 시선은 마우스 커서를 따라간다
   document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.react()); // 12-06: 매번 다른 동작 (oriHolo.js 의 MOVES)
   // ORI 표정 · 짚기 (2026-12-10 사용자 요청): 대사 한 줄이 찍히기 시작할 때마다(intro.js 'ori:line') 글의 느낌을 읽어 표정을 바꾸고,
