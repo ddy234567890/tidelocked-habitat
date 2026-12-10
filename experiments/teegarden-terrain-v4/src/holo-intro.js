@@ -13,9 +13,6 @@ import { mountOriHolo } from './oriHolo.js';
 import oriModelUrl from './models/ori-droid.glb'; // ORI-07 홀로그램용: Meshy 원본(57MB)에서 모양과 밝기만 남겨 줄인 파일 (2.7MB)
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// 브리핑 배치 시안 (2026-12-10): 주소 뒤 ?brief=a · b · c (holo-intro.css 맨 아래). 없으면 지금 배치
-const briefLayout = new URLSearchParams(window.startParams ?? location.search).get('brief');
-if (/^[abc]$/.test(briefLayout ?? '')) document.documentElement.dataset.briefLayout = briefLayout;
 // ORI 대사의 느낌 → 표정 (2026-12-10). 놀람(!, 갑자기 …) > 걱정 · 웃음 중 낱말이 더 많은 쪽, 없으면 보통
 const ORI_WORDS = {
   surprised: /!|놀라|갑자기|뜻밖|예상보다|발견|앗/g,

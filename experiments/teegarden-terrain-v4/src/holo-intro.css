@@ -267,24 +267,8 @@ body.bs-wide #canvas-host{-webkit-mask-image:radial-gradient(ellipse 62% 68% at 
 @keyframes ori-point{to{background-size:100% 100%}}
 @media (prefers-reduced-motion:reduce){#intro-brief .ori-point{animation:none;background-size:100% 100%}#intro-brief .typing::after{animation:none}}
 
-/* ── 2026-12-10 배치 시안 (사용자 요청: 대사 칸 · 에셋 가운데 정렬). 주소 뒤 ?brief=a|b|c 로 본다 (holo-intro.js). 고르면 하나만 남긴다 ── */
-/* 시안 A · 대사 가운데: ORI 는 왼쪽 그대로, WEEK 탭 · 대사를 화면 한가운데에 가운데 맞춤 (토큰은 원래 가운데) */
-[data-brief-layout=a] #intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{justify-content:center;padding-left:0!important}
-[data-brief-layout=a] #intro-brief .brief-body{position:relative}
-[data-brief-layout=a] #intro-brief .bubble.bx-say{position:absolute!important;inset:0!important;margin:auto!important;height:fit-content;width:min(760px,50vw)!important;text-align:center}
-[data-brief-layout=a] #intro-brief .ori-point{margin-left:auto;margin-right:auto}
-[data-brief-layout=a] #intro-brief .next{position:absolute!important;right:28px;top:50%;margin-top:-24px}
-/* 시안 B · ORI 와 대사를 한 덩어리로: 로봇 + 대사 묶음을 화면 가운데에, ▶▶ 는 오른쪽 끝 */
-[data-brief-layout=b] #intro-brief .brief-body{justify-content:center!important;position:relative}
-[data-brief-layout=b] #intro-brief .bubble.bx-say{flex:0 1 auto!important;width:auto!important;max-width:min(720px,48vw)!important}
-[data-brief-layout=b] #intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{justify-content:center;padding-left:0!important}
-[data-brief-layout=b] #intro-brief .next{position:absolute!important;right:28px;top:50%;margin-top:-24px}
-/* 시안 C · 진행자형: ORI 가 가운데 위에 서고 대사는 그 아래 가운데, 토큰은 화면 위쪽으로 */
-[data-brief-layout=c] #intro-brief .brief-box{position:relative}
-[data-brief-layout=c] #intro-brief .brief-body{justify-content:center!important;position:relative}
-[data-brief-layout=c] #intro-brief .bx-ori.has-holo{position:absolute!important;left:50%;bottom:calc(100% - 26px);height:min(300px,36vh)!important;margin:0 0 0 calc(min(300px,36vh) * -.4)!important}
-[data-brief-layout=c] #intro-brief .bubble.bx-say{width:min(820px,60vw)!important;flex:0 1 auto!important;text-align:center}
-[data-brief-layout=c] #intro-brief .ori-point{margin-left:auto;margin-right:auto}
-[data-brief-layout=c] #intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{justify-content:flex-end;padding:0 40px 0 0!important} /* 가운데는 ORI 자리라 WEEK 탭은 오른쪽 */
-[data-brief-layout=c] #intro-brief .next{position:absolute!important;right:28px;top:50%;margin-top:-24px}
-[data-brief-layout=c] #intro-brief .brief-picks{top:4vh;bottom:auto}
+/* ── 2026-12-10 사용자 요청: 대사 칸 가운데 정렬 — 시안 B(ORI 와 대사를 한 덩어리로 화면 가운데에, ▶▶ 는 오른쪽 끝)로 정함 ── */
+#intro-brief .brief-body:has(.bx-ori.has-holo){justify-content:center!important;position:relative}
+#intro-brief .bx-ori.has-holo ~ .bubble.bx-say{flex:0 1 auto!important;width:auto!important;max-width:min(720px,48vw)!important}
+#intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{justify-content:center;padding-left:0!important}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .next{position:absolute!important;right:28px;top:50%;margin-top:-24px}
