@@ -186,7 +186,7 @@ void main(){
   const moodNow = new THREE.Vector4(1, 0, 0, 0), moodGoal = new THREE.Vector4(1, 0, 0, 0);
   // 장난 반응 (2026-12-10 사용자 요청)
   //  · 어지러움: 커서로 로봇 둘레를 빙글빙글 돌리거나(같은 쪽으로 약 2바퀴 반) 좌우로 마구 흔들면 골뱅이 눈으로 휘청 (2.6초)
-  //  · 경고: 2.2초 안에 6번 넘게 누르면 눈 대신 주황 경고 표시가 깜빡이고 고개를 저으며, 그동안은 통 튀지 않는다 (2.4초)
+  //  · 경고: ORI 를 4초 안에 5번 누르면 눈 대신 주황 경고 표시가 깜빡이고 고개를 저으며, 그동안은 통 튀지 않는다 (2.4초)
   const FX = { spin: 0, shake: 0, lastAng: null, lastX: null, lastMove: 0, clicks: [], dizzyUntil: 0, warnUntil: 0, calmUntil: 0 };
   const fxNow = new THREE.Vector2(), fxGoal = new THREE.Vector2();
   const nowSec = () => (performance.now() - t0) / 1000;
@@ -230,11 +230,11 @@ void main(){
     warn(sec = 2.4) { const t = nowSec(); FX.warnUntil = t + sec; FX.clicks = []; },
     point(sec = 2.6) { S.pointUntil = (performance.now() - t0) / 1000 + sec; },
     // 다음 장으로 넘길 때: 붕 떠오르기 · 한 바퀴 빙글 · 끄덕끄덕 · 고개 갸웃 · 통통 튀기 · 파닥파닥 · 두리번 중 하나
-    // ORI 를 직접 눌렀을 때: 2.2초 안에 7번째부터는 경고, 아니면 평소처럼 통 튄다
+    // ORI 를 직접 눌렀을 때: 4초 안에 5번째부터는 경고, 아니면 평소처럼 통 튄다 (2026-12-10 사용자: 2.2초 안 7번은 너무 빨라야 나와서 완화)
     poke() {
       const t = nowSec();
-      FX.clicks = FX.clicks.filter(c => t - c < 2.2); FX.clicks.push(t);
-      if (FX.clicks.length > 6) { api.warn(); return 'warn'; }
+      FX.clicks = FX.clicks.filter(c => t - c < 4); FX.clicks.push(t);
+      if (FX.clicks.length >= 5) { api.warn(); return 'warn'; }
       return api.react();
     },
     react(name) {
