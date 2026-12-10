@@ -22,7 +22,10 @@ void deform(inout vec3 p, inout vec3 n, bool eyes){
     float a = (part == 1.0 ? uWing.x : uWing.y);
     p = hinge + rotAxis(p - hinge, axis, a);
     n = rotAxis(n, axis, a);
-  } else if (false) {
+  } else if (part == 3.0 || part == 4.0) {
+    // 2026-12-10: 원래 눈 조각을 제자리 중심으로 25% 키워 가리개와 겹치게 — 부품 사이 이음면을 지운 탓에 남던 1~2픽셀 틈(눈 테두리)을 덮는다
+    vec3 c = part == 3.0 ? EYE_L : EYE_R;
+    p = c + (p - c) * 1.25;
   }
   float slice = floor((p.y + 0.5) * 18.0);
   p.x += uGlitch * 0.04 * sin(slice * 12.9 + uTime * 60.0) * step(0.6, fract(sin(slice * 78.2) * 43758.5));
@@ -47,7 +50,7 @@ uniform float uTime, uAlpha, uGlitch;
 uniform vec3 uDeep, uMid, uHot;
 varying vec3 vN, vV; varying float vY; varying float vL, vG, vEye;
 void main(){
-  if (vEye > 0.5) discard;   // 원래 눈 자리는 그리지 않는다 (깊이만 남아 뒤가 비치지 않음)
+  // 2026-12-10 사용자 요청: 원래 눈 자리도 그린다 (전엔 건너뛰어 스캔선이 지날 때 가리개에 구멍처럼 보였다). 색은 검은 화면(vL)과 같아 가리개에 묻힌다
   float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
   float fres = pow(f, 2.4);
   float lines = smoothstep(0.55, 1.0, fract(vY * 90.0 - uTime * 0.8)) * 0.35;      // 가는 스캔선
@@ -97,25 +100,31 @@ export function mountOriHolo(host, url, { onReady } = {}) {
   let model = null, raf = 0, t0 = performance.now(), alive = true;
   // ── 눈 패널: 화면(가리개) 위에 붙은 빛나는 세로 타원 두 개. 화면 곡면을 따라 미끄러지듯 움직인다 ──
   const EYE_FRAG = /* glsl */`
-uniform float uOpen, uAlpha, uTime;
+uniform float uOpen, uAlpha, uTime, uSide;
+uniform vec4 uMood;   // 표정 비율: 보통 · 웃음(^ ^) · 놀람(O O) · 걱정 (2026-12-10). 모양 사이를 거리값으로 섞어 스르르 바뀐다
 varying vec2 vUv;
+float oval(vec2 q){ vec2 e = abs(vec2(q.x / 0.46, q.y / 0.78)); return pow(pow(e.x, 3.0) + pow(e.y, 3.0), 1.0 / 3.0); } // 위아래 끝이 둥근 세로 타원 (1 보다 작으면 안쪽)
 void main(){
   vec2 q = (vUv - 0.5) * vec2(2.0, 2.0);
-  q.y /= max(uOpen, 0.08);                                   // 감으면 세로로 납작해진다
-  vec2 e = abs(vec2(q.x / 0.46, q.y / 0.78));
-  float d = pow(pow(e.x, 3.0) + pow(e.y, 3.0), 1.0 / 3.0);   // 위아래 끝이 둥근 세로 타원 (보통 타원보다 덜 뾰족하게)
+  vec2 qb = vec2(q.x, q.y / max(uOpen, 0.08));                // 감으면 세로로 납작해진다
+  float dN = oval(qb);
+  float dH = q.y < -0.28 ? 3.0 : abs(length(q - vec2(0.0, -0.28)) - 0.5) / 0.17;   // 웃음: 위로 볼록한 ^ 모양 띠
+  float dS = abs(length(vec2(q.x / 0.6, qb.y / 0.74)) - 0.78) / 0.24;               // 놀람: 크고 동그란 O 테
+  float cut = 1.0 + (q.y - (0.18 + 0.55 * q.x * uSide)) * 4.0;                      // 걱정: 바깥쪽 위가 비스듬히 잘려 처진 눈
+  float dW = max(oval(qb * vec2(1.0, 1.1)), cut);
+  float d = dot(uMood, vec4(dN, dH, dS, dW)) / max(0.001, dot(uMood, vec4(1.0)));
   float core = smoothstep(1.0, 0.86, d);
   float glow = exp(-max(0.0, d - 0.9) * 3.2) * 0.55;
   float a = (core + glow * (1.0 - core)) * uAlpha * (0.94 + 0.06 * sin(uTime * 31.0));
   vec3 col = mix(vec3(0.56, 0.76, 1.0), vec3(0.96, 0.98, 1.0), core);
   gl_FragColor = vec4(col, a);
 }`;
-  const eyeU = { uOpen: { value: 1 }, uAlpha: U.uAlpha, uTime: U.uTime };
-  const eyeMat = new THREE.ShaderMaterial({ uniforms: eyeU, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  const eyeU = { uOpen: { value: 1 }, uAlpha: U.uAlpha, uTime: U.uTime, uMood: { value: new THREE.Vector4(1, 0, 0, 0) } };
+  const eyeMatOf = side => new THREE.ShaderMaterial({ uniforms: { ...eyeU, uSide: { value: side } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: EYE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const EYES = [new THREE.Vector3(-0.100, 0.182, -0.425), new THREE.Vector3(0.119, 0.182, -0.419)];
   const eyeRig = new THREE.Group();
-  const eyes = EYES.map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.17), eyeMat); m.renderOrder = 4; eyeRig.add(m); return m; });
+  const eyes = EYES.map((_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.17), eyeMatOf(i ? 1 : -1)); m.renderOrder = 4; eyeRig.add(m); return m; });
   const _v = new THREE.Vector3(), _e = new THREE.Euler();
   const placeEyes = open => {
     eyeU.uOpen.value = open;
@@ -152,15 +161,17 @@ void main(){
   if (url instanceof ArrayBuffer) new GLTFLoader().parse(url, '', onLoad); else new GLTFLoader().load(url, onLoad);
 
   const size = () => {
-    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; // 캔버스는 CSS 로 칸보다 크게 둔다 → 그 크기 그대로 그려야 늘어나 보이지 않는다
     renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.updateProjectionMatrix();
   };
-  const ro = new ResizeObserver(size); ro.observe(host); size();
+  const ro = new ResizeObserver(size); ro.observe(canvas); size();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ── 움직임 상태 ──
-  const S = { flapAmp: 0.38, flapBeats: 4.4, flapLen: 0.9, eyeYaw: 0, eyePitch: 0, wing: 0, wingGoal: 0, flapT: -9, hopT: -9, blinkT: -9, nextBlink: 2.2, look: 0, lookGoal: 0, nextLook: 3.5, pitch: 0, mx: 0, my: 0, mouseT: -9, act: '', actT: -9, eyeX: 0 };
+  const S = { flapAmp: 0.38, flapBeats: 4.4, flapLen: 0.9, eyeYaw: 0, eyePitch: 0, wing: 0, wingGoal: 0, flapT: -9, hopT: -9, blinkT: -9, nextBlink: 2.2, look: 0, lookGoal: 0, nextLook: 3.5, pitch: 0, mx: 0, my: 0, mouseT: -9, act: '', actT: -9, eyeX: 0, mood: 'neutral', moodT: -9, moodUntil: 0, pointUntil: 0, lean: 0, droop: 0 };
+  const MOODS = { neutral: [1, 0, 0, 0], happy: [0, 1, 0, 0], surprised: [0, 0, 1, 0], worried: [0, 0, 0, 1] };
+  const moodNow = new THREE.Vector4(1, 0, 0, 0), moodGoal = new THREE.Vector4(1, 0, 0, 0);
   // 12-06: ▶▶ 를 누를 때마다 고르는 동작 (바로 전과 같은 것은 빼고 무작위). 길이(초)는 아래 frame 의 ACTS 와 같다
   const MOVES = ['hop', 'spin', 'nod', 'tilt', 'bounce', 'flap', 'scan'];
   const onMove = e => { // 커서 위치를 로봇 기준 -1~1 로 (화면 끝까지 가도 너무 많이 돌지 않게)
@@ -177,6 +188,16 @@ void main(){
     flap() { S.flapT = (performance.now() - t0) / 1000; S.flapAmp = 0.38; S.flapBeats = 4.4; S.flapLen = 0.9; }, // 반가울 때 파닥파닥
     hop() { S.hopT = (performance.now() - t0) / 1000; },       // 다음으로 넘길 때: 붕 떠오르며 패널은 한 번만 천천히 들었다 내림 (파닥이지 않음)
     blink() { S.blinkT = (performance.now() - t0) / 1000; },
+    // 표정 (2026-12-10): 'happy' 웃음 ^ ^ · 'surprised' 놀람 O O · 'worried' 걱정 · 'neutral'. hold 초 뒤 보통으로 돌아온다 (0 이면 계속)
+    setMood(name = 'neutral', hold = 3.5) {
+      if (!MOODS[name]) name = 'neutral';
+      const t = (performance.now() - t0) / 1000;
+      moodGoal.fromArray(MOODS[name]); S.mood = name; S.moodT = t; S.moodUntil = hold ? t + hold : Infinity;
+      if (name === 'happy') { S.act = 'bounce'; S.actT = t; api.flap(); }        // 통통 튀며 파닥
+      else if (name === 'surprised') { S.act = 'hop'; S.actT = t; api.hop(); }   // 흠칫 떠오름
+    },
+    // 짚어 줄 때 (2026-12-10): 기상 캐스터처럼 패널을 펼치고 몸을 글 쪽(오른쪽)으로 돌려 기울인다
+    point(sec = 2.6) { S.pointUntil = (performance.now() - t0) / 1000 + sec; },
     // 다음 장으로 넘길 때: 붕 떠오르기 · 한 바퀴 빙글 · 끄덕끄덕 · 고개 갸웃 · 통통 튀기 · 파닥파닥 · 두리번 중 하나
     react(name) {
       const pool = MOVES.filter(m => m !== S.act), pick = name ?? pool[Math.floor(Math.random() * pool.length)];
@@ -197,7 +218,12 @@ void main(){
     if (!reduced && now - t0 > nextGlitch) { glitchUntil = now + 140; nextGlitch = now - t0 + 3500 + Math.random() * 4000; }
     U.uGlitch.value = now < glitchUntil ? 1 : 0;
     // 패널: 펼침 정도 + 파닥임(0.9초 동안 4번) + 평소에 아주 살짝 숨쉬듯
-    S.wing += (S.wingGoal - S.wing) * (1 - Math.exp(-dt * 5));
+    const pointing = !reduced && t < S.pointUntil;
+    if (t > S.moodUntil && S.mood !== 'neutral') { moodGoal.fromArray(MOODS.neutral); S.mood = 'neutral'; }
+    moodNow.lerp(moodGoal, 1 - Math.exp(-dt * 7)); eyeU.uMood.value.copy(moodNow);
+    S.droop += ((S.mood === 'worried' ? 0.14 : 0) - S.droop) * (1 - Math.exp(-dt * 3));   // 걱정이면 고개가 살짝 숙여진다
+    S.lean += ((pointing ? 1 : 0) - S.lean) * (1 - Math.exp(-dt * 4));
+    S.wing += (Math.max(S.wingGoal, pointing ? 0.85 : 0) - S.wing) * (1 - Math.exp(-dt * 5));
     const fe = t - S.flapT, flap = !reduced && fe < S.flapLen ? Math.abs(Math.sin(fe * Math.PI * S.flapBeats / S.flapLen * 0.9)) * S.flapAmp * (1 - fe / S.flapLen) : 0;
     const breathe = reduced ? 0 : (Math.sin(T * 1.4) * 0.5 + 0.5) * 0.04;
     const he0 = t - S.hopT, hopWing = he0 < 1.5 && !reduced ? Math.sin(Math.min(1, he0 / 1.5) * Math.PI) ** 2 * 0.14 : 0;
@@ -208,17 +234,19 @@ void main(){
     if (!reduced && t > S.nextBlink) { S.blinkT = t; S.nextBlink = t + 3.6 + Math.random() * 2.6; if (Math.random() < 0.25) S.nextBlink = t + 0.32; }
     const be = t - S.blinkT; U.uBlink.value = be < 0.16 ? Math.abs(be / 0.08 - 1) : 1;
     // 시선: 마우스가 움직이면 몸 전체가 커서 쪽을 바라보고(머리와 몸이 하나라서), 3초 동안 가만있으면 다시 혼자 둘러본다
-    const idle = t - S.mouseT > 3;
-    if (idle && !reduced && t > S.nextLook) { S.lookGoal = S.lookGoal ? 0 : (Math.random() < 0.5 ? -1 : 1) * 0.35; S.nextLook = t + (S.lookGoal ? 1.4 : 3 + Math.random() * 3); }
-    const wantYaw = idle ? S.lookGoal + Math.sin(T * 0.45) * 0.3 : S.mx * 1.1, wantPitch = idle ? 0 : S.my * 0.5;
+    // 2026-12-10 사용자 요청: 대사 중에도 눈은 늘 커서를 본다 — 커서가 한 번이라도 움직였으면 가만있어도 혼자 둘러보지 않고 마지막 커서 자리를 본다.
+    // 짚어 줄 때(point)는 몸만 글 쪽으로 돌고, 눈은 몸이 돈 만큼을 빼고 커서 쪽으로 남는다
+    const seen = S.mouseT > -9;
+    if (!seen && !reduced && t > S.nextLook) { S.lookGoal = S.lookGoal ? 0 : (Math.random() < 0.5 ? -1 : 1) * 0.35; S.nextLook = t + (S.lookGoal ? 1.4 : 3 + Math.random() * 3); }
+    const lookYaw = seen ? S.mx * 1.1 : S.lookGoal + Math.sin(T * 0.45) * 0.3, lookPitch = seen ? S.my * 0.5 : 0;
+    const bodyYaw = pointing ? 0.75 : lookYaw, bodyPitch = pointing ? 0.05 : lookPitch;
     const BODY_YAW = 0.42, BODY_PITCH = 0.18;                 // 몸은 여기까지만 돈다
     const clamp = (v, m) => Math.max(-m, Math.min(m, v));
-    S.look += (clamp(wantYaw, BODY_YAW) - S.look) * (1 - Math.exp(-dt * 3.5));
-    S.pitch += (clamp(wantPitch, BODY_PITCH) - S.pitch) * (1 - Math.exp(-dt * 3.5));
-    // 남은 만큼 눈이 움직인다 (몸보다 빨리 따라가서 먼저 쳐다보는 느낌)
-    S.eyeYaw += (clamp(wantYaw - clamp(wantYaw, BODY_YAW), 0.24) + (wantYaw - S.look) * 0.25 - S.eyeYaw) * (1 - Math.exp(-dt * 10));
-    S.eyePitch += (clamp(wantPitch - clamp(wantPitch, BODY_PITCH), 0.12) + (wantPitch - S.pitch) * 0.2 - S.eyePitch) * (1 - Math.exp(-dt * 10));
-    S.eyeYaw = clamp(S.eyeYaw, 0.26); S.eyePitch = clamp(S.eyePitch, 0.14);
+    S.look += (clamp(bodyYaw, BODY_YAW) - S.look) * (1 - Math.exp(-dt * 3.5));
+    S.pitch += (clamp(bodyPitch, BODY_PITCH) - S.pitch) * (1 - Math.exp(-dt * 3.5));
+    // 눈: 커서 방향에서 몸이 돈 만큼을 뺀 나머지 (몸보다 빨리 따라가서 먼저 쳐다보는 느낌)
+    S.eyeYaw += (clamp(lookYaw - S.look, 0.26) - S.eyeYaw) * (1 - Math.exp(-dt * 10));
+    S.eyePitch += (clamp(lookPitch - S.pitch, 0.14) - S.eyePitch) * (1 - Math.exp(-dt * 10));
     // 넘길 때 고른 동작 (react). 몸이 돌고 기울고 튀는 만큼을 더한다
     const ae = t - S.actT, ease = x => x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
     let aY = 0, aRx = 0, aRy = 0, aRz = 0, aSq = 0; S.eyeX = 0;
@@ -241,8 +269,8 @@ void main(){
       model.scale.set(1 + aSq * 0.6, 1 - aSq, 1 + aSq * 0.6);
       model.position.x = Math.sin(T * 0.37) * 0.025;
       model.rotation.y = Math.PI + S.look + aRy; // 모델은 -Z 쪽이 얼굴이라 반 바퀴 돌려 정면을 본다
-      model.rotation.x = -vel * 1.1 + S.pitch - hop * 0.6 + aRx;
-      model.rotation.z = Math.sin(T * 0.37 + 0.6) * 0.06 + aRz;
+      model.rotation.x = -vel * 1.1 + S.pitch - hop * 0.6 + aRx + S.droop;
+      model.rotation.z = Math.sin(T * 0.37 + 0.6) * 0.06 + aRz - S.lean * 0.16; // 짚어 줄 때 글 쪽으로 기운다
       // 바닥 빛 고리: 높이 뜨면 작고 흐려지고, 내려오면 커지고 진해진다
       const h = Math.min(1.6, (bob + hop + aY + 0.09) / 0.18);
       rings.forEach((r, i) => { r.scale.setScalar(1.08 - h * 0.18 + 0.03 * Math.sin(T * 2 + i)); r.material.opacity = 0.55 * fade * (1.1 - h * 0.6); });

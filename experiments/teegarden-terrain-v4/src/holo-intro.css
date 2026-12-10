@@ -249,3 +249,48 @@ body.bs-dim #canvas-host{opacity:.42;filter:blur(.3px)} /* 12-06 사용자: 행�
 #intro-brief .brief-picks svg g{fill:none;stroke:#D1E6FF;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #intro-brief .brief-picks small{font-size:10px;color:#6A8CC8;letter-spacing:.08em}
 #intro-brief .brief-picks span{font-size:12px;color:#DCE6FF;text-align:center;line-height:1.25;word-break:keep-all}
+
+/* ── 2026-12-10 사용자 요청: 브리핑 잘림 고치기 · 타자 · 짚기 ── */
+/* ORI 가 화면 아래로 잘리지 않게 위로 올리고, 캔버스를 옆으로 넉넉히 넓혀 몸을 돌려도 패널이 잘리지 않게 (oriHolo.js 가 캔버스 크기대로 그린다) */
+#intro-brief .bx-ori.has-holo{margin-bottom:44px!important}
+#intro-brief .bx-ori .ori-holo-canvas{inset:-17% -45% -10%;width:190%;height:127%}
+/* 대사는 홀로그램 위에 — 로봇의 어두운 부분이 글자 앞을 가리지 않게 */
+#intro-brief .bubble.bx-say{position:relative!important;inset:auto!important;z-index:6}
+/* 2주차부터 뒤에 비치는 현장: 지형 조각의 끝이 칼로 자른 듯 보이지 않게 가장자리를 어둠 속으로 */
+body.bs-wide #canvas-host{-webkit-mask-image:radial-gradient(ellipse 62% 68% at 50% 44%,#000 52%,transparent 100%);mask-image:radial-gradient(ellipse 62% 68% at 50% 44%,#000 52%,transparent 100%)}
+/* 타자 중인 줄 끝의 커서 */
+#intro-brief .typing::after{content:"▍";margin-left:2px;color:#8FC1FF;animation:ori-caret .7s steps(1) infinite}
+@keyframes ori-caret{50%{opacity:0}}
+/* ORI 가 짚어 주는 줄: 형광펜처럼 왼쪽부터 파란 빛이 칠해진다 */
+#intro-brief .ori-point{width:fit-content;padding:0 8px;margin-left:-8px;box-shadow:inset 2px 0 0 #8FC1FF;
+  background:linear-gradient(90deg,rgba(61,139,255,.34),rgba(61,139,255,.1)) no-repeat 0 0/0% 100%;animation:ori-point 1.1s cubic-bezier(.2,.7,.2,1) .15s forwards}
+@keyframes ori-point{to{background-size:100% 100%}}
+@media (prefers-reduced-motion:reduce){#intro-brief .ori-point{animation:none;background-size:100% 100%}#intro-brief .typing::after{animation:none}}
+
+/* ── 2026-12-10 사용자 요청: 대사 칸 가운데 정렬 — 시안 B(ORI 와 대사를 한 덩어리로 화면 가운데) ──
+   · 대사 칸 너비를 글 길이와 상관없이 고정(680px, 좁으면 줄어듦) → 글자가 찍혀도 로봇이 밀리지 않는다. 로봇과 대사 사이는 띄운다
+   · 확인 버튼은 없애고 빈 곳을 눌러 넘긴다: #intro-next 는 오른쪽 아래 구석의 작고 흐린 안내 글로 (쪽수는 그 위) */
+#intro-brief .brief-body:has(.bx-ori.has-holo){justify-content:center!important;position:relative}
+#intro-brief .bx-ori.has-holo{margin-right:clamp(40px,5vw,96px)!important}
+#intro-brief .bx-ori.has-holo ~ .bubble.bx-say{flex:0 1 680px!important;width:auto!important;max-width:none!important;min-width:0}
+#intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{justify-content:center;padding:0!important}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .next{position:fixed!important;right:26px;bottom:56px;width:auto!important;height:auto!important;min-height:0!important;padding:4px 2px!important;margin:0;
+  background:none!important;box-shadow:none!important;clip-path:none!important;color:#6A8CC8!important;font-size:12px;letter-spacing:.08em;white-space:nowrap;opacity:.75;animation:next-hint 2.4s ease-in-out infinite}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .next:hover,#intro-brief .brief-body:has(.bx-ori.has-holo) .next:focus-visible{opacity:1;color:#8FC1FF!important}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .next.start{color:#F2B84B!important;opacity:.9}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .brief-page{position:fixed;right:28px;bottom:80px;margin:0;font-size:11px;opacity:.6}
+@keyframes next-hint{0%,100%{opacity:.5}50%{opacity:.85}}
+#intro-brief:not([hidden]){cursor:var(--cur-pointer,pointer)}
+#intro-brief .tab{cursor:var(--cur-pointer,pointer)}
+@media (prefers-reduced-motion:reduce){#intro-brief .brief-body:has(.bx-ori.has-holo) .next{animation:none}}
+/* 브리핑 등장 (2026-12-10 사용자 요청, intro.js enter): --enter 만큼 텀 → ORI 가 왼쪽 아래에서 날아와 살짝 지나쳤다 떠올라 자리 잡음
+   → WEEK 탭 · 대사 칸 · 쪽수 · 버튼이 오른쪽에서 차례로 샥샥 */
+#intro-brief.bs-enter .bx-ori{animation:ori-fly-in 1.15s cubic-bezier(.2,.75,.25,1) var(--enter,0ms) both}
+@keyframes ori-fly-in{0%{opacity:0;transform:translate(-38vw,22vh) scale(.55) rotate(-8deg)}55%{opacity:1;transform:translate(2vw,-3vh) scale(1.04) rotate(2deg)}100%{opacity:1;transform:none}}
+#intro-brief.bs-enter .brief-box .tabs{animation:brief-slide .55s cubic-bezier(.2,.8,.2,1) calc(var(--enter,0ms) + 750ms) both}
+#intro-brief.bs-enter .bubble.bx-say{animation:brief-slide .6s cubic-bezier(.2,.8,.2,1) calc(var(--enter,0ms) + 850ms) both!important}
+#intro-brief.bs-enter .brief-page{animation:brief-slide .5s cubic-bezier(.2,.8,.2,1) calc(var(--enter,0ms) + 1000ms) both}
+#intro-brief.bs-enter .next{animation:brief-slide .5s cubic-bezier(.2,.8,.2,1) calc(var(--enter,0ms) + 1050ms) both}
+#intro-brief.bs-enter .brief-picks{animation:brief-fade .6s ease-out calc(var(--enter,0ms) + 500ms) both}
+@keyframes brief-slide{0%{opacity:0;transform:translateX(90px);filter:brightness(1.8)}100%{opacity:1;transform:none;filter:none}}
+@keyframes brief-fade{0%{opacity:0}100%{opacity:1}}

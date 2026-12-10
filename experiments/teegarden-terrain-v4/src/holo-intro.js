@@ -13,6 +13,19 @@ import { mountOriHolo } from './oriHolo.js';
 import oriModelUrl from './models/ori-droid.glb'; // ORI-07 홀로그램용: Meshy 원본(57MB)에서 모양과 밝기만 남겨 줄인 파일 (2.7MB)
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ORI 대사의 느낌 → 표정 (2026-12-10). 놀람(!, 갑자기 …) > 걱정 · 웃음 중 낱말이 더 많은 쪽, 없으면 보통
+const ORI_WORDS = {
+  surprised: /!|놀라|갑자기|뜻밖|예상보다|발견|앗/g,
+  worried: /부족|위험|바닥|줄고|줄어|약해|소용없|모자|고장|물러지|버텨야|어려|떨어|힘들|조심|주의|경고|적어요|숨이 차|못 /g,
+  happy: /반가|좋아|좋은|잘했|훌륭|충분|성공|안정|다행|넉넉|축하|덕분|해냈|늘었|회복|괜찮|든든|여유/g,
+};
+const ORI_POINT = /[0-9]|관측 메모|꼭 |중요|기억|핵심|주의/; // 짚어 줄 줄: 숫자 · 관측 메모 · 꼭 · 중요 …
+export function oriMood(text) {
+  const count = key => (text.match(ORI_WORDS[key]) ?? []).length;
+  if (count('surprised')) return 'surprised';
+  const worried = count('worried'), happy = count('happy');
+  return worried > happy ? 'worried' : happy ? 'happy' : 'neutral';
+}
 const rnd = i => { const h = Math.sin(i * 91.17 + 3.3) * 43758.5453; return h - Math.floor(h); };
 const RING_COLORS = ['#D1E6FF', '#8FC1FF', '#73A8FF', '#3D8BFF', '#D1E6FF', '#8FC1FF', '#FF993D', '#73A8FF', '#D1E6FF', '#8FC1FF'];
 const RING_DASH = ['14 4 3 9 22 6 2 12 9 19', '0.4 1.6 0.4 1.6 0.4 9 0.4 22', '30 8 6 14 20 22', '8 12 3 20 14 43', '2 3', '40 6 4 50', '6 94', '18 5 3 11 26 37', '3 7', '50 50'];
@@ -145,6 +158,13 @@ if (view) {
   const oriHolo = mountOriHolo(oriSlot ?? ori, oriModelUrl); // 눈 깜빡임 · 둘러보기 · 패널 숨쉬기는 알아서 한다
   // 다음 장(▶▶)으로 넘길 때마다 붕 떠오르며 패널을 파닥이고, 떠날 때(bs-launch · bs-ori-out)는 패널을 펼친다. 시선은 마우스 커서를 따라간다
   document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.react()); // 12-06: 매번 다른 동작 (oriHolo.js 의 MOVES)
+  // ORI 표정 · 짚기 (2026-12-10 사용자 요청): 대사 한 줄이 찍히기 시작할 때마다(intro.js 'ori:line') 글의 느낌을 읽어 표정을 바꾸고,
+  // 숫자 · '관측 메모' 처럼 짚어 볼 말이 있으면 패널을 펼치고 글 쪽으로 몸을 돌려 그 줄을 형광펜처럼 밝힌다 (기상 캐스터처럼)
+  document.addEventListener('ori:line', ({ detail: { text, el } }) => {
+    oriHolo.setMood(oriMood(text), 4);
+    // 이름의 숫자(ORI-07)는 짚을 거리가 아니어서 빼고 본다
+    if (ORI_POINT.test(text.replace(/ORI-07/g, ''))) { el.classList.add('ori-point'); oriHolo.point(2.8); }
+  });
   const briefEl = document.querySelector('#intro-brief');
   if (briefEl) new MutationObserver(() => oriHolo.setWings(briefEl.classList.contains('bs-launch') || briefEl.classList.contains('bs-ori-out') ? 1 : 0)).observe(briefEl, { attributes: true, attributeFilter: ['class'] });
   view.append(ori);
