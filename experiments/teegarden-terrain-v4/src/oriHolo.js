@@ -22,7 +22,10 @@ void deform(inout vec3 p, inout vec3 n, bool eyes){
     float a = (part == 1.0 ? uWing.x : uWing.y);
     p = hinge + rotAxis(p - hinge, axis, a);
     n = rotAxis(n, axis, a);
-  } else if (false) {
+  } else if (part == 3.0 || part == 4.0) {
+    // 2026-12-10: 원래 눈 조각을 제자리 중심으로 25% 키워 가리개와 겹치게 — 부품 사이 이음면을 지운 탓에 남던 1~2픽셀 틈(눈 테두리)을 덮는다
+    vec3 c = part == 3.0 ? EYE_L : EYE_R;
+    p = c + (p - c) * 1.25;
   }
   float slice = floor((p.y + 0.5) * 18.0);
   p.x += uGlitch * 0.04 * sin(slice * 12.9 + uTime * 60.0) * step(0.6, fract(sin(slice * 78.2) * 43758.5));
