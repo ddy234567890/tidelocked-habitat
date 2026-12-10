@@ -67,7 +67,7 @@ function completePage() {
   if (phase === 'talk') { writeMemo(); stopMotion(); }
 }
 function forward() {
-  if (!pages) return finish();
+  if (!pages) return settle ? stopMotion() : finish(); // 2주차부터: 글이 찍히는 중이면 먼저 다 보여 준다
   if (settle || phase === 'talk') return completePage();
   if (page < pages.length - 1) return showPage(page + 1);
   finish();
@@ -96,6 +96,26 @@ function paragraphs(texts, cls) {
     line.textContent = text;
     return line;
   });
+}
+/** ORI 대사를 한 줄씩 타자로 찍는다 (2026-12-10 사용자 요청). 글자마다 ORI 전자음(bgm.js sfx.chirp),
+ *  줄을 찍기 시작할 때마다 'ori:line' 을 보내 ORI 표정 · 짚기를 바꾼다 (holo-intro.js). 다 찍히면 onDone. 누르면 settle 로 바로 끝 */
+function typeLines(items, onDone) {
+  let at = 0;
+  items.forEach(({ el, text }, n) => {
+    const chars = [...text];
+    later(at, () => {
+      el.textContent = ''; el.classList.remove('wait'); el.classList.add('typing');
+      document.dispatchEvent(new CustomEvent('ori:line', { detail: { text, el, index: n } }));
+    });
+    chars.forEach((char, i) => {
+      at += SAY_MS * (char === ' ' ? 1.4 : /[.,!?·]/.test(char) ? 3 : 1);
+      later(at, () => { el.textContent = chars.slice(0, i + 1).join(''); window.sfx?.chirp?.(char); });
+    });
+    at += n === 0 ? 320 : 220;
+    later(at, () => el.classList.remove('typing'));
+  });
+  later(at, () => { settle = null; onDone?.(); });
+  settle = () => { items.forEach(({ el, text }) => { el.textContent = text; el.classList.remove('wait', 'typing'); }); onDone?.(); };
 }
 function setButton(start) {
   nextButton.textContent = start ? lecture.button : '▶▶';
@@ -132,14 +152,10 @@ function showPage(index, { instant = false } = {}) {
   // ORI 가 정보 창을 새로 띄우듯 말풍선이 빛줄기 쪽에서 펼쳐진다 (2026-12-02)
   const box = say.closest('.bubble');
   box.classList.remove('bs-proj'); void box.offsetWidth; box.classList.add('bs-proj');
-  // 첫마디를 한 글자씩, 그다음 설명을 한 줄씩
-  const chars = [...current.say];
+  // 첫마디도 설명 줄도 한 글자씩 (2026-12-10: 설명 줄도 떠오르는 대신 타자로, 소리는 ORI 전자음). 다 찍히면 메모는 저절로
   say.textContent = '';
   lines.forEach(line => line.classList.add('wait'));
-  chars.forEach((_, i) => later(i * SAY_MS, () => { say.textContent = chars.slice(0, i + 1).join(''); window.sfx?.tick?.(chars[i]); })); // 타자 소리 (2026-12-04, bgm.js)
-  lines.forEach((line, i) => later(chars.length * SAY_MS + 150 + i * LINE_MS, () => line.classList.replace('wait', 'rise')));
-  later(chars.length * SAY_MS + 150 + lines.length * LINE_MS + 300, () => { settle = null; writeMemo(); }); // 설명이 끝나면 메모는 저절로
-  settle = () => { say.textContent = current.say; lines.forEach(line => line.classList.remove('wait', 'rise')); };
+  typeLines([{ el: say, text: current.say }, ...lines.map((el, i) => ({ el, text: current.lines[i] }))], () => writeMemo());
 }
 
 /** 강의 한 장의 ② 메모. 2026-12-02: 안내 멘트가 아래 칸으로 들어가며 메모 줄은 쓰지 않는다 (사용자 요청) */
@@ -206,8 +222,13 @@ function fillBrief(week, texts, reached, onTab, picks) {
     // 2026-12-03 사용자 요청: 말이 너무 많다 → 목표(goal)는 첫마디(brief)와 겹쳐 빼고, 상황 문장은 두 줄까지
     // (넘치면 첫 상황 문장 + 마지막 줄 = 관측 메모가 있으면 그것)
     const shown = texts.filter(Boolean), lines = shown.length > 2 ? [shown[0], shown.at(-1)] : shown;
-    $('#brief-lines').replaceChildren(...paragraphs(lines, 'say-line'));
+    const lineEls = paragraphs(lines, 'say-line');
+    $('#brief-lines').replaceChildren(...lineEls);
     $('#brief-report').replaceChildren();
+    if (!reduced && !brief.hidden) { // 2026-12-10: 2주차부터도 타자로 찍는다
+      lineEls.forEach(line => line.classList.add('wait')); $('#brief-bubble').textContent = '';
+      typeLines([{ el: $('#brief-bubble'), text: week.brief }, ...lineEls.map((el, i) => ({ el, text: lines[i] }))]);
+    }
     showPlanetMarks($('#brief-art'), undefined); $('#brief-page').hidden = true;
     nextButton.textContent = '▶▶'; nextButton.classList.remove('start'); nextButton.setAttribute('aria-label', '다음');
   }

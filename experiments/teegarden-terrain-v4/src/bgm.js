@@ -323,8 +323,31 @@ function whoosh(ms = 1800) {
   playSfx('wind', { rate: (long ? 0.75 : 1) * (0.97 + Math.random() * 0.06), gain: long ? 1.1 : 1 });
 }
 
+// ── ORI 전자음 (2026-12-10 사용자 요청): ORI 대사가 한 글자씩 찍힐 때 '삐빅' 하는 가벼운 로봇 소리 ──
+// 외부 음원 없이 코드로 만든다: 짧은(45~70ms) 네모파를 부드럽게 깎아(저역 통과) 높낮이가 살짝 오르내리게. 글자마다 높이를 달리해 말하듯.
+// 빈칸은 소리 없음, 70~110ms 에 한 번만 (너무 빨리 겹치지 않게). 타자 소리(tick)보다 작게
+let lastChirp = -1;
+function chirp(char) {
+  if (char !== undefined && !String(char).trim()) return;
+  const now = performance.now();
+  if (now - lastChirp < 70 + Math.random() * 40) return;
+  lastChirp = now;
+  const ac = context();
+  if (!ac) return;
+  if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {});
+  const t = ac.currentTime + 0.005, len = 0.045 + Math.random() * 0.025;
+  const f = 880 + Math.random() * 620, f2 = f * (Math.random() < 0.5 ? 1.25 : 0.82);
+  const osc = ac.createOscillator(), lp = ac.createBiquadFilter(), env = ac.createGain();
+  osc.type = 'square'; osc.frequency.setValueAtTime(f, t); osc.frequency.exponentialRampToValueAtTime(f2, t + len);
+  lp.type = 'lowpass'; lp.frequency.value = 2600;
+  env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.035, t + 0.006); env.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  osc.connect(lp); lp.connect(env); env.connect(ac.destination);
+  osc.start(t); osc.stop(t + len + 0.02);
+  osc.onended = () => { osc.disconnect(); lp.disconnect(); env.disconnect(); };
+}
+
 let lastConfirm = -1;
-window.sfx = { granted: accessGranted, whoosh, warp: () => playSfx('warp'), confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
+window.sfx = { chirp, granted: accessGranted, whoosh, warp: () => playSfx('warp'), confirm: () => { lastConfirm = performance.now(); playSfx('confirm'); },
   select: () => { lastConfirm = performance.now(); playSfx('select'); }, // 같은 클릭에 ping 이 겹치지 않게 lastConfirm 도 적는다
   ping: () => playSfx('ping'), key: () => typeKey(), tick: typeTick };
 
