@@ -47,7 +47,7 @@ uniform float uTime, uAlpha, uGlitch;
 uniform vec3 uDeep, uMid, uHot;
 varying vec3 vN, vV; varying float vY; varying float vL, vG, vEye;
 void main(){
-  if (vEye > 0.5) discard;   // 원래 눈 자리는 그리지 않는다 (깊이만 남아 뒤가 비치지 않음)
+  // 2026-12-10 사용자 요청: 원래 눈 자리도 그린다 (전엔 건너뛰어 스캔선이 지날 때 가리개에 구멍처럼 보였다). 색은 검은 화면(vL)과 같아 가리개에 묻힌다
   float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
   float fres = pow(f, 2.4);
   float lines = smoothstep(0.55, 1.0, fract(vY * 90.0 - uTime * 0.8)) * 0.35;      // 가는 스캔선
@@ -231,17 +231,19 @@ void main(){
     if (!reduced && t > S.nextBlink) { S.blinkT = t; S.nextBlink = t + 3.6 + Math.random() * 2.6; if (Math.random() < 0.25) S.nextBlink = t + 0.32; }
     const be = t - S.blinkT; U.uBlink.value = be < 0.16 ? Math.abs(be / 0.08 - 1) : 1;
     // 시선: 마우스가 움직이면 몸 전체가 커서 쪽을 바라보고(머리와 몸이 하나라서), 3초 동안 가만있으면 다시 혼자 둘러본다
-    const idle = t - S.mouseT > 3;
-    if (idle && !reduced && t > S.nextLook) { S.lookGoal = S.lookGoal ? 0 : (Math.random() < 0.5 ? -1 : 1) * 0.35; S.nextLook = t + (S.lookGoal ? 1.4 : 3 + Math.random() * 3); }
-    const wantYaw = pointing ? 0.75 : idle ? S.lookGoal + Math.sin(T * 0.45) * 0.3 : S.mx * 1.1, wantPitch = pointing ? 0.05 : idle ? 0 : S.my * 0.5;
+    // 2026-12-10 사용자 요청: 대사 중에도 눈은 늘 커서를 본다 — 커서가 한 번이라도 움직였으면 가만있어도 혼자 둘러보지 않고 마지막 커서 자리를 본다.
+    // 짚어 줄 때(point)는 몸만 글 쪽으로 돌고, 눈은 몸이 돈 만큼을 빼고 커서 쪽으로 남는다
+    const seen = S.mouseT > -9;
+    if (!seen && !reduced && t > S.nextLook) { S.lookGoal = S.lookGoal ? 0 : (Math.random() < 0.5 ? -1 : 1) * 0.35; S.nextLook = t + (S.lookGoal ? 1.4 : 3 + Math.random() * 3); }
+    const lookYaw = seen ? S.mx * 1.1 : S.lookGoal + Math.sin(T * 0.45) * 0.3, lookPitch = seen ? S.my * 0.5 : 0;
+    const bodyYaw = pointing ? 0.75 : lookYaw, bodyPitch = pointing ? 0.05 : lookPitch;
     const BODY_YAW = 0.42, BODY_PITCH = 0.18;                 // 몸은 여기까지만 돈다
     const clamp = (v, m) => Math.max(-m, Math.min(m, v));
-    S.look += (clamp(wantYaw, BODY_YAW) - S.look) * (1 - Math.exp(-dt * 3.5));
-    S.pitch += (clamp(wantPitch, BODY_PITCH) - S.pitch) * (1 - Math.exp(-dt * 3.5));
-    // 남은 만큼 눈이 움직인다 (몸보다 빨리 따라가서 먼저 쳐다보는 느낌)
-    S.eyeYaw += (clamp(wantYaw - clamp(wantYaw, BODY_YAW), 0.24) + (wantYaw - S.look) * 0.25 - S.eyeYaw) * (1 - Math.exp(-dt * 10));
-    S.eyePitch += (clamp(wantPitch - clamp(wantPitch, BODY_PITCH), 0.12) + (wantPitch - S.pitch) * 0.2 - S.eyePitch) * (1 - Math.exp(-dt * 10));
-    S.eyeYaw = clamp(S.eyeYaw, 0.26); S.eyePitch = clamp(S.eyePitch, 0.14);
+    S.look += (clamp(bodyYaw, BODY_YAW) - S.look) * (1 - Math.exp(-dt * 3.5));
+    S.pitch += (clamp(bodyPitch, BODY_PITCH) - S.pitch) * (1 - Math.exp(-dt * 3.5));
+    // 눈: 커서 방향에서 몸이 돈 만큼을 뺀 나머지 (몸보다 빨리 따라가서 먼저 쳐다보는 느낌)
+    S.eyeYaw += (clamp(lookYaw - S.look, 0.26) - S.eyeYaw) * (1 - Math.exp(-dt * 10));
+    S.eyePitch += (clamp(lookPitch - S.pitch, 0.14) - S.eyePitch) * (1 - Math.exp(-dt * 10));
     // 넘길 때 고른 동작 (react). 몸이 돌고 기울고 튀는 만큼을 더한다
     const ae = t - S.actT, ease = x => x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
     let aY = 0, aRx = 0, aRy = 0, aRz = 0, aSq = 0; S.eyeX = 0;

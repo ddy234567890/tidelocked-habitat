@@ -267,16 +267,22 @@ body.bs-wide #canvas-host{-webkit-mask-image:radial-gradient(ellipse 62% 68% at 
 @keyframes ori-point{to{background-size:100% 100%}}
 @media (prefers-reduced-motion:reduce){#intro-brief .ori-point{animation:none;background-size:100% 100%}#intro-brief .typing::after{animation:none}}
 
-/* ── 2026-12-10 사용자 요청: 대사 칸 가운데 정렬 — 시안 B(ORI 와 대사를 한 덩어리로 가운데, ▶▶ 는 오른쪽 끝) ──
-   · 대사 칸 너비를 글 길이와 상관없이 고정(680px, 좁으면 줄어듦) → 글자가 찍혀도 묶음이 다시 가운데 맞춰지며 로봇이 밀리지 않는다
-   · 오른쪽에 버튼 자리(가장 긴 '확인했어요 → 선택 시작' 기준)를 비워 두고 그 나머지에서 가운데 → 어떤 화면에서도 버튼과 글이 겹치지 않는다
-   · 로봇과 대사 사이는 띄운다 */
-#intro-brief .brief-body:has(.bx-ori.has-holo){justify-content:center!important;position:relative;padding-right:calc(var(--next-room) + 44px)!important;--next-room:270px}
+/* ── 2026-12-10 사용자 요청: 대사 칸 가운데 정렬 — 시안 B(ORI 와 대사를 한 덩어리로 화면 가운데) ──
+   · 대사 칸 너비를 글 길이와 상관없이 고정(680px, 좁으면 줄어듦) → 글자가 찍혀도 로봇이 밀리지 않는다. 로봇과 대사 사이는 띄운다
+   · 확인 버튼은 없애고 빈 곳을 눌러 넘긴다: #intro-next 는 오른쪽 아래 구석의 작고 흐린 안내 글로 (쪽수는 그 위) */
+#intro-brief .brief-body:has(.bx-ori.has-holo){justify-content:center!important;position:relative}
 #intro-brief .bx-ori.has-holo{margin-right:clamp(40px,5vw,96px)!important}
 #intro-brief .bx-ori.has-holo ~ .bubble.bx-say{flex:0 1 680px!important;width:auto!important;max-width:none!important;min-width:0}
-#intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{justify-content:center;padding:0 calc(270px + 44px) 0 0!important}
-#intro-brief .brief-body:has(.bx-ori.has-holo) .next{position:absolute!important;right:28px;top:50%;margin-top:-24px;max-width:var(--next-room)}
-#intro-brief .brief-body:has(.bx-ori.has-holo) .brief-page{position:absolute;right:28px;top:calc(50% - 48px);margin:0}
+#intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{justify-content:center;padding:0!important}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .next{position:fixed!important;right:26px;bottom:56px;width:auto!important;height:auto!important;min-height:0!important;padding:4px 2px!important;margin:0;
+  background:none!important;box-shadow:none!important;clip-path:none!important;color:#6A8CC8!important;font-size:12px;letter-spacing:.08em;white-space:nowrap;opacity:.75;animation:next-hint 2.4s ease-in-out infinite}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .next:hover,#intro-brief .brief-body:has(.bx-ori.has-holo) .next:focus-visible{opacity:1;color:#8FC1FF!important}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .next.start{color:#F2B84B!important;opacity:.9}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .brief-page{position:fixed;right:28px;bottom:80px;margin:0;font-size:11px;opacity:.6}
+@keyframes next-hint{0%,100%{opacity:.5}50%{opacity:.85}}
+#intro-brief:not([hidden]){cursor:var(--cur-pointer,pointer)}
+#intro-brief .tab{cursor:var(--cur-pointer,pointer)}
+@media (prefers-reduced-motion:reduce){#intro-brief .brief-body:has(.bx-ori.has-holo) .next{animation:none}}
 /* 브리핑 등장 (2026-12-10 사용자 요청, intro.js enter): --enter 만큼 텀 → ORI 가 왼쪽 아래에서 날아와 살짝 지나쳤다 떠올라 자리 잡음
    → WEEK 탭 · 대사 칸 · 쪽수 · 버튼이 오른쪽에서 차례로 샥샥 */
 #intro-brief.bs-enter .bx-ori{animation:ori-fly-in 1.15s cubic-bezier(.2,.75,.25,1) var(--enter,0ms) both}

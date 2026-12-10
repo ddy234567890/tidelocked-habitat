@@ -23,6 +23,7 @@ const LINE_MS = 280; // 설명 줄 사이
 const MEMO_MS = 62;  // 메모 한 글자 (사람이 치듯 들쭉날쭉: MEMO_RHYTHM 를 곱한다)
 const MEMO_RHYTHM = [1, 0.7, 1.3, 0.9, 1.6, 0.8, 1.1, 0.6];
 const nextButton = $('#intro-next');
+const NEXT_HINT = '▶▶ 빈 곳을 눌러 다음으로', NEXT_HINT_START = '빈 곳을 눌러 선택 시작 ▶▶';
 
 let pages = null, page = 0, phase = 'talk'; // 강의 중이면 pages 가 있다
 let timers = [], settle = null; // 진행 중인 움직임과, 바로 끝낼 때 부르는 함수
@@ -129,7 +130,7 @@ function typeLines(items, onDone, startAt = 0) {
   settle = () => { items.forEach(({ el, text }) => { el.textContent = text; el.classList.remove('wait', 'typing'); }); onDone?.(); };
 }
 function setButton(start) {
-  nextButton.textContent = start ? lecture.button : '▶▶';
+  nextButton.textContent = start ? NEXT_HINT_START : NEXT_HINT; // 2026-12-10: 버튼 대신 구석의 작은 안내 (빈 곳을 눌러 넘긴다)
   nextButton.classList.toggle('start', start);
   nextButton.setAttribute('aria-label', start ? lecture.button : '다음');
   // 설명이 다 끝나면 ORI 는 왼쪽 위로 빠져 시야 밖으로 (2026-12-02 사용자 요청). 앞 장으로 돌아가면 다시 들어온다
@@ -243,7 +244,7 @@ function fillBrief(week, texts, reached, onTab, picks) {
       typeDelay = 0;
     }
     showPlanetMarks($('#brief-art'), undefined); $('#brief-page').hidden = true;
-    nextButton.textContent = '▶▶'; nextButton.classList.remove('start'); nextButton.setAttribute('aria-label', '다음');
+    nextButton.textContent = NEXT_HINT; nextButton.classList.remove('start'); nextButton.setAttribute('aria-label', '다음');
   }
   $('#brief-tabs').replaceChildren(...WEEKS.slice(0, reached).map(({ week: number }) => {
     const tab = document.createElement('button');
@@ -276,6 +277,12 @@ export function openBriefing(week, texts, reached, onTab, picks = []) {
 
 fillBrief(WEEKS[0], [], 1, () => {});
 nextButton.addEventListener('click', forward);
+// 2026-12-10 사용자 요청: 확인 버튼 대신 브리핑 화면의 빈 곳을 누르면 넘어간다 (구석의 작은 안내 = #intro-next, 키보드 Enter 도 그대로).
+// 주차 탭 같은 다른 버튼을 누를 때는 넘기지 않는다. 안내를 누른 것처럼 처리해 ORI 동작(holo-intro.js)도 같이 일어난다
+brief.addEventListener('click', event => {
+  if (event.target.closest('button, a, input, select, textarea, [role="tab"]')) return;
+  nextButton.click();
+});
 
 document.getElementById('boot')?.remove(); // index.html 의 '불러오는 중' 첫 화면 (여기부터는 접속 영상 화면이 대신 덮는다)
 if (new URLSearchParams(window.startParams ?? location.search).get('intro') === '0') {

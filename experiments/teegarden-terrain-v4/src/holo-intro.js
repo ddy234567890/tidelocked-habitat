@@ -162,7 +162,8 @@ if (view) {
   // 숫자 · '관측 메모' 처럼 짚어 볼 말이 있으면 패널을 펼치고 글 쪽으로 몸을 돌려 그 줄을 형광펜처럼 밝힌다 (기상 캐스터처럼)
   document.addEventListener('ori:line', ({ detail: { text, el } }) => {
     oriHolo.setMood(oriMood(text), 4);
-    if (ORI_POINT.test(text)) { el.classList.add('ori-point'); oriHolo.point(2.8); }
+    // 이름의 숫자(ORI-07)는 짚을 거리가 아니어서 빼고 본다
+    if (ORI_POINT.test(text.replace(/ORI-07/g, ''))) { el.classList.add('ori-point'); oriHolo.point(2.8); }
   });
   const briefEl = document.querySelector('#intro-brief');
   if (briefEl) new MutationObserver(() => oriHolo.setWings(briefEl.classList.contains('bs-launch') || briefEl.classList.contains('bs-ori-out') ? 1 : 0)).observe(briefEl, { attributes: true, attributeFilter: ['class'] });
