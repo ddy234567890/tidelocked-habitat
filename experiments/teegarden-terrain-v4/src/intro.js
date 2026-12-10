@@ -59,6 +59,16 @@ function finish() {
   hud.querySelector('.site')?.focus({ preventScroll: true });
 }
 function later(ms, run) { timers.push(setTimeout(run, ms)); }
+// 브리핑 등장 (2026-12-10 사용자 요청): 화면이 넘어오면 바로 뜨지 않고 잠깐 텀 → ORI 가 왼쪽 아래에서 날아와 떠오르고
+// → WEEK 탭 · 대사 칸 · 버튼이 오른쪽에서 샥샥 들어온 뒤 글자가 찍힌다 (holo-intro.css .bs-enter). 글자 찍기를 시작할 때(ms)를 돌려준다
+let typeDelay = 0;
+function enter(wait) {
+  if (reduced) return 0;
+  brief.style.setProperty('--enter', wait + 'ms');
+  brief.classList.remove('bs-enter'); void brief.offsetWidth; brief.classList.add('bs-enter');
+  clearTimeout(enter.timer); enter.timer = setTimeout(() => brief.classList.remove('bs-enter'), wait + 2400);
+  return wait + 1650;
+}
 function stopMotion() { timers.forEach(clearTimeout); timers = []; const done = settle; settle = null; done?.(); }
 // 2026-12-01: 한 장에 한 번만 누르게. 설명이 끝나면 메모는 저절로 적히고,
 // 아직 움직이는 중에 누르면 그 장(설명 + 메모)을 한꺼번에 끝까지 보여 준다
@@ -79,6 +89,7 @@ function showBrief() {
   brief.hidden = false;
   if (reduced) travel.hidden = true;
   else { travel.classList.add('leaving'); setTimeout(() => { travel.hidden = true; travel.classList.remove('leaving'); }, 900); }
+  typeDelay = enter(900); // 이동 화면이 걷히고 잠깐 뒤 ORI 등장
   if (pages) showPage(page); // 보이고 나서야 행성 위치를 잴 수 있다
   else showPlanetMarks($('#brief-art'), undefined);
   nextButton.focus();
@@ -99,8 +110,8 @@ function paragraphs(texts, cls) {
 }
 /** ORI 대사를 한 줄씩 타자로 찍는다 (2026-12-10 사용자 요청). 글자마다 ORI 전자음(bgm.js sfx.chirp),
  *  줄을 찍기 시작할 때마다 'ori:line' 을 보내 ORI 표정 · 짚기를 바꾼다 (holo-intro.js). 다 찍히면 onDone. 누르면 settle 로 바로 끝 */
-function typeLines(items, onDone) {
-  let at = 0;
+function typeLines(items, onDone, startAt = 0) {
+  let at = startAt;
   items.forEach(({ el, text }, n) => {
     const chars = [...text];
     later(at, () => {
@@ -155,7 +166,8 @@ function showPage(index, { instant = false } = {}) {
   // 첫마디도 설명 줄도 한 글자씩 (2026-12-10: 설명 줄도 떠오르는 대신 타자로, 소리는 ORI 전자음). 다 찍히면 메모는 저절로
   say.textContent = '';
   lines.forEach(line => line.classList.add('wait'));
-  typeLines([{ el: say, text: current.say }, ...lines.map((el, i) => ({ el, text: current.lines[i] }))], () => writeMemo());
+  typeLines([{ el: say, text: current.say }, ...lines.map((el, i) => ({ el, text: current.lines[i] }))], () => writeMemo(), typeDelay);
+  typeDelay = 0;
 }
 
 /** 강의 한 장의 ② 메모. 2026-12-02: 안내 멘트가 아래 칸으로 들어가며 메모 줄은 쓰지 않는다 (사용자 요청) */
@@ -227,7 +239,8 @@ function fillBrief(week, texts, reached, onTab, picks) {
     $('#brief-report').replaceChildren();
     if (!reduced && !brief.hidden) { // 2026-12-10: 2주차부터도 타자로 찍는다
       lineEls.forEach(line => line.classList.add('wait')); $('#brief-bubble').textContent = '';
-      typeLines([{ el: $('#brief-bubble'), text: week.brief }, ...lineEls.map((el, i) => ({ el, text: lines[i] }))]);
+      typeLines([{ el: $('#brief-bubble'), text: week.brief }, ...lineEls.map((el, i) => ({ el, text: lines[i] }))], null, typeDelay);
+      typeDelay = 0;
     }
     showPlanetMarks($('#brief-art'), undefined); $('#brief-page').hidden = true;
     nextButton.textContent = '▶▶'; nextButton.classList.remove('start'); nextButton.setAttribute('aria-label', '다음');
@@ -250,6 +263,7 @@ export function openBriefing(week, texts, reached, onTab, picks = []) {
     if (intro.hidden) {
       intro.classList.add('bs-wide'); document.body.classList.add('bs-hold', 'bs-wide');
       document.dispatchEvent(new CustomEvent('brief:wide'));
+      typeDelay = enter(2300); // 시야가 물러나는 2.4초가 거의 끝날 때 ORI 등장 (main.js briefWide)
     }
     intro.hidden = false; travel.hidden = true; brief.hidden = false;
     fillBrief(week, texts, reached, onTab, picks);

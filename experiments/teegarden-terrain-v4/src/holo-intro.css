@@ -267,8 +267,24 @@ body.bs-wide #canvas-host{-webkit-mask-image:radial-gradient(ellipse 62% 68% at 
 @keyframes ori-point{to{background-size:100% 100%}}
 @media (prefers-reduced-motion:reduce){#intro-brief .ori-point{animation:none;background-size:100% 100%}#intro-brief .typing::after{animation:none}}
 
-/* ── 2026-12-10 사용자 요청: 대사 칸 가운데 정렬 — 시안 B(ORI 와 대사를 한 덩어리로 화면 가운데에, ▶▶ 는 오른쪽 끝)로 정함 ── */
-#intro-brief .brief-body:has(.bx-ori.has-holo){justify-content:center!important;position:relative}
-#intro-brief .bx-ori.has-holo ~ .bubble.bx-say{flex:0 1 auto!important;width:auto!important;max-width:min(720px,48vw)!important}
-#intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{justify-content:center;padding-left:0!important}
-#intro-brief .brief-body:has(.bx-ori.has-holo) .next{position:absolute!important;right:28px;top:50%;margin-top:-24px}
+/* ── 2026-12-10 사용자 요청: 대사 칸 가운데 정렬 — 시안 B(ORI 와 대사를 한 덩어리로 가운데, ▶▶ 는 오른쪽 끝) ──
+   · 대사 칸 너비를 글 길이와 상관없이 고정(680px, 좁으면 줄어듦) → 글자가 찍혀도 묶음이 다시 가운데 맞춰지며 로봇이 밀리지 않는다
+   · 오른쪽에 버튼 자리(가장 긴 '확인했어요 → 선택 시작' 기준)를 비워 두고 그 나머지에서 가운데 → 어떤 화면에서도 버튼과 글이 겹치지 않는다
+   · 로봇과 대사 사이는 띄운다 */
+#intro-brief .brief-body:has(.bx-ori.has-holo){justify-content:center!important;position:relative;padding-right:calc(var(--next-room) + 44px)!important;--next-room:270px}
+#intro-brief .bx-ori.has-holo{margin-right:clamp(40px,5vw,96px)!important}
+#intro-brief .bx-ori.has-holo ~ .bubble.bx-say{flex:0 1 680px!important;width:auto!important;max-width:none!important;min-width:0}
+#intro-brief .brief-box:has(.bx-ori.has-holo) .tabs{justify-content:center;padding:0 calc(270px + 44px) 0 0!important}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .next{position:absolute!important;right:28px;top:50%;margin-top:-24px;max-width:var(--next-room)}
+#intro-brief .brief-body:has(.bx-ori.has-holo) .brief-page{position:absolute;right:28px;top:calc(50% - 48px);margin:0}
+/* 브리핑 등장 (2026-12-10 사용자 요청, intro.js enter): --enter 만큼 텀 → ORI 가 왼쪽 아래에서 날아와 살짝 지나쳤다 떠올라 자리 잡음
+   → WEEK 탭 · 대사 칸 · 쪽수 · 버튼이 오른쪽에서 차례로 샥샥 */
+#intro-brief.bs-enter .bx-ori{animation:ori-fly-in 1.15s cubic-bezier(.2,.75,.25,1) var(--enter,0ms) both}
+@keyframes ori-fly-in{0%{opacity:0;transform:translate(-38vw,22vh) scale(.55) rotate(-8deg)}55%{opacity:1;transform:translate(2vw,-3vh) scale(1.04) rotate(2deg)}100%{opacity:1;transform:none}}
+#intro-brief.bs-enter .brief-box .tabs{animation:brief-slide .55s cubic-bezier(.2,.8,.2,1) calc(var(--enter,0ms) + 750ms) both}
+#intro-brief.bs-enter .bubble.bx-say{animation:brief-slide .6s cubic-bezier(.2,.8,.2,1) calc(var(--enter,0ms) + 850ms) both!important}
+#intro-brief.bs-enter .brief-page{animation:brief-slide .5s cubic-bezier(.2,.8,.2,1) calc(var(--enter,0ms) + 1000ms) both}
+#intro-brief.bs-enter .next{animation:brief-slide .5s cubic-bezier(.2,.8,.2,1) calc(var(--enter,0ms) + 1050ms) both}
+#intro-brief.bs-enter .brief-picks{animation:brief-fade .6s ease-out calc(var(--enter,0ms) + 500ms) both}
+@keyframes brief-slide{0%{opacity:0;transform:translateX(90px);filter:brightness(1.8)}100%{opacity:1;transform:none;filter:none}}
+@keyframes brief-fade{0%{opacity:0}100%{opacity:1}}
