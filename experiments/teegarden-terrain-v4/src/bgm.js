@@ -19,7 +19,13 @@ const TRACKS = {
   good: { src: 'web/bgm-event-good.mp3', volume: 0.22 },
   // ④ 나쁜 사건 곡 「Tidelocked Negative Impact 20s」 (2026-12-05 사용자 요청). 원본 -16 LUFS → 0.28 로 플레이 곡과 비슷하게(약 -27)
   bad: { src: 'web/bgm-event-bad.mp3', volume: 0.28 },
+  // ⑤ 엔딩 곡 (2026-12-12 사용자 요청). 결말 번호(E1~E5)마다 하나씩, 한 번만 튼다(반복 없음)
+  //    E1 생존 실패 「Ending V2 01 Last Breath」 (1분). 원본 -12 LUFS → 0.2 로 약 -26 (플레이 곡보다 조금 또렷하게)
+  E1: { src: 'web/bgm-ending-1.mp3', volume: 0.2, loop: false },
 };
+// 엔딩: 화면이 비워지면(body.ending-mode) 플레이 곡이 3초 동안 줄어 멈추고, 그 결말의 곡이 있으면 다 줄어든 뒤(ENDING_DELAY)
+//   처음부터 서서히(ENDING_IN) 시작한다. 곡이 끝나면 그대로 조용해진다. ending.js 가 bgm.ending(결말 번호) 를 알려 준다
+const ENDING_DELAY = 3, ENDING_IN = 2;
 // 돌발 상황 곡(좋은 소식 ③ · 나쁜 사건 ④): 사건 카드가 뜰 때 플레이 곡을 빨리 줄이고(EVENT_IN) 사건 곡을 처음부터 튼다.
 // 대응을 고르면 사건 곡은 서서히 줄고 플레이 곡이 서서히 돌아온다(EVENT_BACK). 플레이 곡은 멈추지 않고 소리만 줄여 두어 하던 자리에서 이어진다.
 // 제한 시간이 있든 없든 대응을 고를 때(시간 초과 포함)까지만. 곡이 20초라 제한 시간과 맞지만, 카드를 오래 두면(기록장을 보는 동안 등) 끊기지 않게 반복한다.
@@ -42,7 +48,7 @@ function context() {
  *  2026-12-02 수정: Safari 에서 접속 곡이 플레이 곡과 겹쳐 계속 들렸다 → 소리 크기를 브라우저 예약 기능(automation)에 맡기지 않고
  *  직접 조금씩 바꾸고, 곡이 끝나면(kill) 재생을 멈추고 연결을 끊어 다시는 소리가 나지 않게 한다 */
 const decoded = {}; // 같은 곡을 여러 번 틀 때(돌발 상황 곡) 다시 받지 않게 풀어 둔 소리를 모아 둔다
-function makeTrack({ src, volume }) {
+function makeTrack({ src, volume, loop = true }) {
   let wanted = false, dead = false, held = false, gain = null, source = null, buffer = null, loading = null, fallback = null, timer = 0, current = 0;
   const load = () => loading ??= (async () => {
     try {
@@ -55,7 +61,7 @@ function makeTrack({ src, volume }) {
       gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination);
     } catch {
       buffer = null; gain = null;
-      fallback = new Audio(src); fallback.loop = true; fallback.preload = 'auto'; fallback.volume = 0;
+      fallback = new Audio(src); fallback.loop = loop; fallback.preload = 'auto'; fallback.volume = 0;
     }
   })();
   const level = () => wanted && !dead && !held && !muted && !document.hidden ? volume : 0;
@@ -72,7 +78,7 @@ function makeTrack({ src, volume }) {
     if (dead) return;
     const to = level();
     if (gain && to > 0 && !source) {
-      source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
+      source = ctx.createBufferSource(); source.buffer = buffer; source.loop = loop;
       source.connect(gain); source.start();
     }
     if (gain && to > 0 && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
@@ -138,6 +144,23 @@ function toEnding() {
   if (stage === 'ended') return;
   stage = 'ended'; button.hidden = true;
   access.kill(); play.stop(FADE_OUT); eventTrack?.stop(FADE_OUT); eventTrack = null;
+  if (endingCode) startEndingTrack();
+}
+// 엔딩 곡: ending.js 의 showEnding 이 결말이 정해지자마자 bgm.ending('E1') 을 부른다 (화면 비우기 바로 앞)
+let endingCode = null, endingTrack = null, endingTimer = 0;
+function ending(code) {
+  if (endingCode) return;
+  endingCode = code;
+  if (TRACKS[code]) makeTrack(TRACKS[code]).load(); // 플레이 곡이 줄어드는 동안 미리 받아 둔다
+  if (stage === 'ended') startEndingTrack();
+}
+function startEndingTrack() {
+  const info = TRACKS[endingCode];
+  if (!info || endingTrack || endingTimer) return;
+  endingTimer = setTimeout(() => {
+    endingTrack = makeTrack(info); endingTrack.start(ENDING_IN);
+    button.hidden = false; // 엔딩 곡이 나오는 동안은 끄기 버튼을 다시 보인다
+  }, ENDING_DELAY * 1000);
 }
 
 // 막혔던 소리는 다음 클릭·키 입력 때 다시 튼다 (사용자 동작 안에서 resume/play 해야 풀린다)
@@ -145,8 +168,8 @@ function toEnding() {
 //   Safari 가 인정하는 click·mousedown·touchend·keydown 에서도 풀고, BGM 을 꺼 둔 상태나 프롤로그 중에도 소리 장치(효과음용)는 늘 풀어 둔다
 function unlock() {
   if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
-  if (muted || stage === 'before' || stage === 'ended') return;
-  access.unlock(); play.unlock(); eventTrack?.unlock();
+  if (muted || stage === 'before' || (stage === 'ended' && !endingTrack)) return;
+  access.unlock(); play.unlock(); eventTrack?.unlock(); endingTrack?.unlock();
 }
 const UNLOCK_EVENTS = ['pointerdown', 'mousedown', 'touchend', 'click', 'keydown'];
 function listenFor(win) { for (const type of UNLOCK_EVENTS) win.addEventListener(type, unlock, true); }
@@ -173,7 +196,7 @@ new MutationObserver(() => { if (document.body.classList.contains('ending-mode')
   .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 // 다른 탭으로 가면 잠깐 줄이고, 돌아오면 다시 키운다
-document.addEventListener('visibilitychange', () => { const s = document.hidden ? 0.4 : 1.2; access.apply(s); play.apply(s); eventTrack?.apply(s); });
+document.addEventListener('visibilitychange', () => { const s = document.hidden ? 0.4 : 1.2; access.apply(s); play.apply(s); eventTrack?.apply(s); endingTrack?.apply(s); });
 
 // ── 소리 끄기 버튼 · M 키 ──
 const button = document.createElement('button');
@@ -187,11 +210,11 @@ const show = () => {
 function toggle() {
   muted = !muted;
   try { sessionStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* 저장 안 됨 */ }
-  show(); access.apply(0.6); play.apply(0.6); eventTrack?.apply(0.6);
+  show(); access.apply(0.6); play.apply(0.6); eventTrack?.apply(0.6); endingTrack?.apply(0.6);
 }
 button.addEventListener('click', toggle);
 addEventListener('keydown', e => {
-  if (stage === 'before' || stage === 'ended' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (stage === 'before' || (stage === 'ended' && !endingTrack) || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
   if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); toggle(); }
 });
@@ -379,5 +402,5 @@ listenClicks(window);
 window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenClicks(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
 
 // 확인용: 콘솔에서 bgm.stage, bgm.level, bgm.toggle()
-window.bgm = { toggle, eventStart, eventEnd, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
-  get level() { return 'access ' + access.level + ' / play ' + play.level + (eventTrack ? ' / event ' + eventTrack.level : ''); } };
+window.bgm = { toggle, eventStart, eventEnd, ending, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
+  get level() { return 'access ' + access.level + ' / play ' + play.level + (eventTrack ? ' / event ' + eventTrack.level : '') + (endingTrack ? ' / ending ' + endingTrack.level : ''); } };
