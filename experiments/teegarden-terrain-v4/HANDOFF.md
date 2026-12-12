@@ -330,7 +330,7 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 - 2026-11-28 (9) 전개도 다듬기: 영향 선은 공중으로 솟았다 꺾이지 않고 바닥에 붙어 그림자 가장자리끼리 부드럽게 휘어 흐른다 (번갈아 살짝 휘어 겹치지 않게). 토큰은 그림자에서 가는 점선 기둥으로 선다. 마우스로 끌면 둘러보기 (좌우 = 돌기 ±63°, 위아래 = 내려다보는 각도), '전체' 단추가 각도도 되돌린다. 토큰 정보는 화면 왼쪽 아래에 붙어 뜨고 그동안 순위 목록은 숨는다.
 - 2026-11-28 (10) 둘러보기는 돌리기가 아니라 **좌우로 밀기** (끌면 카메라가 시간 줄을 따라 옆으로). 토큰마다 **득실**: relations.js balanceFor = 그 선택의 게이지 효과 합 (매주 효과 × 남은 주 수), 득이 더 많으면 파랑·+, 실이 더 많으면 주황·−, 차이 2 미만은 회색·=. 이름 아래 '단계 · 득 +n 실 −n', 정보창에 득실 막대. 빨강·초록 대신 파랑·주황 (CLAUDE.md 색 규칙). 시험 relations.test.js.
 - 2026-11-28 (11) 거품 지도 보기를 지웠다 (fieldNotes.js 는 전개도만, field-notes.css 의 거품·옛 노드 규칙도 정리). 지난 선택 단추는 선지판 머리줄의 '▤ 지난 선택' 글 단추 대신 **노드 셋이 이어진 아이콘 단추** (.fn-open, hexBoard.js 가 만들어 현장 화면 오른쪽 아래 = 예전 단면 보기 자리에 둔다, 단면 보기 줄은 그 왼쪽으로 52px 비킨다, 행성 보기에서도 보인다, 돌발 상황 중엔 숨는다). 튜토리얼(guide.js)에 '지난 선택 돌아보기' 단계를 결정 버튼 앞에 더했다 (11단계, 처음엔 창이 비어 누르게 하지 않음). '지금 할 일' 단계의 옛 ▤ 안내 문구는 지웠다.
-- 2026-12-01 접속 화면(public/web/prologue-access.html): 로그인 뒤 관측 화면이 열리면 가운데에 '드래그해서 이주 적합 행성을 찾으세요.' (Neo둥근모, public/web/fonts/neodgm.ttf — ASSETS.md 기록), 지구 둘레가 푸르게 숨 쉬듯 빛난다(#earthRing, 매 장면 지구 화면 위치에 맞춘다). 처음 끌거나 다른 행성으로 이동하면 둘 다 사라지고 다시 뜨지 않는다 (접속 종료 후 다시 들어오면 다시). 행성 기록 창: 세계관 설명(sc.text)을 이름 바로 밑에 푸른빛(#73A8FF, Neo둥근모)으로, 수치 줄과 천체 설명은 13px 로 줄였다.
+- 2026-12-01 접속 화면(public/web/prologue-access.html): 로그인 뒤 관측 화면이 열리면 가운데에 '드래그해서 이주 적합 행성을 찾으세요.' (Neo둥근모, public/web/fonts/neodgm.woff2 — ASSETS.md 기록), 지구 둘레가 푸르게 숨 쉬듯 빛난다(#earthRing, 매 장면 지구 화면 위치에 맞춘다). 처음 끌거나 다른 행성으로 이동하면 둘 다 사라지고 다시 뜨지 않는다 (접속 종료 후 다시 들어오면 다시). 행성 기록 창: 세계관 설명(sc.text)을 이름 바로 밑에 푸른빛(#73A8FF, Neo둥근모)으로, 수치 줄과 천체 설명은 13px 로 줄였다.
 - 2026-12-01 (2) 안내 문구는 끌면 2.2초에 걸쳐 천천히 사라진다. 지구 테두리 빛을 더 밝고 넓게. 세계관 설명은 다른 글과 같은 UniPix 글꼴로, 이름보다 작게(14px, 좁은 화면 13px) 번짐 없이 옅은 푸른빛. b · c 행성 카드(가리키면 뜨는 카드 포함)도 설명을 이름 바로 밑에 같은 모양으로.
 - 2026-12-01 (3) 접속 화면 b · c 기록 카드: 난이도 줄을 맨 위(ESI 위)로, 쉬움은 초록빛 · 어려움은 붉은빛 테두리 글자 (CLAUDE.md 색 규칙 예외로 기록).
 - 2026-12-01 (4) 접속 화면 안내 글: 아래 '드래그: 시점 회전 · 휠: 거리 조절' 같은 안내는 끌기 · 누르기 · 휠 · 키를 쓰면 2.2초에 걸쳐 사라지고, 글이 바뀔 때(이동 · 궤도 선회 등) 다시 나타난다 (setHint · fadeHint). 가운데 이동 표시(#warp)도 1.8초에 걸쳐 천천히 사라진다.
@@ -380,7 +380,7 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 
 ## 엔딩 아카이브 (2026-12-06, 브랜치 claude/ending-archive)
 사람들이 받은 결과 카드를 우주에 결말별 은하로 모아 보는 공개 페이지. 배포 주소: `…/tidelocked-habitat/archive/`
-- 페이지: `public/archive/index.html` (three.js는 cdnjs, 글꼴은 `../web/fonts/neodgm.ttf`, 포인터는 `cursor.css`(src/cursor.css 복사본) + `../web/cursor-glow.js`)
+- 페이지: `public/archive/index.html` (three.js는 cdnjs, 글꼴은 `../web/fonts/neodgm.woff2`, 포인터는 `cursor.css`(src/cursor.css 복사본) + `../web/cursor-glow.js`)
 - 고정 데이터: `public/archive/steps.json`(선지 이름·아이콘) · `samples.json`(예시 카드). 선지를 바꾸면 `node scripts/build-archive-data.mjs`로 다시 만든다
 - 실제 기록: 구글 시트 + Apps Script (`archive-server/Code.gs`, 설치 순서는 `archive-server/README.md`). 주소는 `public/archive/config.json`의 `endpoint`
 - 게임 쪽: 엔딩 단추 '아카이브에 기록 남기기' (`src/archive.js`, 기록 모양은 `src/archiveRecord.js`). endpoint가 비어 있으면 단추가 숨는다. 보낸 뒤에는 `archive/#r1234abcd` 링크로 그 카드를 연다
