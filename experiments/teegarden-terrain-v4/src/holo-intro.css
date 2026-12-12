@@ -369,3 +369,10 @@ body.bs-wide #canvas-host{-webkit-mask-image:radial-gradient(ellipse 62% 68% at 
 @media (max-width:760px),(max-height:560px){#intro-brief .brief-board{display:none!important}}
 #intro-brief.bs-launch .brief-board{opacity:0;transition:opacity .5s ease}
 @media (prefers-reduced-motion:reduce){#intro-brief .brief-board.bd-in{animation:none}#intro-brief .bd-part{transition:none}#intro-brief .bd-heat,#intro-brief .bd-gap,#intro-brief .bd-eye,#intro-brief .bd-orbit-spin{animation:none}}
+
+/* ── 2026-12-13 사용자 요청: 지난 주차 선택 줄이 ORI 와 겹침 ──
+   5주차쯤 되면 고른 토큰이 많아 화면 가로 전체로 퍼져 왼쪽 것들이 ORI 몸 위에 겹쳤다.
+   → ORI 가 있을 때는 토큰 줄을 대사 글자가 시작하는 자리(ORI 오른쪽)부터 놓는다. 자리가 모자라면 위로 한 줄 더 쌓인다.
+   대사 칸 왼쪽 = 가운데 + (ORI 너비 + 사이 간격 − 대사 칸 680px) / 2 (위 '시안 B' 의 크기와 같은 식) */
+#intro-brief:has(.bx-ori.has-holo) .brief-picks{justify-content:flex-start;
+  padding-left:max(24px,calc(50% + min(380px,58vh) * .4 + clamp(40px,5vw,96px) / 2 - 340px));padding-right:24px}
