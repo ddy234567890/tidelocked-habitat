@@ -22,6 +22,13 @@ const TRACKS = {
   // ⑤ 엔딩 곡 (2026-12-12 사용자 요청). 결말 번호(E1~E5)마다 하나씩, 한 번만 튼다(반복 없음)
   //    E1 생존 실패 「Ending V2 01 Last Breath」 (1분). 원본 -12 LUFS → 0.2 로 약 -26 (플레이 곡보다 조금 또렷하게)
   E1: { src: 'web/bgm-ending-1.mp3', volume: 0.2, loop: false },
+  //    볼륨은 다섯 곡 모두 약 -26 LUFS 로 맞춤 (원본 크기가 서로 달라 값이 다르다)
+  //    E2 수용 준비 미달 「Ending V2 02 Departing Orbit」 (원본 -11.2) · E3 시한부 정착 「Ending V2 03 Borrowed Time」 (-16.8)
+  //    E4 취약한 정착 「Ending V2 04 Fragile Habitat」 (-14.3) · E5 안정적 이주 「Ending V2 05 First Village」 (-12.5). 모두 1분
+  E2: { src: 'web/bgm-ending-2.mp3', volume: 0.18, loop: false },
+  E3: { src: 'web/bgm-ending-3.mp3', volume: 0.35, loop: false },
+  E4: { src: 'web/bgm-ending-4.mp3', volume: 0.26, loop: false },
+  E5: { src: 'web/bgm-ending-5.mp3', volume: 0.21, loop: false },
 };
 // 엔딩: 화면이 비워지면(body.ending-mode) 플레이 곡이 3초 동안 줄어 멈추고, 그 결말의 곡이 있으면 다 줄어든 뒤(ENDING_DELAY)
 //   처음부터 서서히(ENDING_IN) 시작한다. 곡이 끝나면 그대로 조용해진다. ending.js 가 bgm.ending(결말 번호) 를 알려 준다
