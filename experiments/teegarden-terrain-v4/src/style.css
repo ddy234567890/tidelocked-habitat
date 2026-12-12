@@ -1,6 +1,6 @@
 /* 화면 디자인: 팀 디자인 캔버스 「1주차 화면 3종」 (이동 중 · 브리핑 · 결정).
    비트맵 글꼴 + 파랑 계열 + 이중 테두리 창 + 주사선. 색은 아래 토큰으로만 쓴다 */
-@font-face{font-family:"Terrarum Sans Bitmap";src:url("./assets/fonts/terrarum-sans-bitmap.woff") format("woff");font-display:swap}
+@font-face{font-family:"Terrarum Sans Bitmap";src:url("./assets/fonts/terrarum-sans-bitmap.woff2") format("woff2");font-display:swap}
 :root{color-scheme:dark;
   /* 팀 화면 토큰 (저장소 CLAUDE.md '색') 으로 맞춤 — 2026-11-11 */
   --bg0:#02040C;--bg1:#03081A;--panel:#03081A;--head:#1450D8;--soft:#0A1A44;
