@@ -28,7 +28,7 @@ function cover(g, img, x, y, w, h, focusY = 0.5) {
 
 /**
  * 카드를 그려 Blob 으로 돌려준다.
- * r: { planetName, code: { n, name }, title, line, values, labels, keys, lowest, url }
+ * r: { planetName, code: { n, name }, title, line, values, labels, keys, lowest, url, researcher? }
  */
 export async function drawCard(r) {
   const W = 1080, H = 1350, M = 80, c = document.createElement('canvas');
@@ -79,6 +79,8 @@ export async function drawCard(r) {
     g.fillStyle = warm ? C.gold : C.hi; g.fillRect(x, y + 14, (col - 28) * v / 100, 4);
   });
 
-  text(r.url, M, H - 64, 16, C.sub);
+  // 인스타 카드: 주소 대신 연구원 이름을 또렷하게 (2026-12-13)
+  if (r.researcher) text(`${r.researcher} 연구원의 탐사기록`, M, H - 64, 26, C.hi);
+  else text(r.url, M, H - 64, 16, C.sub);
   return new Promise(resolve => c.toBlob(resolve, 'image/png'));
 }
