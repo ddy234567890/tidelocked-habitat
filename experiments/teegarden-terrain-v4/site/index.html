@@ -176,38 +176,36 @@ section{position:relative;z-index:1}
   #planets .cap p{position:static;transform:none;width:auto;text-align:center;padding:0 12px}}
 </style>
 <style>
-/* 실제 자료 토글 (2026-12-13 사용자 요청): 관측 자료 · 근거 구분 · 참고 문헌을 펼쳐 보는 자료표. 숫자는 NASA 외계행성 아카이브 · 논문 값만 (데이터 담당 정리) */
-.truth{max-width:1080px;margin:clamp(40px,6vw,72px) auto 0;padding:0 max(6vw,24px);display:grid;gap:10px;position:relative;z-index:2}
-.truth details{border:1px solid var(--k2);background:rgba(0,0,8,.86)}
-.truth summary{list-style:none;cursor:var(--cur-pointer,pointer);display:grid;grid-template-columns:auto auto 1fr auto;align-items:baseline;gap:14px;padding:16px 20px}
+/* 실제 데이터 출처 (2026-12-13 사용자 요청): '어디서 가져왔는지'가 가장 먼저 보이게. 출처 카드는 항상 보이고, 자세한 값만 토글로 펼친다.
+   숫자는 NASA 외계행성 아카이브 · 논문 값만 (데이터 담당 정리) */
+.truth{max-width:1080px;margin:clamp(48px,7vw,88px) auto 0;padding:0 max(6vw,24px);position:relative;z-index:2}
+.truth .lead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.truth .badge{font-size:13px;letter-spacing:.12em;color:var(--k0);background:var(--t1);padding:2px 10px}
+.truth .lead p{font-size:clamp(17px,1.7vw,20px);color:var(--t1)}
+.truth .srcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--k2);border:1px solid var(--k2);margin-top:22px}
+.truth .srcs a,.truth .srcs div{display:flex;flex-direction:column;gap:6px;background:rgba(0,0,8,.88);padding:20px 20px 18px;text-decoration:none;color:inherit}
+.truth .srcs small{font-size:12px;letter-spacing:.06em;color:var(--t3)}
+.truth .srcs h3{font-weight:normal;font-size:18px;line-height:1.35;color:var(--t1)}
+.truth .srcs p{font-size:14px;line-height:1.6;color:var(--t2);flex:1}
+.truth .srcs span.go{font-size:13px;color:var(--t3)}
+.truth .srcs a:hover h3,.truth .srcs a:focus-visible h3{text-shadow:0 0 2px rgba(220,227,242,.5),0 0 10px rgba(127,162,250,.6)}
+.truth .srcs a:hover span.go,.truth .srcs a:focus-visible span.go{color:var(--t1)}
+.truth .srcs a:focus-visible{outline:1px solid var(--t2);outline-offset:-1px}
+.truth details{margin-top:10px;border:1px solid var(--k2);background:rgba(0,0,8,.86)}
+.truth summary{list-style:none;cursor:var(--cur-pointer,pointer);display:flex;align-items:center;gap:12px;padding:14px 20px;font-size:15px;color:var(--t2)}
 .truth summary::-webkit-details-marker{display:none}
 .truth summary::before{content:"▸";color:var(--t3);transition:transform .25s;display:inline-block}
-.truth details[open] summary::before{transform:rotate(90deg);color:var(--t1)}
-.truth summary .no{font-size:12px;letter-spacing:.14em;color:var(--t3)}
-.truth summary .tt{font-size:17px;color:var(--t1)}
-.truth summary .src{font-size:12px;letter-spacing:.06em;color:var(--t3);text-align:right}
-.truth summary:hover .tt,.truth summary:focus-visible .tt{text-shadow:0 0 2px rgba(220,227,242,.5),0 0 10px rgba(127,162,250,.6)}
-.truth summary:focus-visible{outline:1px solid var(--t3);outline-offset:-1px}
+.truth details[open] summary::before{transform:rotate(90deg)}
+.truth summary:hover,.truth summary:focus-visible{outline:none;color:var(--t1)}
 .truth .body{padding:2px 20px 22px;border-top:1px solid var(--line);color:var(--t2);font-size:14px;line-height:1.7}
-.truth .meta{display:flex;flex-wrap:wrap;gap:4px 22px;padding:14px 0 4px;font-size:13px;color:var(--t2)}.truth .meta b{font-weight:normal;color:var(--t1)}.truth .meta i{font-style:normal;color:var(--t3);margin-right:6px}
-.truth .tbl{overflow-x:auto}
-.truth table{border-collapse:collapse;width:100%;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums}
-.truth th,.truth td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;font-weight:normal;vertical-align:baseline}
-.truth thead th{color:var(--t3);font-size:12px;letter-spacing:.08em;white-space:nowrap;border-bottom-color:var(--k2)}.truth thead th.c{color:var(--or)}
-.truth td{color:var(--t1);white-space:nowrap}.truth td.k{color:var(--t2);white-space:normal}.truth td.sym{color:var(--t3);font-size:13px}
-.truth td small{color:var(--t3);font-size:12px;margin-left:4px}
-.truth .ref{color:var(--t3);font-size:11px;vertical-align:super;margin-left:2px}
-.truth .tag{display:inline-block;margin:0;opacity:1;font-size:11px;letter-spacing:.06em;padding:0 6px;border:1px solid var(--k2);color:var(--t1)}
-.truth .tag.mod{border-style:dashed;color:var(--t2)}.truth .tag.set{border-color:var(--or);color:var(--or)}
-.truth .gl{margin-top:14px;display:grid;gap:2px;font-size:12px;color:var(--t3)}.truth .gl b{font-weight:normal;color:var(--t2)}
-.truth ol{margin:12px 0 0;padding-left:28px;font-size:13px;color:var(--t2)}.truth ol li+li{margin-top:6px}.truth ol li::marker{color:var(--t3)}
-.truth ol em{font-style:normal;color:var(--t1)}
-.truth a{color:var(--t2);text-underline-offset:3px}.truth a:hover{color:var(--t1)}
-@media(max-width:640px){.truth summary{grid-template-columns:auto 1fr;padding:14px 16px;gap:4px 10px}.truth summary .no{grid-column:2}.truth summary .tt{grid-column:2;font-size:15px}.truth summary .src{display:none}
-  .truth .body{padding:2px 14px 18px}.truth th,.truth td{padding:7px 6px}.truth table{font-size:13px}
-  .truth .t1 th:nth-child(2),.truth .t1 td.sym{display:none} /* 좁은 화면: 기호 칸은 빼고 b · c 값이 한눈에 */
-  .truth td{white-space:normal}.truth td.k{width:36%}.truth td small{display:block;margin-left:0}
-  .truth .meta{display:grid;gap:2px}}
+.truth table{border-collapse:collapse;width:100%;max-width:720px;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.truth th,.truth td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;font-weight:normal}
+.truth thead th{color:var(--t3);font-size:12px;white-space:nowrap}.truth thead th.c{color:var(--or)}
+.truth td{color:var(--t1)}.truth td.k{color:var(--t2)}.truth td.s{color:var(--t3);font-size:12px}
+.truth .set{margin-top:16px;font-size:13px;color:var(--t3)}.truth .set b{font-weight:normal;color:var(--or);border:1px solid var(--or);padding:0 6px;margin-right:8px;font-size:12px}
+@media(max-width:900px){.truth .srcs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.truth .srcs{grid-template-columns:minmax(0,1fr)}.truth .srcs a,.truth .srcs div{padding:16px}
+  .truth .body{padding:2px 14px 18px}.truth th,.truth td{padding:7px 5px}.truth table{font-size:13px}.truth th.s,.truth td.s{display:none}}
 </style>
 <section id="planets" class="film">
   <div class="scene">
@@ -216,61 +214,37 @@ section{position:relative;z-index:1}
     <div class="names"><div class="pb"><small>쉬움</small><h3>Teegarden b</h3></div><div class="pc hard"><small>어려움</small><h3>Teegarden c</h3></div></div>
   </div>
   <div class="cap"><p class="pb">지구와 가장 닮은 후보예요. 처음이라면 여기서 시작하세요.</p><p class="pc">훨씬 춥고 거친 곳이에요. 대신 버텨 내면 얻는 것도 커요.</p></div>
-  <div class="truth">
+  <div class="truth" aria-labelledby="truthLead">
+    <div class="lead"><span class="badge">실제 데이터 기반</span><p id="truthLead">두 행성은 실제로 관측된 행성이에요. 게임 속 숫자는 아래 자료에서 가져왔어요.</p></div>
+    <div class="srcs">
+      <a href="https://exoplanetarchive.ipac.caltech.edu/overview/Teegarden" target="_blank" rel="noopener">
+        <small>NASA · 미국 항공우주국</small><h3>NASA 외계행성 아카이브</h3>
+        <p>두 행성의 받는 빛 · 1년 길이 · 온도 · 별까지 거리</p><span class="go">자료 보기 ↗</span></a>
+      <a href="https://arxiv.org/abs/2402.00923" target="_blank" rel="noopener">
+        <small>천문학 논문 · 2019, 2024</small><h3>CARMENES 관측팀 논문</h3>
+        <p>2019년 b · c 발견, 2024년 다시 잰 값</p><span class="go">논문 보기 ↗</span></a>
+      <a href="https://arxiv.org/abs/2510.11940" target="_blank" rel="noopener">
+        <small>기후 계산 논문 · 2025</small><h3>Teegarden b의 기후</h3>
+        <p>b의 낮 쪽 최고 약 66°C, 밤 쪽 약 12°C</p><span class="go">논문 보기 ↗</span></a>
+      <div>
+        <small>NASA · 우주 생활 기준 문서</small><h3>NASA 생명 유지 기준값</h3>
+        <p>한 사람이 하루에 쓰는 산소 약 0.84kg</p><span class="go">BVAD</span></div>
+    </div>
     <details>
-      <summary><span class="no">DATA 01</span><span class="tt">실제로 관측된 행성이에요</span><span class="src">NASA Exoplanet Archive · CARMENES</span></summary>
+      <summary>숫자 자세히 보기</summary>
       <div class="body">
-        <div class="meta"><span><i>주성</i><b>Teegarden's Star</b></span><span><i>분광형</i><b>M7.0 V</b> (작고 어두운 붉은 별)<span class="ref">[1]</span></span><span><i>거리</i><b>3.83 pc</b> (약 12.5광년)<span class="ref">[5]</span></span><span><i>발견</i><b>2019년 · 시선속도법</b><span class="ref">[1]</span></span></div>
-        <div class="tbl"><table class="t1">
-          <thead><tr><th>항목</th><th>기호 · 단위</th><th>Teegarden b</th><th class="c">Teegarden c</th></tr></thead>
+        <table>
+          <thead><tr><th></th><th>Teegarden b</th><th class="c">Teegarden c</th><th class="s">출처</th></tr></thead>
           <tbody>
-            <tr><td class="k">받는 빛</td><td class="sym">S · 지구 = 1</td><td>1.08 <small>± 0.08</small></td><td>0.35 <small>± 0.02</small></td></tr>
-            <tr><td class="k">최소 질량</td><td class="sym">M sin i · 지구 = 1</td><td>1.16 <small>+0.12 −0.11</small></td><td>1.05 <small>+0.14 −0.13</small></td></tr>
-            <tr><td class="k">공전 주기 (1년)</td><td class="sym">P · 일</td><td>4.906일 <small>± 0.0004</small></td><td>11.416일 <small>± 0.003</small></td></tr>
-            <tr><td class="k">별과의 거리</td><td class="sym">a · au</td><td>0.0259 au</td><td>0.0455 au</td></tr>
-            <tr><td class="k">평형 온도</td><td class="sym">T<sub>eq</sub> · K (°C)</td><td>277 K <small>± 5</small> <small>(약 4°C)</small></td><td>209 K <small>± 4</small> <small>(약 −64°C)</small></td></tr>
-            <tr><td class="k">반지름 · 대기</td><td class="sym">—</td><td colspan="2" style="color:var(--t3)">미관측 · 별 앞을 지나가지 않아 잴 수 없음<span class="ref">[2]</span></td></tr>
+            <tr><td class="k">받는 빛 (지구 = 1)</td><td>1.08</td><td>0.35</td><td class="s">NASA 아카이브</td></tr>
+            <tr><td class="k">1년 (별을 한 바퀴 도는 데)</td><td>약 4.9일</td><td>약 11.4일</td><td class="s">NASA 아카이브</td></tr>
+            <tr><td class="k">평형 온도 (공기 없이 별빛만 받을 때)</td><td>약 4°C</td><td>약 −64°C</td><td class="s">NASA 아카이브</td></tr>
+            <tr><td class="k">기온 (공기가 있다고 계산)</td><td>낮 최고 약 66°C · 밤 약 12°C</td><td>—</td><td class="s">기후 계산 논문</td></tr>
+            <tr><td class="k">별까지 거리</td><td colspan="2">약 12.5광년 (3.83 pc)</td><td class="s">NASA 아카이브</td></tr>
           </tbody>
-        </table></div>
-        <div class="gl">
-          <span>값 ± 오차 · 2024년 재분석 값<span class="ref">[2]</span> · °C는 K에서 273을 뺀 값</span>
-          <span><b>시선속도법</b> 행성이 끌어당겨 별이 흔들리는 것을 별빛의 색 변화로 재는 방법</span>
-          <span><b>최소 질량</b> 궤도가 기울어진 정도를 몰라 "적어도 이만큼"으로만 아는 질량</span>
-          <span><b>평형 온도</b> 공기 없이 별빛만 받는다고 쳤을 때의 온도. 실제 땅 온도는 대기에 따라 달라짐</span>
-        </div>
-      </div>
-    </details>
-    <details>
-      <summary><span class="no">DATA 02</span><span class="tt">게임 속 수치의 근거</span><span class="src">관측 · 모델 · 기준값 · 설정 구분</span></summary>
-      <div class="body">
-        <div class="tbl"><table>
-          <thead><tr><th>항목</th><th>게임 속 값</th><th>구분</th><th>근거</th></tr></thead>
-          <tbody>
-            <tr><td class="k">받는 빛 · 1년 길이 · 평형 온도</td><td>위 DATA 01 표</td><td><span class="tag">관측</span></td><td>[2] [5]</td></tr>
-            <tr><td class="k">b 낮 쪽 최고 기온</td><td>약 66°C</td><td><span class="tag mod">모델</span></td><td>[3]</td></tr>
-            <tr><td class="k">b 밤 쪽 기온</td><td>약 12°C</td><td><span class="tag mod">모델</span></td><td>[3]</td></tr>
-            <tr><td class="k">한 사람이 하루에 쓰는 산소</td><td>약 0.84 kg</td><td><span class="tag">기준값</span></td><td>[4]</td></tr>
-            <tr><td class="k">b의 대기</td><td>1기압 · 산소 약 14%</td><td><span class="tag set">설정</span></td><td style="color:var(--t3)">관측값 없음</td></tr>
-            <tr><td class="k">연도 · 살아남은 사람</td><td>7777년 · 1억 명</td><td><span class="tag set">설정</span></td><td style="color:var(--t3)">—</td></tr>
-            <tr><td class="k">이주 전 준비 기간</td><td>5주</td><td><span class="tag set">설정</span></td><td style="color:var(--t3)">—</td></tr>
-          </tbody>
-        </table></div>
-        <div class="gl">
-          <span><b>관측</b> 망원경으로 잰 값 · <b>모델</b> 관측값을 넣어 컴퓨터로 계산한 값 · <b>기준값</b> 우주 기관이 정한 설계 기준 · <b>설정</b> 게임을 위해 팀이 정한 값</span>
-          <span>[3]의 기온은 지구와 비슷한 대기가 있다고 가정하고 계산한 값이에요.</span>
-        </div>
-      </div>
-    </details>
-    <details>
-      <summary><span class="no">REF</span><span class="tt">참고 문헌</span><span class="src">5편</span></summary>
-      <div class="body">
-        <ol>
-          <li>Zechmeister, M. et al. (2019). <em>The CARMENES search for exoplanets around M dwarfs: Two temperate Earth-mass planet candidates around Teegarden's Star.</em> A&amp;A · <a href="https://arxiv.org/abs/1906.07196" target="_blank" rel="noopener">arXiv:1906.07196</a></li>
-          <li>Dreizler, S. et al. (2024). <em>Teegarden's Star revisited: A nearby planetary system with at least three planets.</em> A&amp;A · <a href="https://arxiv.org/abs/2402.00923" target="_blank" rel="noopener">arXiv:2402.00923</a></li>
-          <li>Boukrouche, R. et al. (2025). <em>Near the Runaway: The Climate and Habitability of Teegarden's Star b.</em> · <a href="https://arxiv.org/abs/2510.11940" target="_blank" rel="noopener">arXiv:2510.11940</a></li>
-          <li>NASA. <em>Life Support Baseline Values and Assumptions Document (BVAD).</em> 1인 하루 산소 소비 기준</li>
-          <li>NASA Exoplanet Archive. <em>Teegarden's Star system overview.</em> · <a href="https://exoplanetarchive.ipac.caltech.edu/overview/Teegarden" target="_blank" rel="noopener">exoplanetarchive.ipac.caltech.edu</a></li>
-        </ol>
+        </table>
+        <p class="set"><b>게임 설정</b>7777년 · 살아남은 1억 명 · b의 공기(1기압, 산소 약 14%) · 5주 준비 기간은 게임을 위해 정한 값이에요. 두 행성의 크기와 공기는 아직 관측되지 않았어요.</p>
+        <p class="set" style="margin-top:8px">논문: <a href="https://arxiv.org/abs/1906.07196" target="_blank" rel="noopener" style="color:var(--t2)">Zechmeister 외 2019</a> · <a href="https://arxiv.org/abs/2402.00923" target="_blank" rel="noopener" style="color:var(--t2)">Dreizler 외 2024</a> · <a href="https://arxiv.org/abs/2510.11940" target="_blank" rel="noopener" style="color:var(--t2)">Boukrouche 외 2025</a></p>
       </div>
     </details>
   </div>
