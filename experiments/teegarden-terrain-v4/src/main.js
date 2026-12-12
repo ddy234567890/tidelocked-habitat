@@ -383,8 +383,60 @@ try {
   // 엔딩(src/ending.js)이 부른다: 5주차까지 지은 건물을 모두 지난 주차처럼 면으로 바꾼다 (5주차에는 '다음 주로'가 없어 선으로 남았다).
   // 2026-11-23 사용자 허락으로 main.js 에 이 연결만 더함
   window.terrainEvents = { play: id => events.trial(id, week, selection), stage: () => eventStage.active }; // 확인용: 콘솔에서 terrainEvents.play('freeze') 로 돌발 사건 연출을 바로 본다
+  // 결과 카드 사진 한 장: 지난 건물의 선 점을 잠깐 켜고 면을 진하게 해 그린 뒤 복사하고, 바로 원래대로 돌려 다시 그린다
+  function crispShot(shotCamera, done) {
+    const past = [moduleLayer, ...overlayLayers.values()].filter(l => l?.mesh?.visible);
+    const saved = past.map(l => l.points.visible), opacity = faceMaterial.opacity;
+    past.forEach(l => { l.points.visible = true; });
+    faceMaterial.opacity = Math.max(opacity, FACE_OPACITY * 1.8);
+    const out = document.createElement('canvas');
+    out.width = renderer.domElement.width; out.height = renderer.domElement.height;
+    try {
+      renderer.render(scene, shotCamera);
+      out.getContext('2d').drawImage(renderer.domElement, 0, 0);
+      return out;
+    } catch { return null; } finally {
+      done?.();   // 사진에만 세운 대원(people.js photoCrew)을 치운다
+      past.forEach((l, i) => { l.points.visible = saved[i]; });
+      faceMaterial.opacity = opacity;
+      renderer.render(scene, camera);
+    }
+  }
   window.terrainEnding = {
     settleAll() { [moduleLayer, ...overlayLayers.values()].filter(Boolean).forEach(layer => showPast(layer, true)); },
+    // 결과 카드 사진 (2026-12-13 사용자 허락으로 더함): 고른 레이어(ids, 'module' 이면 집)를 돌발 사건 때처럼 비스듬히 가까이서 본 한 장.
+    // 화면 카메라는 그대로 두고 임시 카메라로 한 번 그려 복사한 뒤 바로 원래대로 다시 그린다 (한 작업 안이라 화면에 보이지 않는다)
+    // ids 가 비었거나 못 찾으면 지금 화면 그대로 찍는다. 어느 쪽이든 사진에서만 지난 건물의 선(점 외곽선)을 켜고 면을 진하게 한다 (2026-12-13 사용자: 면이 희미하다)
+    // stage({ center: [x, z], toward: [dx, dz] 카메라 쪽 바닥 방향, radius }) → 치우는 함수: 찍기 직전 건물 앞에 대원을 세운다 (ending.js)
+    shotOf(ids = [], stage = null) {
+      if (mode !== 'local' || transition) return null;
+      const layer = ids.includes('module') && moduleLayer ? moduleLayer : ids.map(id => overlayLayers.get(id)).find(Boolean);
+      const p = layer?.data?.positions;
+      if (!p?.length) return crispShot(camera);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let i = 0; i < p.length; i += 3) {
+        x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]);
+      }
+      const radius = Math.max(x1 - x0, z1 - z0) / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, up = sites[currentSite].normal;
+      const flat = camera.position.clone().sub(controls.target); flat.addScaledVector(up, -flat.dot(up)).normalize();
+      const direction = flat.clone().multiplyScalar(Math.cos(FOCUS_ELEVATION)).addScaledVector(up, Math.sin(FOCUS_ELEVATION));
+      // 카메라 쪽 바닥 방향 (지역 좌표): 대원은 건물의 이쪽 앞에 선다
+      const o = localGroup.worldToLocal(controls.target.clone()), f = localGroup.worldToLocal(controls.target.clone().add(flat));
+      const fl = Math.hypot(f.x - o.x, f.z - o.z) || 1, tx = (f.x - o.x) / fl, tz = (f.z - o.z) / fl;
+      // 대원이 있으면 건물과 대원 사이를 겨누고 더 다가간다 (대원이 사진 가운데 크게)
+      const local = stage
+        ? new THREE.Vector3(cx + tx * radius * 0.75, y0 + (y1 - y0) * 0.25, cz + tz * radius * 0.75)
+        : new THREE.Vector3(cx, (y0 + y1) / 2, cz);
+      const distance = stage ? Math.min(7, Math.max(4.2, radius * 2.4)) : Math.max(6, radius * 3.6);   // 큰 건물(집 전체)이어도 대원이 작아지지 않게
+      const target = localGroup.localToWorld(local);
+      const shot = camera.clone();
+      shot.clearViewOffset(); shot.up.copy(up);
+      shot.position.copy(target).addScaledVector(direction, distance * (FOCUS_ZOOM[currentSite] ?? 1) * LOCAL_SCALE);
+      shot.lookAt(target); shot.updateProjectionMatrix(); shot.updateMatrixWorld();
+      let done = null;
+      try { done = stage?.({ center: [cx, cz], toward: [tx, tz], radius }) ?? null; } catch { done = null; }
+      return crispShot(shot, done);
+    },
   };
   // 단계별 선지: 1단계 위치(아래 A·B·C 카드) → 2단계 짓는 방식 → 3단계 숨 쉴 공기
   function renderStep(stepId, element, visible) {

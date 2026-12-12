@@ -617,7 +617,28 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
   // 철수 (엔딩, src/ending.js): 모두 떠나고 다시 세우지 않는다
   let evacuated = false;
   const evacuate = () => { evacuated = true; clear(); };
-  window.people = { focused: () => focused, pinned: () => pinned, pin, add, addGroup, clear, evacuate, list: people, screenOf, advance, resumeClock, devices: () => devices, stage: { camera, parent } };
+  // 결과 카드 사진 (2026-12-13 사용자: 사람을 활용해 더 재밌게): 시뮬레이션과 상관없는 임시 대원을 정한 자리 · 자세로 세운다.
+  // poses: [{ x, z, heading, clip, t (동작 중 어느 순간 0~1), tone ('ok' · 'tired' · 'down') }] → 치우는 함수. 그 사이에 한 번 그려 찍는다
+  function photoCrew(poses) {
+    if (!model) return () => {};
+    const made = poses.map(s => {
+      const rig = cloneSkinned(model.scene), mixer = new THREE.AnimationMixer(rig);
+      const geometry = geometryFrom({ positions: new Float32Array(SAMPLES * 3), colors: new Float32Array(SAMPLES * 3) }, WEIGHT);
+      const points = new THREE.Points(geometry, material); points.frustumCulled = false;
+      points.scale.setScalar(model.scale); points.position.y = -model.prep.bottom * model.scale;
+      const holder = new THREE.Group(); holder.add(points); group.add(holder);
+      const clip = model.clips.find(c => c.name === s.clip) ?? model.clips.find(c => c.name === 'Idle_Loop');
+      if (clip) { const action = mixer.clipAction(clip); action.play(); action.time = (s.t ?? 0.4) * clip.duration; mixer.update(0); }
+      const pos = geometry.getAttribute('position'); createSkinner(rig, model.prep)(pos.array); pos.needsUpdate = true;
+      const color = geometry.getAttribute('color'), tone = model.tones[s.tone] ?? model.tones.ok;
+      color.array.set(tone); geometry.userData.baseColor?.set?.(tone); color.needsUpdate = true;
+      points.rotation.set(0, s.heading ?? 0, 0, 'YXZ');
+      holder.position.set(s.x, floorAt(site, s.x, s.z), s.z);
+      return { holder, geometry, mixer };
+    });
+    return () => made.forEach(m => { group.remove(m.holder); m.geometry.dispose(); m.mixer.stopAllAction(); });
+  }
+  window.people = { focused: () => focused, pinned: () => pinned, pin, add, addGroup, clear, evacuate, list: people, screenOf, advance, resumeClock, devices: () => devices, stage: { camera, parent }, photoCrew, clips: () => model?.clips.map(c => c.name) ?? [] };
   // stage: 엔딩(src/ending.js)이 마지막 장면에서 카메라를 사람들 쪽으로 옮길 때 쓴다 (2026-12-01)
   // 지금 서 있는 사람 자리 (지역 좌표). 돌발 사건 연출(eventStage.js)이 대원 위에 땀·숨을 띄울 때 쓴다
   const spots = () => people.filter(o => o.status !== 'down').map(o => ({ x: o.x, z: o.z }));

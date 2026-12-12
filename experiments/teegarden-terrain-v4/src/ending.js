@@ -12,13 +12,15 @@
 import { WEEKS } from './choices.js';
 import { effectsFor, GAUGE_KEYS, GAUGE_LABELS } from './gauges.js';
 import { Person, INDOOR } from './peopleSim.js';
-import { judge, ENDINGS, strategy } from './endingJudge.js';
+import { judge, ENDINGS, strategy, ACCEPT } from './endingJudge.js';
 import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
 import { orbitCenter, closeUp } from './settlement.js';
 import { snapshot, drawCard } from './shareCard.js';
 import { archiveConfig, sendToArchive, nickname } from './archive.js';
 import { instaConfig, postToInsta } from './instaPost.js';
+import { ICONS, iconOf } from './hexIcons.js';
+import { targetLayers } from './eventStage.js';
 import './ending.css';
 
 const STORY = PLANET.story;
@@ -426,7 +428,7 @@ function countUp(root, delay = 2200) {
 let shown = false;
 async function showEnding({ move = 'M1', start, failed = null, selection = readSelection() }) {
   if (shown) return; shown = true;
-  story = { ...buildStory({ selection, start, failed, move }), move };
+  story = { ...buildStory({ selection, start, failed, move }), move, selection };
   const { j, code, key, beats, cause, final } = story;
   window.bgm?.ending(code); // 엔딩 곡 (bgm.js, 2026-12-12): 플레이 곡이 줄어든 뒤 이 결말의 곡이 있으면 시작
   clearScreen();
@@ -589,10 +591,69 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
 
 // 결과 이미지 공유 (2026-12-01 사용자: 사람들끼리 결과를 공유할 수 있게, 사람이 나오게, 단순하게).
 // 카드는 src/shareCard.js 가 그린다 (결말 장면 사진 + 결말 · 제목 · 게이지). 휴대폰은 공유 창(카톡 · 인스타 등), 공유 창이 없으면 PNG 로 내려받는다
+// 카드에 짚어 줄 한 가지 (2026-12-13 사용자: 결말 카드가 다 비슷해 보인다): 1~4 는 원인이 된 선지. 5 는 한 줄 글에 기댄 것이 이미 있어 넣지 않는다
+function cardFocus(code) {
+  const cause = story?.cause;
+  if (code === 'E5' || !cause) return null;
+  return { icon: ICONS[iconOf(cause.id)], text: `원인 · ${cause.week}주차 「${cause.label}」` };
+}
+// 원인이 된 선지의 건물을 가까이서 찍은 사진 (2026-12-13 사용자: 기지에서 가장 특징이던 곳을 확대). 결말 5 · 원인이 없으면 지금 장면
+// 게이지가 바닥난 결말(1 · 3)은 그 게이지를 만들고 담는 건물을 찍는다 (2026-12-13 사용자: 3 이 전력 고갈 느낌이 안 든다).
+// 앞에 있는 단계부터 고른 선지에 건물이 있으면 그것 (b · c 행성 단계 이름을 함께 적는다)
+const EMPTY_SHOT = { power: ['storage', 'power'], water: ['keep', 'share', 'source'], food: ['balance', 'farm', 'crop'], air: ['oxygen'] };
+// 사진 속 대원 (2026-12-13 사용자: 사람을 활용해 더 재밌게). 건물 앞(카메라 쪽)에 결말마다 다른 장면을 세운다. 게임 속 대원과는 상관없는 임시 대원이다.
+//  f: 건물 앞쪽으로 얼마나 (건물 반지름에 더함) · s: 옆으로 · face: 'cam' 카메라를 봄 · 'bldg' 건물을 봄 · 'go' 카메라 쪽 오른편으로 걸어 나감 (왼쪽 아래는 '0%' 표시 자리) · 숫자면 그만큼 돈 방향
+const PHOTO_CREW = {
+  // 1 생존 실패: 한 사람이 쓰러지고, 곁에서 무릎 꿇고 살핀다. 뒤에서 한 사람이 주저앉아 있다
+  E1: [{ f: 0.5, s: 0.5, clip: 'Death01', t: 0.98, tone: 'down', face: 'cam' }, { f: 0.45, s: 0.92, clip: 'Fixing_Kneeling', t: 0.3, tone: 'tired', face: -1.9 },
+       { f: 0.1, s: 1.5, clip: 'Crouch_Idle_Loop', t: 0.5, tone: 'tired', face: 'cam' }],
+  // 2 수용 준비 미달 (2026-12-13 사용자: 뭘 보여 주는지 모르겠다): 비어 있는 집 앞에서 선발대 셋만 집을 바라본다. 한 사람은 장치를 만진다(이주선과 교신).
+  //   이주민은 궤도에서 내려오지 못하므로 땅에는 세우지 않는다. 무엇이 모자란지는 카드 위 '물 32 / 40' 표시가 알려 준다
+  E2: [{ f: 0.35, s: 0.55, clip: 'Interact', t: 0.45, tone: 'ok', face: 'bldg' }, { f: 0.7, s: 1.05, clip: 'Idle_Loop', t: 0.3, tone: 'tired', face: 'bldg' },
+       { f: 0.75, s: 1.5, clip: 'Idle_Loop', t: 0.7, tone: 'tired', face: 'bldg' }],
+  // 3 시한부 정착: 짐을 진 듯 줄지어 떠나고, 한 사람만 건물을 돌아본다
+  E3: [{ f: 0.3, s: 0.1, clip: 'Interact', t: 0.35, tone: 'ok', face: 'bldg' }, { f: 0.55, s: 0.7, clip: 'Walk_Loop', t: 0.1, tone: 'tired', face: 'go' },
+       { f: 0.8, s: 1.2, clip: 'Walk_Loop', t: 0.45, tone: 'tired', face: 'go' }, { f: 1.05, s: 1.7, clip: 'Walk_Loop', t: 0.75, tone: 'tired', face: 'go' }],
+  // 4 취약한 정착: 두 사람이 무릎 꿇고 고치고, 한 사람은 장치를 만지고, 한 사람은 지쳐 쉰다
+  E4: [{ f: 0.15, s: -0.35, clip: 'Fixing_Kneeling', t: 0.2, tone: 'ok', face: 'bldg' }, { f: 0.15, s: 0.35, clip: 'Fixing_Kneeling', t: 0.65, tone: 'tired', face: 'bldg' },
+       { f: 0.2, s: 0.9, clip: 'Interact', t: 0.5, tone: 'ok', face: 'bldg' }, { f: 0.8, s: -0.9, clip: 'Crouch_Idle_Loop', t: 0.3, tone: 'tired', face: 'cam' }],
+  // 5 안정적 이주: 집 앞에서 단체 사진
+  E5: [-1.2, -0.6, 0, 0.6, 1.2].map((s, i) => ({ f: 0.5, s, clip: i % 2 ? 'Idle_Talking_Loop' : 'Idle_Loop', t: 0.15 * i, tone: 'ok', face: 'cam' }))
+    .concat([-0.9, -0.3, 0.3, 0.9].map((s, i) => ({ f: 0.15, s, clip: 'Idle_Loop', t: 0.3 + 0.1 * i, tone: 'ok', face: 'cam' }))),
+};
+function crewStage(code) {
+  const list = PHOTO_CREW[code], crew = window.people?.photoCrew;
+  if (!list || !crew) return null;
+  return ({ center: [cx, cz], toward: [tx, tz], radius }) => {
+    const sx = tz, sz = -tx, unit = Math.max(0.6, Math.min(1.4, radius * 0.35));   // 건물이 크면 사람 사이도 조금 넓게
+    const cam = Math.atan2(tx, tz);
+    return crew(list.map(p => {
+      const x = cx + tx * (radius * 0.85 + p.f * unit) + sx * p.s * unit, z = cz + tz * (radius * 0.85 + p.f * unit) + sz * p.s * unit;
+      const heading = p.face === 'cam' ? cam : p.face === 'bldg' ? cam + Math.PI : p.face === 'go' ? Math.atan2(tx + sx * 0.9, tz + sz * 0.9) : cam + p.face;
+      return { x, z, heading, clip: p.clip, t: p.t, tone: p.tone };
+    }));
+  };
+}
+function causePhoto(code) {
+  const cause = story?.cause, selection = story?.selection, shot = window.terrainEnding?.shotOf, stage = crewStage(code);
+  if (!shot) return null;
+  if ((code === 'E1' || code === 'E3') && selection) {
+    for (const stepId of EMPTY_SHOT[story.key] ?? []) {
+      if (!selection[stepId]) continue;
+      const photo = shot(targetLayers(stepId, selection), stage);
+      if (photo) return photo;
+    }
+  }
+  if (code === 'E5' || code === 'E2' || !cause) return shot(['module'], stage) ?? shot([]) ?? null;   // 5: 집 앞 단체 사진 · 2: 비어 있는 집
+  const step = WEEKS.flatMap(w => w.steps).find(s => s.choices?.some(c => c.id === cause.id));
+  if (!step || !selection) return null;
+  return shot(targetLayers(step.id, selection), stage) ?? null;
+}
 function makeCard(r, { url = location.host + location.pathname, researcher = '' } = {}) {
-  return drawCard({
+  return drawCard({ photo: causePhoto(r.code),
     planetName: PLANET.name ?? 'Teegarden', code: ENDINGS[r.code], title: r.final.title, line: r.final.line,
-    values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url, researcher,
+    values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url, researcher, focus: cardFocus(r.code), empty: r.code === 'E1' || r.code === 'E3' ? story?.key : null,
+    short: r.code === 'E2' && story?.j ? { key: story.key, value: Math.max(0, Math.round(story.j.M)), need: ACCEPT } : null,
   });
 }
 async function shareCard(button, r) {
@@ -633,4 +694,4 @@ if (failBox) new MutationObserver(() => {
   showEnding({ start, failed: { key, week } });
 }).observe(failBox, { attributes: true, attributeFilter: ['hidden'] });
 // 개발용: window.ending.show({ move: 'M2', start: { air: 60, water: 20, food: 50, power: 40 } }), window.ending.story({ selection, start })
-window.ending = { show: showEnding, story: buildStory };
+window.ending = { show: showEnding, story: buildStory, photo: (code, ids) => window.terrainEnding?.shotOf?.(ids, crewStage(code)) }; // photo: 확인용 (콘솔에서 결말 카드 사진만 찍어 본다)
