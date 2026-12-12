@@ -17,7 +17,8 @@ import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
 import { orbitCenter, closeUp } from './settlement.js';
 import { snapshot, drawCard } from './shareCard.js';
-import { archiveConfig, sendToArchive } from './archive.js';
+import { archiveConfig, sendToArchive, nickname } from './archive.js';
+import { instaConfig, postToInsta } from './instaPost.js';
 import './ending.css';
 
 const STORY = PLANET.story;
@@ -468,6 +469,11 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
         <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
         <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 기록 남기기 ▸</button>
+        <div class="ending-insta" hidden>
+          <label class="ei-ok"><input type="checkbox" id="ending-insta-ok"> 인스타 공동 계정에 내 결과 올리기</label>
+          <button type="button" class="ending-space" id="ending-insta-post" disabled>올리기</button>
+          <small class="ei-hint"></small>
+        </div>
       </div>
     </div>`;
   // 되짚어 보기 (2026-12-01 사용자 요청): 단추를 누르면 코딩 창 같은 기록 창이 뜬다. 맨 위에 이번 판 기록, 아래에 날짜별 이야기
@@ -529,6 +535,35 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   });
   root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
   root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
+  // 인스타 공동 계정에 올리기 (2026-12-12 사용자 요청): 체크박스로 동의한 사람만, 단추를 누르면 바로 올린다. 주소가 없으면 상자를 숨긴다
+  const insta = root.querySelector('.ending-insta'), instaOk = insta.querySelector('#ending-insta-ok'), instaBtn = insta.querySelector('#ending-insta-post');
+  instaConfig().then(c => {
+    if (!c?.endpoint) return;
+    insta.querySelector('.ei-hint').textContent = `@${c.account} 에서 확인할 수 있어요!`;
+    insta.hidden = false;
+  });
+  instaOk.addEventListener('change', () => { if (!instaBtn.dataset.done) instaBtn.disabled = !instaOk.checked; });
+  instaBtn.addEventListener('click', async () => {
+    if (!instaOk.checked) return;
+    instaBtn.disabled = true; instaOk.disabled = true; instaBtn.textContent = '올리는 중…';
+    try {
+      // 인스타 카드에는 게임 주소 대신 접속 화면의 연구원 이름을 넣는다 (2026-12-13 사용자 요청: 주소는 안 떠도 된다)
+      const nick = nickname().trim().slice(0, 10);
+      const blob = await makeCard({ code, final, values: story.report.values, lowest }, { researcher: nick, url: '' });
+      if (!blob) throw new Error('card');
+      const { permalink } = await postToInsta(blob, { n: ENDINGS[code].n, name: ENDINGS[code].name, title: final.title, planet: PLANET.name ?? 'Teegarden', nick });
+      instaBtn.dataset.done = '1';
+      if (permalink) {
+        const link = document.createElement('a');
+        link.className = 'ending-space'; link.href = permalink; link.target = '_blank'; link.rel = 'noopener';
+        link.textContent = '인스타에서 보기 ▸';
+        instaBtn.replaceWith(link);
+      } else instaBtn.textContent = '올렸어요';
+    } catch (error) {
+      instaOk.disabled = false; instaBtn.disabled = false;
+      instaBtn.textContent = error?.message === 'daily-limit' ? '오늘은 더 올릴 수 없어요' : '올리지 못했어요 · 다시 올리기';
+    }
+  });
   // 엔딩 아카이브 (2026-12-06 사용자 요청): 이번 판 기록을 공개 아카이브(우주의 결과 카드 은하)에 남긴다. 주소가 없으면 단추를 숨긴다
   const archiveBtn = root.querySelector('#ending-archive');
   archiveConfig().then(c => { if (c?.endpoint) archiveBtn.hidden = false; });
@@ -554,13 +589,16 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
 
 // 결과 이미지 공유 (2026-12-01 사용자: 사람들끼리 결과를 공유할 수 있게, 사람이 나오게, 단순하게).
 // 카드는 src/shareCard.js 가 그린다 (결말 장면 사진 + 결말 · 제목 · 게이지). 휴대폰은 공유 창(카톡 · 인스타 등), 공유 창이 없으면 PNG 로 내려받는다
+function makeCard(r, { url = location.host + location.pathname, researcher = '' } = {}) {
+  return drawCard({
+    planetName: PLANET.name ?? 'Teegarden', code: ENDINGS[r.code], title: r.final.title, line: r.final.line,
+    values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url, researcher,
+  });
+}
 async function shareCard(button, r) {
   const old = button.textContent;
   button.textContent = '이미지 만드는 중…'; button.disabled = true;
-  const blob = await drawCard({
-    planetName: PLANET.name ?? 'Teegarden', code: ENDINGS[r.code], title: r.final.title, line: r.final.line,
-    values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url: location.host + location.pathname,
-  });
+  const blob = await makeCard(r);
   button.disabled = false; button.textContent = old;
   if (!blob) return;
   const file = new File([blob], `teegarden-ending-${ENDINGS[r.code].n}.png`, { type: 'image/png' });

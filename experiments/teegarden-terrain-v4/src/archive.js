@@ -13,7 +13,7 @@ export async function archiveConfig() {
   return config;
 }
 
-function nickname() {
+export function nickname() {
   if (window.prologue?.name) return window.prologue.name;
   try { return JSON.parse(sessionStorage.getItem('tidelocked.prologue') ?? 'null')?.name ?? ''; } catch { return ''; }
 }
