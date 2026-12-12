@@ -227,3 +227,6 @@ body.ending-final .pp-tag { display: none; }
 /* 선택 지도일 때는 창을 크게: 화면에 맞춰 늘고, 지도 칸이 남은 높이를 다 쓴다 */
 .el-win.el-wide { width: min(1280px, 100%); height: min(88vh, 900px); }
 .el-map { flex: 1; min-height: 0; position: relative; }
+
+/* 2026-12-12: 엔딩 중에는 주차 브리핑(ORI · 안내 문장)이 다시 떠도 보이지 않게 (ending.js clearScreen 이 닫는다) */
+body.ending-mode #intro { display: none !important; }

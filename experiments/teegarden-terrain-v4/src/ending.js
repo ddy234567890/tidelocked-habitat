@@ -271,6 +271,13 @@ function cue(name) {
 function clearScreen() {
   document.getElementById('fail')?.setAttribute('hidden', '');
   document.querySelectorAll('.crew-modal, .data-modal').forEach(el => { el.hidden = true; });
+  // 2026-12-12: 주가 넘어가는 순간 게이지가 0 이 되면(결말 1) 그 주 브리핑(ORI · 안내 문장)이 열린 채 엔딩이 시작돼 결말 화면과 겹쳤다 → 브리핑을 닫는다
+  const intro = document.getElementById('intro');
+  if (intro && !intro.hidden) {
+    if (intro.classList.contains('bs-wide')) document.dispatchEvent(new CustomEvent('brief:wide-end')); // 브리핑 때 물러난 시야를 되돌린다 (main.js)
+    intro.hidden = true; intro.classList.remove('bs-window', 'bs-wide', 'leaving');
+    document.body.classList.remove('bs-hold', 'bs-dim', 'bs-wide');
+  }
   document.body.classList.add('ending-mode');
   inBase = true;
   window.terrainEnding?.settleAll();   // 5주차 선지도 1~4주차처럼 면으로 (main.js)
