@@ -420,6 +420,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   if (shown) return; shown = true;
   story = { ...buildStory({ selection, start, failed, move }), move };
   const { j, code, key, beats, cause, final } = story;
+  window.bgm?.ending(code); // 엔딩 곡 (bgm.js, 2026-12-12): 플레이 곡이 줄어든 뒤 이 결말의 곡이 있으면 시작
   clearScreen();
   await wait(1600);
   await playSubtitles(beats, key);
