@@ -175,6 +175,38 @@ section{position:relative;z-index:1}
   #planets .cap{height:auto;display:grid;grid-template-columns:54% 46%;padding-left:0;padding-right:0;font-size:14px;line-height:1.7}
   #planets .cap p{position:static;transform:none;width:auto;text-align:center;padding:0 12px}}
 </style>
+<style>
+/* 실제 데이터 출처 (2026-12-13 사용자 요청): '어디서 가져왔는지'가 가장 먼저 보이게. 출처 카드는 항상 보이고, 자세한 값만 토글로 펼친다.
+   숫자는 NASA 외계행성 아카이브 · 논문 값만 (데이터 담당 정리) */
+.truth{max-width:1080px;margin:clamp(48px,7vw,88px) auto 0;padding:0 max(6vw,24px);position:relative;z-index:2}
+.truth .lead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.truth .badge{font-size:13px;letter-spacing:.12em;color:var(--k0);background:var(--t1);padding:2px 10px}
+.truth .lead p{font-size:clamp(17px,1.7vw,20px);color:var(--t1)}
+.truth .srcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--k2);border:1px solid var(--k2);margin-top:22px}
+.truth .srcs a,.truth .srcs div{display:flex;flex-direction:column;gap:6px;background:rgba(0,0,8,.88);padding:20px 20px 18px;text-decoration:none;color:inherit}
+.truth .srcs small{font-size:12px;letter-spacing:.06em;color:var(--t3)}
+.truth .srcs h3{font-weight:normal;font-size:18px;line-height:1.35;color:var(--t1)}
+.truth .srcs p{font-size:14px;line-height:1.6;color:var(--t2);flex:1}
+.truth .srcs span.go{font-size:13px;color:var(--t3)}
+.truth .srcs a:hover h3,.truth .srcs a:focus-visible h3{text-shadow:0 0 2px rgba(220,227,242,.5),0 0 10px rgba(127,162,250,.6)}
+.truth .srcs a:hover span.go,.truth .srcs a:focus-visible span.go{color:var(--t1)}
+.truth .srcs a:focus-visible{outline:1px solid var(--t2);outline-offset:-1px}
+.truth details{margin-top:10px;border:1px solid var(--k2);background:rgba(0,0,8,.86)}
+.truth summary{list-style:none;cursor:var(--cur-pointer,pointer);display:flex;align-items:center;gap:12px;padding:14px 20px;font-size:15px;color:var(--t2)}
+.truth summary::-webkit-details-marker{display:none}
+.truth summary::before{content:"▸";color:var(--t3);transition:transform .25s;display:inline-block}
+.truth details[open] summary::before{transform:rotate(90deg)}
+.truth summary:hover,.truth summary:focus-visible{outline:none;color:var(--t1)}
+.truth .body{padding:2px 20px 22px;border-top:1px solid var(--line);color:var(--t2);font-size:14px;line-height:1.7}
+.truth table{border-collapse:collapse;width:100%;max-width:720px;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.truth th,.truth td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;font-weight:normal}
+.truth thead th{color:var(--t3);font-size:12px;white-space:nowrap}.truth thead th.c{color:var(--or)}
+.truth td{color:var(--t1)}.truth td.k{color:var(--t2)}.truth td.s{color:var(--t3);font-size:12px}
+.truth .set{margin-top:16px;font-size:13px;color:var(--t3)}
+@media(max-width:900px){.truth .srcs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.truth .srcs{grid-template-columns:minmax(0,1fr)}.truth .srcs a,.truth .srcs div{padding:16px}
+  .truth .body{padding:2px 14px 18px}.truth th,.truth td{padding:7px 5px}.truth table{font-size:13px}.truth th.s,.truth td.s{display:none}}
+</style>
 <section id="planets" class="film">
   <div class="scene">
     <canvas id="cvTwo" class="px" aria-label="Teegarden b와 Teegarden c"></canvas>
@@ -182,6 +214,39 @@ section{position:relative;z-index:1}
     <div class="names"><div class="pb"><small>쉬움</small><h3>Teegarden b</h3></div><div class="pc hard"><small>어려움</small><h3>Teegarden c</h3></div></div>
   </div>
   <div class="cap"><p class="pb">지구와 가장 닮은 후보예요. 처음이라면 여기서 시작하세요.</p><p class="pc">훨씬 춥고 거친 곳이에요. 대신 버텨 내면 얻는 것도 커요.</p></div>
+  <div class="truth" aria-labelledby="truthLead">
+    <div class="lead"><span class="badge">실제 데이터 기반</span><p id="truthLead">두 행성은 실제로 관측된 행성이에요. 게임 속 숫자는 아래 자료에서 가져왔어요.</p></div>
+    <div class="srcs">
+      <a href="https://exoplanetarchive.ipac.caltech.edu/overview/Teegarden" target="_blank" rel="noopener">
+        <small>NASA · 미국 항공우주국</small><h3>NASA 외계행성 아카이브</h3>
+        <p>두 행성의 받는 빛 · 1년 길이 · 온도 · 별까지 거리</p><span class="go">자료 보기 ↗</span></a>
+      <a href="https://arxiv.org/abs/2402.00923" target="_blank" rel="noopener">
+        <small>천문학 논문 · 2019, 2024</small><h3>CARMENES 관측팀 논문</h3>
+        <p>2019년 b · c 발견, 2024년 다시 잰 값</p><span class="go">논문 보기 ↗</span></a>
+      <a href="https://arxiv.org/abs/2510.11940" target="_blank" rel="noopener">
+        <small>기후 계산 논문 · 2025</small><h3>Teegarden b의 기후</h3>
+        <p>b의 낮 쪽 최고 약 66°C, 밤 쪽 약 12°C</p><span class="go">논문 보기 ↗</span></a>
+      <div>
+        <small>NASA · 우주 생활 기준 문서</small><h3>NASA 생명 유지 기준값</h3>
+        <p>한 사람이 하루에 쓰는 산소 약 0.84kg</p><span class="go">BVAD</span></div>
+    </div>
+    <details>
+      <summary>숫자 자세히 보기</summary>
+      <div class="body">
+        <table>
+          <thead><tr><th></th><th>Teegarden b</th><th class="c">Teegarden c</th><th class="s">출처</th></tr></thead>
+          <tbody>
+            <tr><td class="k">받는 빛 (지구 = 1)</td><td>1.08</td><td>0.35</td><td class="s">NASA 아카이브</td></tr>
+            <tr><td class="k">1년 (별을 한 바퀴 도는 데)</td><td>약 4.9일</td><td>약 11.4일</td><td class="s">NASA 아카이브</td></tr>
+            <tr><td class="k">평형 온도 (공기 없이 별빛만 받을 때)</td><td>약 4°C</td><td>약 −64°C</td><td class="s">NASA 아카이브</td></tr>
+            <tr><td class="k">기온 (공기가 있다고 계산)</td><td>낮 최고 약 66°C · 밤 약 12°C</td><td>—</td><td class="s">기후 계산 논문</td></tr>
+            <tr><td class="k">별까지 거리</td><td colspan="2">약 12.5광년 (3.83 pc)</td><td class="s">NASA 아카이브</td></tr>
+          </tbody>
+        </table>
+        <p class="set">논문: <a href="https://arxiv.org/abs/1906.07196" target="_blank" rel="noopener" style="color:var(--t2)">Zechmeister 외 2019</a> · <a href="https://arxiv.org/abs/2402.00923" target="_blank" rel="noopener" style="color:var(--t2)">Dreizler 외 2024</a> · <a href="https://arxiv.org/abs/2510.11940" target="_blank" rel="noopener" style="color:var(--t2)">Boukrouche 외 2025</a></p>
+      </div>
+    </details>
+  </div>
 </section>
 
 <style>
