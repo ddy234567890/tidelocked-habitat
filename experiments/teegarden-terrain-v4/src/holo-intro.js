@@ -163,10 +163,12 @@ if (view) {
   // ORI 표정 · 짚기 (2026-12-10 사용자 요청): 대사 한 줄이 찍히기 시작할 때마다(intro.js 'ori:line') 글의 느낌을 읽어 표정을 바꾸고,
   // 숫자 · '관측 메모' 처럼 짚어 볼 말이 있으면 패널을 펼치고 글 쪽으로 몸을 돌려 그 줄을 형광펜처럼 밝힌다 (기상 캐스터처럼)
   document.addEventListener('ori:line', ({ detail: { text, el } }) => {
+    oriHolo.talk(true); // 말하는 몸짓 (2026-12-12) — 다 찍히면 'ori:talk-end' 로 멈춘다 (intro.js)
     oriHolo.setMood(oriMood(text), 4);
     // 이름의 숫자(ORI-07)는 짚을 거리가 아니어서 빼고 본다
-    if (ORI_POINT.test(text.replace(/ORI-07/g, ''))) { el.classList.add('ori-point'); oriHolo.point(2.8); }
+    if (ORI_POINT.test(text.replace(/ORI-07/g, ''))) { el.classList.add('ori-point'); oriHolo.point(2.8, el); }
   });
+  document.addEventListener('ori:talk-end', () => oriHolo.talk(false));
   const briefEl = document.querySelector('#intro-brief');
   if (briefEl) new MutationObserver(() => oriHolo.setWings(briefEl.classList.contains('bs-launch') || briefEl.classList.contains('bs-ori-out') ? 1 : 0)).observe(briefEl, { attributes: true, attributeFilter: ['class'] });
   view.append(ori);
