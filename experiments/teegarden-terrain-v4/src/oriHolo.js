@@ -5,6 +5,7 @@
 //   mountOriHolo() 가 돌려주는 flap() · setWings(0~1) · blink() 로 밖에서도 움직일 수 있다.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { burst, trail } from './ori-sparkle.js'; // 파닥 · 빙글 · 짚기 때 별가루 (2026-12-13)
 
 const DEFORM = /* glsl */`
 attribute float _part;
@@ -181,7 +182,7 @@ void main(){
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ── 움직임 상태 ──
-  const S = { flapAmp: 0.38, flapBeats: 4.4, flapLen: 0.9, eyeYaw: 0, eyePitch: 0, wing: 0, wingGoal: 0, flapT: -9, hopT: -9, blinkT: -9, nextBlink: 2.2, look: 0, lookGoal: 0, nextLook: 3.5, pitch: 0, mx: 0, my: 0, mouseT: -9, act: '', actT: -9, eyeX: 0, mood: 'neutral', moodT: -9, moodUntil: 0, pointUntil: 0, lean: 0, droop: 0 };
+  const S = { flapAmp: 0.38, flapBeats: 4.4, flapLen: 0.9, eyeYaw: 0, eyePitch: 0, wing: 0, wingGoal: 0, flapT: -9, hopT: -9, blinkT: -9, nextBlink: 2.2, look: 0, lookGoal: 0, nextLook: 3.5, pitch: 0, mx: 0, my: 0, mouseT: -9, act: '', actT: -9, eyeX: 0, mood: 'neutral', moodT: -9, moodUntil: 0, pointUntil: 0, lean: 0, droop: 0, talk: 0, talkGoal: 0 };
   const MOODS = { neutral: [1, 0, 0, 0], happy: [0, 1, 0, 0], surprised: [0, 0, 1, 0], worried: [0, 0, 0, 1] };
   const moodNow = new THREE.Vector4(1, 0, 0, 0), moodGoal = new THREE.Vector4(1, 0, 0, 0);
   // 장난 반응 (2026-12-10 사용자 요청)
@@ -212,7 +213,7 @@ void main(){
   const api = {
     canvas,
     setWings(v) { S.wingGoal = Math.max(0, Math.min(1, v)); },   // 0 닫힘 · 1 펼침
-    flap() { S.flapT = (performance.now() - t0) / 1000; S.flapAmp = 0.38; S.flapBeats = 4.4; S.flapLen = 0.9; }, // 반가울 때 파닥파닥
+    flap() { S.flapT = (performance.now() - t0) / 1000; S.flapAmp = 0.38; S.flapBeats = 4.4; S.flapLen = 0.9; burst(host, 1); }, // 반가울 때 파닥파닥
     hop() { S.hopT = (performance.now() - t0) / 1000; },       // 다음으로 넘길 때: 붕 떠오르며 패널은 한 번만 천천히 들었다 내림 (파닥이지 않음)
     blink() { S.blinkT = (performance.now() - t0) / 1000; },
     // 표정 (2026-12-10): 'happy' 웃음 ^ ^ · 'surprised' 놀람 O O · 'worried' 걱정 · 'neutral'. hold 초 뒤 보통으로 돌아온다 (0 이면 계속)
@@ -228,7 +229,9 @@ void main(){
     get fx() { return { spin: +FX.spin.toFixed(2), shake: +FX.shake.toFixed(2), clicks: FX.clicks.length, dizzy: nowSec() < FX.dizzyUntil, warn: nowSec() < FX.warnUntil }; }, // 개발용: 지금 어지러움 · 경고 상태
     dizzy(sec = 2.6) { const t = nowSec(); FX.dizzyUntil = t + sec; FX.calmUntil = t + sec + 1.5; FX.spin = 0; FX.shake = 0; },
     warn(sec = 2.4) { const t = nowSec(); FX.warnUntil = t + sec; FX.clicks = []; },
-    point(sec = 2.6) { S.pointUntil = (performance.now() - t0) / 1000 + sec; },
+    point(sec = 2.6, target) { S.pointUntil = (performance.now() - t0) / 1000 + sec; trail(host, target); }, // target: 짚는 글 줄 → 별가루가 그 줄까지 날아간다
+    // 말하는 중 (2026-12-12 사용자 요청: 인강 선생님처럼 설명하며 살짝 움직인다) — 말 박자에 맞춰 끄덕이고, 패널을 손짓처럼 들썩이고, 위쪽 설명 판과 사람 쪽을 번갈아 본다
+    talk(on = true) { S.talkGoal = on ? 1 : 0; },
     // 다음 장으로 넘길 때: 붕 떠오르기 · 한 바퀴 빙글 · 끄덕끄덕 · 고개 갸웃 · 통통 튀기 · 파닥파닥 · 두리번 중 하나
     // ORI 를 직접 눌렀을 때: 4초 안에 5번째부터는 경고, 아니면 평소처럼 통 튄다 (2026-12-10 사용자: 2.2초 안 7번은 너무 빨라야 나와서 완화)
     poke() {
@@ -241,7 +244,7 @@ void main(){
       if (fxActive()) return null;                                 // 어지럽거나 경고 중엔 통 튀지 않는다
       const pool = MOVES.filter(m => m !== S.act), pick = name ?? pool[Math.floor(Math.random() * pool.length)];
       S.act = pick; S.actT = (performance.now() - t0) / 1000;
-      if (pick === 'hop') api.hop(); else if (pick === 'flap') api.flap();
+      if (pick === 'hop') api.hop(); else if (pick === 'flap') api.flap(); else if (pick === 'spin') burst(host, 1.5);
       if (pick === 'nod' || pick === 'bounce') api.blink();
       return pick;
     },
@@ -264,11 +267,13 @@ void main(){
     fxNow.lerp(fxGoal.set(dizzy && !warning ? 1 : 0, warning ? 1 : 0), 1 - Math.exp(-dt * 9)); eyeU.uFx.value.copy(fxNow);
     S.droop += ((S.mood === 'worried' ? 0.14 : 0) - S.droop) * (1 - Math.exp(-dt * 3));   // 걱정이면 고개가 살짝 숙여진다
     S.lean += ((pointing ? 1 : 0) - S.lean) * (1 - Math.exp(-dt * 4));
+    S.talk += ((reduced ? 0 : S.talkGoal) - S.talk) * (1 - Math.exp(-dt * 4));
+    const tk = S.talk, gesture = tk * (0.1 + 0.12 * Math.abs(Math.sin(T * 2.6)) * (0.6 + 0.4 * Math.sin(T * 0.9)));   // 손짓: 패널이 말 박자로 들썩
     S.wing += (Math.max(S.wingGoal, pointing ? 0.85 : 0) - S.wing) * (1 - Math.exp(-dt * 5));
     const fe = t - S.flapT, flap = !reduced && fe < S.flapLen ? Math.abs(Math.sin(fe * Math.PI * S.flapBeats / S.flapLen * 0.9)) * S.flapAmp * (1 - fe / S.flapLen) : 0;
     const breathe = reduced ? 0 : (Math.sin(T * 1.4) * 0.5 + 0.5) * 0.04;
     const he0 = t - S.hopT, hopWing = he0 < 1.5 && !reduced ? Math.sin(Math.min(1, he0 / 1.5) * Math.PI) ** 2 * 0.14 : 0;
-    const wa = S.wing * 0.7 + flap + breathe + hopWing;
+    const wa = S.wing * 0.7 + flap + breathe + hopWing + gesture;
     U.uWing.value.set(wa, wa);
     coreMat.opacity = fade * Math.min(1, wa * 2.5) * 0.18;
     // 눈: 4~6초마다 깜빡 (가끔 두 번), 가끔 좌우를 둘러봄
@@ -280,7 +285,8 @@ void main(){
     const seen = S.mouseT > -9;
     if (!seen && !reduced && t > S.nextLook) { S.lookGoal = S.lookGoal ? 0 : (Math.random() < 0.5 ? -1 : 1) * 0.35; S.nextLook = t + (S.lookGoal ? 1.4 : 3 + Math.random() * 3); }
     const lookYaw = seen ? S.mx * 1.1 : S.lookGoal + Math.sin(T * 0.45) * 0.3, lookPitch = seen ? S.my * 0.5 : 0;
-    const bodyYaw = pointing ? 0.75 : lookYaw, bodyPitch = pointing ? 0.05 : lookPitch;
+    const glance = tk * (Math.sin(T * 0.7) > 0.2 ? 0.32 : 0) * (pointing ? 0 : 1);             // 말하는 중엔 가끔 오른쪽 위 설명 판을 돌아본다
+    const bodyYaw = pointing ? 0.75 : lookYaw + glance, bodyPitch = pointing ? 0.05 : lookPitch - glance * 0.35;
     const BODY_YAW = 0.42, BODY_PITCH = 0.18;                 // 몸은 여기까지만 돈다
     const clamp = (v, m) => Math.max(-m, Math.min(m, v));
     S.look += (clamp(bodyYaw, BODY_YAW) - S.look) * (1 - Math.exp(-dt * 3.5));
@@ -306,12 +312,12 @@ void main(){
       // 부유: 느리고 큰 오르내림 + 작은 흔들림을 겹치고, 몸은 움직임을 살짝 늦게 따라 기운다 (물에 뜬 듯)
       const bob = Math.sin(T * 0.9) * 0.075 + Math.sin(T * 2.3 + 1.1) * 0.012;
       const vel = Math.cos(T * 0.9) * 0.9 * 0.075;
-      model.position.y = bob + 0.03 + hop + aY;
+      model.position.y = bob + 0.03 + hop + aY + tk * Math.abs(Math.sin(T * 3.4)) * 0.018;   // 말할 때 살짝 들썩
       model.scale.set(1 + aSq * 0.6, 1 - aSq, 1 + aSq * 0.6);
       model.position.x = Math.sin(T * 0.37) * 0.025 + fxNow.y * Math.sin(T * 38) * 0.012; // 경고: 부르르
       model.rotation.y = Math.PI + S.look + aRy + fxNow.y * Math.sin(T * 9) * 0.32 + fxNow.x * Math.sin(T * 3.1) * 0.25; // 경고: 도리도리 · 어지러움: 휘청 // 모델은 -Z 쪽이 얼굴이라 반 바퀴 돌려 정면을 본다
-      model.rotation.x = -vel * 1.1 + S.pitch - hop * 0.6 + aRx + S.droop;
-      model.rotation.z = Math.sin(T * 0.37 + 0.6) * 0.06 + aRz - S.lean * 0.16 + fxNow.x * Math.sin(T * 4.3) * 0.22; // 짚어 줄 때 글 쪽으로 기운다
+      model.rotation.x = -vel * 1.1 + S.pitch - hop * 0.6 + aRx + S.droop + tk * Math.sin(T * 6.8) * Math.sin(T * 1.3 + 0.4) * 0.05; // 말 박자로 끄덕
+      model.rotation.z = Math.sin(T * 0.37 + 0.6) * 0.06 + tk * Math.sin(T * 1.9) * 0.05 + aRz - S.lean * 0.16 + fxNow.x * Math.sin(T * 4.3) * 0.22; // 짚어 줄 때 글 쪽으로 기운다
       // 바닥 빛 고리: 높이 뜨면 작고 흐려지고, 내려오면 커지고 진해진다
       const h = Math.min(1.6, (bob + hop + aY + 0.09) / 0.18);
       rings.forEach((r, i) => { r.scale.setScalar(1.08 - h * 0.18 + 0.03 * Math.sin(T * 2 + i)); r.material.opacity = 0.55 * fade * (1.1 - h * 0.6); });

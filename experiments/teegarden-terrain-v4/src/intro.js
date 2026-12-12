@@ -2,6 +2,7 @@ import { PLANET } from './planets/index.js';
 import { WEEKS } from './choices.js';
 import { lecture, showPlanetMarks, resetPlanetMarks } from './planet-brief.js';
 import { openPrologue } from './prologue.js';
+import { showBoard, hideBoard } from './brief-board.js'; // 1주차 강의: 대사 위 설명 판 (2026-12-12)
 import { ICONS, iconOf } from './hexIcons.js';
 import { warp, slowWarp, boostStars, launchPlanet, scanReveal } from './holo-intro.js'; // 이동 화면의 초공간 도약 · 안내 흐림 (2026-11-29 홀로그램 버전)
 import { arcOut, arcIn } from './panel-arc.js'; // 옆 창 포물선 등장 · 퇴장 (2026-12-05)
@@ -126,8 +127,10 @@ function typeLines(items, onDone, startAt = 0) {
     at += n === 0 ? 320 : 220;
     later(at, () => el.classList.remove('typing'));
   });
-  later(at, () => { settle = null; onDone?.(); });
-  settle = () => { items.forEach(({ el, text }) => { el.textContent = text; el.classList.remove('wait', 'typing'); }); onDone?.(); };
+  // 다 찍히면(또는 눌러서 끝내면) 'ori:talk-end': ORI 는 말하는 몸짓을 멈추고, 설명 판은 다 그려진다 (holo-intro.js · brief-board.js)
+  const talkEnd = () => document.dispatchEvent(new CustomEvent('ori:talk-end'));
+  later(at, () => { settle = null; talkEnd(); onDone?.(); });
+  settle = () => { items.forEach(({ el, text }) => { el.textContent = text; el.classList.remove('wait', 'typing'); }); talkEnd(); onDone?.(); };
 }
 function setButton(start) {
   nextButton.textContent = start ? NEXT_HINT_START : NEXT_HINT; // 2026-12-10: 버튼 대신 구석의 작은 안내 (빈 곳을 눌러 넘긴다)
@@ -153,6 +156,7 @@ function showPage(index, { instant = false } = {}) {
   // 아래 칸: 앞 장까지 적은 메모
   $('#brief-report').replaceChildren(); // 2026-12-02: 메모 줄은 쓰지 않는다
   showPlanetMarks($('#brief-art'), current.art, { animate });
+  showBoard(pages, index, { animate });
   $('#brief-page').hidden = false;
   $('#brief-page').textContent = `${index + 1} / ${pages.length}`;
   setButton(false);
@@ -230,7 +234,7 @@ function fillBrief(week, texts, reached, onTab, picks) {
     resetPlanetMarks();
     if (!brief.hidden) showPage(0);
   } else {
-    pages = null; stopMotion();
+    pages = null; stopMotion(); hideBoard();
     $('#brief-bubble').textContent = week.brief;
     // 2026-12-03 사용자 요청: 말이 너무 많다 → 목표(goal)는 첫마디(brief)와 겹쳐 빼고, 상황 문장은 두 줄까지
     // (넘치면 첫 상황 문장 + 마지막 줄 = 관측 메모가 있으면 그것)

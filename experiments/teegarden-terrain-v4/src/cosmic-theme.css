@@ -164,6 +164,9 @@ body::before,body::after{display:none}
 .pin small{color:var(--k-sub)!important;letter-spacing:.2em}
 .pin:hover b,.pin:focus-visible b{color:var(--k-bg)!important;text-shadow:none}
 .pin:hover b::before,.pin:focus-visible b::before{background:var(--k-hi)}
+/* 2026-12-13 사용자 요청: 올리거나 고를 때 네모 칸 전체가 하얗게 뜨던 것(void-theme 의 크림 배경) → 마름모만 밝아지게, 빛 번짐도 마름모 모양으로 */
+.pin:hover b,.pin:focus-visible b,.pin.active b,.pin[aria-pressed="true"] b{background:none!important;box-shadow:none!important}
+.pin:hover b::before,.pin:focus-visible b::before{background:#D1E6FF;border-color:#D1E6FF;filter:drop-shadow(0 0 8px rgba(143,193,255,.9)) drop-shadow(0 0 18px rgba(30,110,255,.6))}
 .landmark{border-left-color:var(--k-hi)!important;color:var(--k-text)!important}
 .local-nav button,.pp-tools button{border:0!important;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);background:rgba(10,20,52,.8)!important;color:var(--k-text)!important;box-shadow:inset 0 0 0 1px var(--k-hair)!important;padding:4px 18px!important;letter-spacing:.08em}
 .local-nav button:hover:not(:disabled),.pp-tools button:hover:not(:disabled),.pp-tools button[aria-pressed="true"]{color:var(--k-bg)!important;background:var(--k-hi)!important}

@@ -294,3 +294,78 @@ body.bs-wide #canvas-host{-webkit-mask-image:radial-gradient(ellipse 62% 68% at 
 #intro-brief.bs-enter .brief-picks{animation:brief-fade .6s ease-out calc(var(--enter,0ms) + 500ms) both}
 @keyframes brief-slide{0%{opacity:0;transform:translateX(90px);filter:brightness(1.8)}100%{opacity:1;transform:none;filter:none}}
 @keyframes brief-fade{0%{opacity:0}100%{opacity:1}}
+/* 2026-12-12 사용자 요청: 글자 앞부분 잘림 고침
+   · 대사 칸(.bx-say)의 모서리 자르기(clip-path)가 첫 줄 글자 왼쪽 위와 짚는 줄(.ori-point, 왼쪽으로 8px 나감)을 잘라 먹었다 → 대사 칸은 배경·테두리가 없으니 자르기를 끈다
+   · 빈 곳을 여러 번 눌러 넘기다 보면 WEEK 글자가 드래그 선택돼 앞 글자가 가려 보였다 → 브리핑 글자는 선택되지 않게, WEEK 탭은 좌우 여유 */
+#intro-brief .bubble.bx-say{clip-path:none!important}
+#intro-brief{-webkit-user-select:none;user-select:none}
+#intro-brief .brief-box .tab{padding-left:4px!important;padding-right:4px!important}
+
+/* ── 2026-12-12 사용자 요청: 인강처럼 대사 위 설명 판 (brief-board.js) ──
+   대사 칸 바로 위(WEEK 탭 위)에 홀로그램 판. ORI 가 한 줄씩 말할 때마다 그 줄의 그림이 그려진다. 누르는 데 방해되지 않게 pointer-events 없음 */
+#intro-brief .brief-board{position:absolute;left:0;right:0;bottom:calc(100% + var(--bd-lift,96px));height:clamp(170px,32vh,300px);pointer-events:none;
+  background:linear-gradient(180deg,rgba(10,26,68,.55),rgba(3,8,26,.72));border:1px solid rgba(61,139,255,.55);
+  box-shadow:0 0 28px rgba(30,110,255,.22),inset 0 0 40px rgba(30,110,255,.12);
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+#intro-brief .brief-board[hidden]{display:none}
+#intro-brief .brief-board::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(143,193,255,.05) 0 1px,transparent 1px 3px);pointer-events:none}
+#intro-brief .brief-board.bd-in{animation:bd-in .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bd-in{0%{opacity:0;transform:scaleY(.08);filter:brightness(2.2)}60%{opacity:1;transform:scaleY(1.02)}100%{opacity:1;transform:none;filter:none}}
+#intro-brief .bd-svg{position:absolute;inset:10px 14px;width:calc(100% - 28px);height:calc(100% - 20px);overflow:hidden}
+/* 줄이 찍힐 때 나타나는 묶음: 아래에서 살짝 떠오르며, 선은 그려지듯 */
+#intro-brief .bd-part{opacity:0;transform:translateY(8px);transition:opacity .5s ease var(--d,0ms),transform .6s cubic-bezier(.2,.8,.2,1) var(--d,0ms)}
+#intro-brief .bd-part.on{opacity:1;transform:none}
+#intro-brief .bd-t{font-family:inherit;font-size:15px;fill:#DCE6FF;letter-spacing:.02em}
+#intro-brief .bd-big{font-size:20px;fill:#E8DFC8;font-weight:700}
+#intro-brief .bd-cream{fill:#E8DFC8}
+#intro-brief .bd-warn{fill:#FF993D}
+#intro-brief .bd-item{font-size:16px;fill:#DCE6FF}
+#intro-brief .bd-num{font-size:15px;fill:#02040C;font-weight:700}
+#intro-brief .bd-num-box{fill:#8FC1FF}
+/* 첫 장: ORI 얼굴 */
+#intro-brief .bd-ring{fill:rgba(61,139,255,.12);stroke:#8FC1FF;stroke-width:2}
+#intro-brief .bd-ring.dim{fill:none;stroke:rgba(143,193,255,.35);stroke-dasharray:3 5}
+#intro-brief .bd-visor{fill:#02040C;stroke:#D1E6FF;stroke-width:2}
+#intro-brief .bd-eye{fill:#D1E6FF;animation:bd-blink 4s infinite}
+@keyframes bd-blink{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
+#intro-brief .bd-eye{transform-box:fill-box;transform-origin:center}
+/* 낮과 밤 */
+#intro-brief .bd-sun{stroke:rgba(255,153,61,.7);stroke-width:2;filter:drop-shadow(0 0 10px rgba(255,153,61,.45))}
+#intro-brief .bd-sun-dot{fill:#FF993D;opacity:.75}
+#intro-brief .bd-heat{stroke:#FF993D;stroke-width:2;stroke-dasharray:6 6;animation:bd-flow 1s linear infinite}
+#intro-brief .bd-arrow{fill:#FF993D}
+@keyframes bd-flow{to{stroke-dashoffset:-12}}
+#intro-brief .bd-night{fill:rgba(18,31,92,.55);stroke:#3D8BFF;stroke-width:1.5;stroke-dasharray:3 4}
+#intro-brief .bd-day{fill:rgba(143,193,255,.55);filter:drop-shadow(0 0 12px rgba(143,193,255,.5))}
+#intro-brief .bd-orbit{fill:none;stroke:rgba(143,193,255,.35);stroke-width:1.2;stroke-dasharray:3 5}
+#intro-brief .bd-orbit-spin{animation:bd-orbit 9s linear infinite}
+@keyframes bd-orbit{to{transform:rotate(-360deg)}}
+#intro-brief .bd-base{fill:#E8DFC8;filter:drop-shadow(0 0 4px rgba(232,223,200,.9))}
+#intro-brief .bd-ray{stroke:#FF993D;stroke-width:2;stroke-linecap:round}
+#intro-brief .bd-moon{fill:#73A8FF}
+#intro-brief .bd-chev{fill:none;stroke:#FF993D;stroke-width:2.5;stroke-linecap:round;opacity:.8}
+#intro-brief .bd-earth{fill:rgba(61,139,255,.18);stroke:#8FC1FF;stroke-width:1.5;stroke-dasharray:4 4}
+#intro-brief .bd-edge{stroke:#E8DFC8;stroke-width:2;stroke-dasharray:5 5}
+/* 기온 */
+#intro-brief .bd-bar{filter:drop-shadow(0 0 10px rgba(143,193,255,.3))}
+#intro-brief .bd-pin{fill:#E8DFC8}
+#intro-brief .bd-tick{stroke:#E8DFC8;stroke-width:2}
+/* 공기 */
+#intro-brief .bd-ground{stroke:rgba(143,193,255,.6);stroke-width:2}
+#intro-brief .bd-o2.earth{fill:rgba(61,139,255,.45);stroke:#8FC1FF;stroke-width:1.5}
+#intro-brief .bd-o2.slot{fill:none;stroke:rgba(143,193,255,.4);stroke-width:1.5;stroke-dasharray:4 4}
+#intro-brief .bd-o2.here{fill:rgba(255,153,61,.5);stroke:#FF993D;stroke-width:1.5}
+#intro-brief .bd-gap{fill:none;stroke:#FF993D;stroke-width:1.5;stroke-dasharray:3 5;animation:bd-gap 1.2s ease-in-out infinite alternate}
+@keyframes bd-gap{from{opacity:.35}to{opacity:1}}
+/* 물 */
+#intro-brief .bd-soil{fill:rgba(18,31,92,.45)}
+#intro-brief .bd-split{stroke:rgba(143,193,255,.3);stroke-dasharray:3 6}
+#intro-brief .bd-ice{fill:rgba(209,230,255,.25);stroke:#D1E6FF;stroke-width:1.5}
+#intro-brief .bd-lake{fill:rgba(61,139,255,.45);stroke:#8FC1FF;stroke-width:1.5}
+#intro-brief .bd-wave{fill:none;stroke:#D1E6FF;stroke-width:1.5}
+#intro-brief .bd-aquifer{stroke:#73A8FF;stroke-width:3;stroke-dasharray:10 6}
+#intro-brief .bd-drop{fill:rgba(115,168,255,.6);stroke:#D1E6FF;stroke-width:1.2}
+/* 판이 들어갈 자리가 없는 좁은 · 낮은 화면에서는 판을 숨긴다. 끝나 ORI 가 떠날 때도 함께 사라진다 */
+@media (max-width:760px),(max-height:560px){#intro-brief .brief-board{display:none!important}}
+#intro-brief.bs-launch .brief-board{opacity:0;transition:opacity .5s ease}
+@media (prefers-reduced-motion:reduce){#intro-brief .brief-board.bd-in{animation:none}#intro-brief .bd-part{transition:none}#intro-brief .bd-heat,#intro-brief .bd-gap,#intro-brief .bd-eye,#intro-brief .bd-orbit-spin{animation:none}}
