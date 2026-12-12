@@ -12,6 +12,7 @@ import { autoMap, collectMorphMeshes, applyWeights, CANONICAL } from './blendsha
 import { createFaceController } from './faceController.js';
 import { rigScan, estimateLandmarks } from './scanRig.js';
 import { buildPointGeometry, createPointMaterial } from './pointCloud.js';
+import { renderGate } from '../coverage.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
@@ -363,7 +364,10 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
   }
   function useTemp() { useModel(createTempHead(), 'temp', '임시 모델 (자동 생성)'); }
 
+  let shown = true; // 칸이 숨겨지면(크기 0) 그리지 않는다 (표정 계산은 그대로 돈다)
+  const drawNow = renderGate(); // 프롤로그에 가려진 동안은 1초에 한 번만 그린다 (coverage.js)
   function resize() {
+    shown = container.clientWidth > 0 && container.clientHeight > 0;
     const w = container.clientWidth || 1, h = container.clientHeight || 1;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
@@ -403,7 +407,7 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
     pivot.rotation.set(f.head.pitch + pp, f.head.yaw + py, f.head.roll, 'YXZ'); pivot.position.y = baseY + f.head.lift * (drops ? drops.height : 1);
     U.uFlush.value = f.fx.flush; U.uPallor.value = f.fx.pallor; U.uCyan.value = f.fx.cyanosis; U.uGloss.value = f.fx.gloss; U.uTired.value = f.fx.tired || 0;
     updateDrops(dt, f.fx.sweat);
-    renderer.render(scene, camera);
+    if (shown && drawNow(ms)) renderer.render(scene, camera);
   }
   raf = requestAnimationFrame(loop);
 

@@ -21,6 +21,7 @@ import { buildModule, buildOverlay, tintLayer, TINT, faceColors } from './placem
 import { buildPlanet, PLANET_SUN, PLANET_RADIUS } from './planet.js';
 import { smooth, clamp, mulberry32 } from './terrain.js';
 import { orange } from './palette.js';
+import { renderGate } from './coverage.js';
 import { siteFrame, surfacePose, LOCAL_SCALE, poseQuaternion, prepareFlight, flightSample } from './navigation.js';
 import { buildStarfield, buildTransitSurface, transitionTiming, assemblyBrightness } from './effects.js';
 const definitions = PLANET.sites;
@@ -1068,6 +1069,7 @@ try {
     controls.target.copy(b.target); camera.lookAt(b.target);
     if (b.back && t >= 1) { controls.maxDistance = b.max; controls.enabled = true; controls.autoRotate = b.auto; briefWide = null; controls.update(); }
   }
+  const drawNow = renderGate(); // 프롤로그에 가려진 동안은 1초에 한 번만 그린다 (coverage.js)
   function frame(time) {
     requestAnimationFrame(frame);
     let backgroundAmount = mode === 'planet' ? 1 : 0;
@@ -1160,7 +1162,7 @@ try {
     stage.dataset.site = currentSite ?? '';
     people.frame(time);
     eventStage.frame(time);
-    renderer.render(scene, camera); labels(); pickPast();
+    if (drawNow(time)) { renderer.render(scene, camera); labels(); pickPast(); }
   }
   requestAnimationFrame(frame);
 } catch (error) {

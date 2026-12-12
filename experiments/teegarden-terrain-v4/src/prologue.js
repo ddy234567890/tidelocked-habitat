@@ -13,6 +13,7 @@
 // 고른 행성이 지금 불러온 행성과 다르면 ?planet=…&prologue=0 으로 새로 불러온다. 이름은 이 탭에만 잠깐 남겨(sessionStorage) 이어 쓴다.
 // 주소 뒤 ?prologue=0 이면 영상·접속 화면 없이 바로 넘어간다. ?video=0 이면 영상만 건너뛴다.
 import { planetSearch } from './planets/index.js';
+import { setGameCovered } from './coverage.js';
 
 const KEY = 'tidelocked.prologue';
 const VIDEO = 'web/prologue.mp4';
@@ -35,6 +36,7 @@ export function openPrologue(onDone) {
   const stage = document.createElement('div');   // 검은 바탕. 영상이 이 위에서 돌고, 접속 화면은 이 위에서 열린다
   stage.className = 'pro-stage';
   document.body.append(stage);
+  setGameCovered(true); // 덮여 있는 동안 뒤의 3D 화면은 가끔만 그린다 (coverage.js)
   const access = makeAccess(onDone, stage);
   if (params.get('video') === '0') return access.reveal();
   playVideo(stage, access);
@@ -167,6 +169,7 @@ function wire(frame, onDone) {
     // 다른 행성: 접속 화면(목적지 확정)을 띄운 채 새로 불러온다. 파일로 연 시안(startParams)은 주소가 없어 그대로 시작한다
     const next = window.startParams == null ? planetSearch(e.detail.planet, location.search) : null;
     if (next) try { sessionStorage.setItem(KEY, JSON.stringify(e.detail)); } catch { /* 저장이 막혀 있으면 이름 없이 */ }
+    else setGameCovered(false); // 접속 화면이 걷히기 전에 뒤의 3D 화면을 다시 매 프레임 그린다
     setTimeout(() => {
       if (next) { location.href = location.pathname + next; return; }
       if (reduced) { frame.remove(); onDone(); return; }
