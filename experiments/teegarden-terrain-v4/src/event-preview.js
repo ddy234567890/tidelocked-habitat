@@ -5,6 +5,11 @@
 // 평소 게임에는 아무 영향이 없다 (event= · ending= 이 없으면 아무것도 하지 않는다).
 import { EVENTS } from './events.js';
 
+// 2026-12-12: 주소로 바로 들어오면 그 주 브리핑(ORI · 안내 문장)이 열린 채라, 미리보기를 눌러도 브리핑이 남아 있다가
+//   사건·엔딩이 시작될 때 갑자기 사라져 깜빡이듯 보였다 → 미리보기 버튼을 누르면 브리핑부터 평소처럼 닫고 게임 화면에서 시작한다
+import { closeBriefing } from './intro.js';
+const closeBrief = () => closeBriefing();
+
 const params = new URLSearchParams(window.startParams ?? location.search);
 const asked = params.get('event');
 const pick = () => (asked === 'good' || asked === 'bad') ? EVENTS.find(event => event.kind === asked) : EVENTS.find(event => event.id === asked);
@@ -31,7 +36,7 @@ if (asked) {
   button.addEventListener('click', () => {
     const event = pick();
     if (!event || !window.terrainEvents) return;
-    button.hidden = true;
+    button.hidden = true; closeBrief();
     // 플레이 곡이 커진 뒤(약 3초) 사건을 띄워, 곡이 바뀌는 순간까지 들리게 한다
     setTimeout(() => {
       Promise.resolve(window.terrainEvents.play(event.id)).finally(() => { setTimeout(() => { label(); button.hidden = false; }, 3500); });
@@ -61,7 +66,7 @@ if (ENDING_TRY[endingAsked]) {
   }
   document.body.append(button);
   button.addEventListener('click', () => {
-    button.hidden = true;
+    button.hidden = true; closeBrief();
     setTimeout(() => window.ending?.show(ENDING_TRY[endingAsked]), 3000);
   });
 }

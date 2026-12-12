@@ -257,10 +257,15 @@ function fillBrief(week, texts, reached, onTab, picks) {
 }
 
 /** 그 주 브리핑을 띄운다. texts 는 앞 선택에 맞는 상황 문장이다 */
+/** 열린 브리핑을 평소처럼 닫는다 (창들이 다시 뜨는 연출 포함). 미리보기 주소(event-preview.js)가 쓴다 */
+export function closeBriefing() { if (!intro.hidden) finish(); }
+
 export function openBriefing(week, texts, reached, onTab, picks = []) {
+  if (document.body.classList.contains('ending-mode')) return; // 2026-12-12: 엔딩이 시작된 뒤에는 브리핑을 열지 않는다 (결말 1 은 주가 넘어가는 순간 시작될 수 있다)
   // 2026-12-03 사용자 요청: 2주차부터는 행성 그림 칸 대신, 게임 화면의 창들이 걷히고 시야가 뒤로 물러나며(main.js 'brief:wide')
   // 현장을 넓게 비춘다. 어둡게 덮어(open-theme.css .bs-wide) 그 주까지 고른 토큰과 ORI 말이 잘 보이게
   const open = () => {
+    if (document.body.classList.contains('ending-mode')) return; // 창이 휘어 나가는 사이 엔딩이 시작됐으면 열지 않는다
     if (intro.hidden) {
       intro.classList.add('bs-wide'); document.body.classList.add('bs-hold', 'bs-wide');
       document.dispatchEvent(new CustomEvent('brief:wide'));
