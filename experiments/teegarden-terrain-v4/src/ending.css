@@ -236,3 +236,10 @@ body.ending-final .pp-tag { display: none; }
 
 /* 2026-12-12: 엔딩 중에는 주차 브리핑(ORI · 안내 문장)이 다시 떠도 보이지 않게 (ending.js clearScreen 이 닫는다) */
 body.ending-mode #intro { display: none !important; }
+
+/* 2026-12-13 사용자 요청: 엔딩 동안 오른쪽 아래 버튼(← 행성으로 · 단면 보기 · 행성 정보)도 사라진다.
+   이 버튼 줄(.right-tools)은 panel-windows.js 가 #stage 밖 앞쪽 층(#stage-ui)으로 꺼내 둬서 ①의 목록에 안 걸렸다 */
+body.ending-mode #stage-ui .right-tools, body.ending-mode #local-nav, body.ending-mode #planet-info {
+  opacity: 0 !important; visibility: hidden; pointer-events: none !important;
+  transition: opacity 1.2s ease, visibility 0s linear 1.2s;
+}
