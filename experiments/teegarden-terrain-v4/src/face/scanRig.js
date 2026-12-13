@@ -227,6 +227,37 @@ function buildTargets(F) {
   T.mouthFunnel = sum(region(mx, my, 0.2, 0.08, 0, 0, 0.05), region(mx + mw, my, 0.06, 0.06, -0.035, 0, 0), region(mx - mw, my, 0.06, 0.06, 0.035, 0, 0));
   // AU38 콧구멍 벌림 (코근 날개 부분) — ARKit에는 없는 이름이라 따로 만들어요
   T.nostrilDilate = sum(region(0.13, ny + 0.12, 0.06, 0.06, 0.022, 0.004, 0.004), region(-0.13, ny + 0.12, 0.06, 0.06, -0.022, 0.004, 0.004));
+  // ── 얼굴 생김새 (표정이 아니라 사람마다 다른 골격·살집) ── 2026-12-05 사용자: 대원 얼굴이 전부 같아 아쉬움
+  // 얼굴 모델은 하나지만 이 값들을 대원마다 다르게 섞어서 윤곽을 바꿔요. 표정과 함께 더해져요. 양은 연출값 [GAME]
+  const front = (v) => v.front;
+  const SHAPE_AMP = 2;   // 작은 화면에서도 대원끼리 구별되게
+  const shape = (f) => (v) => { const d = f(v); return d && (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) > 1e-6) ? [d[0] * SHAPE_AMP, d[1] * SHAPE_AMP, d[2] * SHAPE_AMP] : null; };
+  const midBand = (v) => ss(F.chin - 0.5, F.chin, v.y) * (1 - ss(by + 0.6, by + 1.4, v.y));   // 턱 아래~이마 위
+  const lowBand = (v) => ss(F.chin - 0.4, F.chin, v.y) * (1 - ss(F.mouthY - 0.2, ny + 0.6, v.y));   // 턱에서 가장 크고 광대까지 서서히 줄어요 (끊기면 턱 옆만 불룩해져요)
+  const widen = (k, band) => shape((v) => [k * v.x * band(v), 0, 0]);
+  T.shapeFaceWide = widen(0.10, midBand);
+  T.shapeFaceNarrow = widen(-0.08, midBand);
+  T.shapeJawWide = widen(0.12, lowBand);
+  T.shapeJawNarrow = widen(-0.1, lowBand);
+  // 얼굴 아래쪽 길이: 코 아래가 통째로 내려가거나 올라가요
+  const stretch = (k) => shape((v) => [0, k * ss(ny + 0.1, ny - 0.3, v.y) * (1 - ss(F.chin - 0.3, F.chin - 0.9, v.y)), 0]);
+  T.shapeFaceLong = stretch(-0.12);
+  T.shapeFaceShort = stretch(0.09);
+  // 코 크기: 코 둘레를 코 가운데 기준으로 키우거나 줄여요
+  const nose = (k) => shape((v) => { const w = g2(v.x, v.y, 0, ny + 0.15, 0.16, 0.26) * front(v); return w < 2e-3 ? null : [k * 0.5 * v.x * w, k * 0.3 * (v.y - ny - 0.15) * w, k * 0.12 * w]; });
+  T.shapeNoseBig = nose(0.6);
+  T.shapeNoseSmall = nose(-0.45);
+  // 턱끝 앞뒤
+  T.shapeChinForward = shape((v) => { const w = g2(v.x, v.y, 0, F.chin + 0.12, 0.3, 0.22) * front(v); return w < 2e-3 ? null : [0, -0.03 * w, 0.09 * w]; });
+  T.shapeChinBack = shape((v) => { const w = g2(v.x, v.y, 0, F.chin + 0.12, 0.3, 0.22) * front(v); return w < 2e-3 ? null : [0, 0.02 * w, -0.08 * w]; });
+  // 볼 살집 (통통한 볼 / 홀쭉한 볼)
+  const cheek = (k) => shape((v) => { const w = g2(Math.abs(v.x), v.y, 0.55, -0.55, 0.2, 0.25) * front(v); return w < 2e-3 ? null : [k * Math.sign(v.x) * 0.06 * w, 0, k * 0.07 * w]; });
+  T.shapeCheekFull = cheek(1);
+  T.shapeCheekHollow = cheek(-0.8);
+  // 눈썹뼈가 튀어나온 얼굴
+  T.shapeBrowHeavy = shape((v) => { const w = g2(v.x, v.y, 0, by + 0.1, 0.75, 0.06) * front(v); return w < 2e-3 ? null : [0, 0, 0.06 * w]; });
+  // 입술 두께
+  T.shapeLipsFull = shape((v) => { const w = g2(v.x, v.y, mx, my, mw * 0.9, 0.14) * front(v); return w < 2e-3 ? null : [0, 0.25 * (v.y - my) * w, 0.04 * w]; });
   return T;
 }
 

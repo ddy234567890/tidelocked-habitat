@@ -123,7 +123,7 @@ const VERT = /* glsl */`
 attribute vec3 fxMask;
 attribute float aSeed;
 attribute float aTone;
-uniform float uTone, uPx, uRefDist, uLift, uFlush, uCyan, uPallor;
+uniform float uTone, uPx, uRefDist, uLift, uFlush, uCyan, uPallor, uSkin;
 uniform float uTime, uY0, uY1, uTop, uFaceH, uLines;
 uniform vec3 uLight;
 varying float vB, vA, vGlow;
@@ -147,6 +147,7 @@ void main() {
   float b = 0.32 + 0.85 * lit + 0.5 * spec + 1.2 * rim;
   b *= mix(1.0, pow(aTone, 2.2), uTone);
   b *= 1.0 - 0.35 * uPallor;
+  b *= uSkin;   // 사람마다 피부 밝기
   // 가로 주사선: 점이 가로줄로 보이게 밝기를 줄마다 바꿔요
   float yn = (transformed.y - uY1) / uFaceH;
   float ln = 0.5 + 0.5 * cos(yn * uLines * 6.2831853);
@@ -190,7 +191,7 @@ export function createPointMaterial({ color = 0xe8eeff, size = 1.6, faceSize = 1
       uDeep: { value: new THREE.Color(0x2e4dbd) }, uMid: { value: new THREE.Color(0x73a8ff) }, uHigh: { value: new THREE.Color(0xd1e6ff) },
       uTime: { value: 0 }, uY0: { value: 0 }, uY1: { value: -1 }, uTop: { value: 1 }, uFaceH: { value: faceSize }, uLines: { value: 140 },
       uPx: { value: size }, uRefDist: { value: 1 }, uLift: { value: faceSize * 0.004 },
-      uFlush: { value: 0 }, uCyan: { value: 0 }, uPallor: { value: 0 },
+      uFlush: { value: 0 }, uCyan: { value: 0 }, uPallor: { value: 0 }, uSkin: { value: 1 },
       uLight: { value: new THREE.Vector3(-0.55, 0.45, 0.7).normalize() },    // 화면 왼쪽 위 앞에서 비춤 (보는 사람 기준)
     },
     transparent: true, depthWrite: false, depthTest: true,

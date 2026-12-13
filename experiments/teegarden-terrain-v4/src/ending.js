@@ -18,6 +18,7 @@ import { PLANET, restartQuery } from './planets/index.js';
 import { orbitCenter, closeUp } from './settlement.js';
 import { snapshot, drawCard } from './shareCard.js';
 import { INSTA_ENDPOINT, toJpegBase64, makeCaption, postToInstagram } from './instaPost.js';
+import { isArmed, isGuest, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
 import './ending.css';
 
 const STORY = PLANET.story;
@@ -38,6 +39,9 @@ if (PLANET.climate === 'cold') Object.assign(HARDSHIP, {
   food: env => ({ ...env, tempC: Math.min(env.tempC, -7) }),
 });
 const ARRIVALS = { M1: 14, M2: 6, full: 14, elite: 8 };
+// 히든 결말은 결말 1~5 (ENDINGS, 판정·테스트가 쓰는 목록)에 넣지 않고 따로 둔다
+const HIDDEN_ENDING = { n: '?', name: HIDDEN?.name ?? '???' };
+const endingInfo = code => ENDINGS[code] ?? HIDDEN_ENDING;
 
 // 받침에 맞는 조사: 괄호 등 한글이 아닌 끝 글자는 건너뛰고 마지막 한글 글자로 정한다
 function particle(word, yes, no) {
@@ -199,6 +203,16 @@ export function buildStory({ selection, start, failed = null, move = selection.a
   return { j, code: j.code, key, beats, cause: sym.cause, final, report };
 }
 
+/** 히든 결말 이야기 (planets/<행성>/ending-story.json hidden). 게이지는 입주 날 값에서 한 번도 움직이지 않는다 (아무것도 쓰지 않은 것처럼) */
+export function buildHiddenStory({ selection, start, move = selection.arrive ?? 'M1' }) {
+  const key = GAUGE_KEYS.reduce((a, b) => start[a] <= start[b] ? a : b);
+  const values = Object.fromEntries(GAUGE_KEYS.map(k => [k, Math.max(0, Math.round(start[k] ?? 0))]));
+  const beats = HIDDEN.beats.map(beat => {
+    return { day: beat.day, cue: beat.cue, text: fill(beat.text, { arrive: STORY.arrive[move] ?? '' }), value: values[key], values };
+  });
+  return { j: { code: 'EX', key }, code: 'EX', key, beats, cause: null, final: { ...HIDDEN.final }, report: { values, span: '∞' } };
+}
+
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(resolve => setTimeout(resolve, reducedMotion ? 0 : ms));
 
@@ -236,13 +250,56 @@ async function dolly(direction, total = 520, steps = 20) {
     await wait(1800 / steps);
   }
 }
-// 처음 쓰러진 사람에게 이름표를 띄운다
+// ── 장면 컷 (2026-12-13 사용자 요청: 엔딩을 줄글보다 화면으로) ──
+// 자막 한 줄마다 카메라가 다른 곳을 비춘다. 돌발 사건 연출(src/eventStage.js, main.js 가 window.terrainEnding.stage 로 건넴)을 빌린다:
+//   증상(symptom) → 원인이 된 내 선택의 장치로 다가가 그 장치만 주황, 위에 「N주차 선지 → 게이지 부족」 표지
+//   아끼며 버팀(strain · ration) → 사람들 곁 · 바닥(crisis) → 사람들, 누가 쓰러지면 그 사람
+//   고장(shock · shockSmall) → 고장 난 장치 (사건과 같은 연출), 복구되면 원래 색으로
+//   평온 · 버팀 · 끝(calm · hold · thrive · end) → 처음 자리로 물러남
+const shots = () => window.terrainEnding?.stage;
+const FLOW_OF = { air: ['oxygen'], water: ['water'], power: ['power'], food: [] };   // 그 게이지가 모자라면 함께 끊기는 흐름
+const FX_OF = { air: 'powerdown', water: 'pipeBurst', power: 'powerdown', food: 'powerdown' };   // 고장 시험 연출 (eventFx.js)
+const stepOf = id => WEEKS.flatMap(w => w.steps).find(s => s.choices?.some(c => c.id === id))?.id;
+// 장면 제목 카드 (2026-12-13 사용자: 끝까지 봐도 달라진 걸 모르겠다 → 장면마다 큰 제목으로 무엇을 보는지 알려 준다)
+let sceneEl = null;
+const josa = (word, withBatchim, without) => { const c = word.charCodeAt(word.length - 1) - 0xAC00; return word + (c >= 0 && c < 11172 && c % 28 ? withBatchim : without); };
+function sceneCard(kicker, title, sub = '', tone = 'warn') {
+  sceneEl?.remove();
+  const el = sceneEl = document.createElement('div');
+  el.className = `ending-scene ${tone}`; el.setAttribute('aria-live', 'polite');
+  el.innerHTML = '<span class="es-kicker"></span><strong class="es-title"></strong><span class="es-sub"></span>';
+  el.querySelector('.es-kicker').textContent = kicker;
+  el.querySelector('.es-title').textContent = title;
+  el.querySelector('.es-sub').textContent = sub;
+  document.body.append(el);
+}
+function clearScene() { if (!sceneEl) return; const el = sceneEl; sceneEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 700); }
+function showCause() {
+  const c = story.cause, step = c && stepOf(c.id), gauge = GAUGE_LABELS[story.key] ?? '물';
+  if (c) sceneCard('문제의 시작', `「${c.label}」 때문에 ${josa(gauge, '이', '가')} 조금씩 줄어들었어요`, `아무도 몰랐지만, ${c.week}주차에 고른 이 선택이 시작이었어요`);
+  if (!step) return lookAtCrew(3.4);
+  shots()?.spotlight({ step, selection: story.selection, tag: `여기서 ${josa(GAUGE_LABELS[story.key] ?? '물', '이', '가')} 줄고 있어요`, flows: FLOW_OF[story.key] ?? [] });
+}
+function showShock(fixAfter) {
+  const test = story.j.B?.worst;
+  if (!test) return;
+  sceneCard('예상 못한 고장', `어느 날 갑자기, ${test.name}`, '고칠 때까지 기지가 버텨 줄까요?');
+  const step = story.selection[MAKER[test.low]] ? MAKER[test.low] : 'module';   // 그 게이지를 만드는 장치 (없으면 집)
+  shots()?.spotlight({ step, selection: story.selection, tag: `여기가 멈췄어요`, fx: FX_OF[test.low], flows: FLOW_OF[test.low] ?? [] });
+  setTimeout(() => shots()?.heal(1), reducedMotion ? 0 : fixAfter);
+}
+function lookAtCrew(distance = 3) {
+  const list = window.people?.list ?? [];
+  if (!list.length) return shots()?.release();
+  shots()?.look(list.reduce((s, p) => s + p.x, 0) / list.length, list.reduce((s, p) => s + p.z, 0) / list.length, distance);
+}
+// 처음 쓰러진 사람에게 이름표를 띄우고 카메라가 그 사람 곁으로 간다
 let watchDown = null;
-function followFallen() {
+function followFallen(camera = true) {
   clearInterval(watchDown);
   watchDown = setInterval(() => {
     const fallen = window.people?.list.find(p => p.status === 'down');
-    if (fallen) { window.people.pin(fallen); clearInterval(watchDown); }
+    if (fallen) { window.people.pin(fallen); if (camera) shots()?.look(fallen.x, fallen.z, 2.2); clearInterval(watchDown); }
   }, 300);
 }
 let story = null;   // 지금 틀고 있는 이야기 (cue 가 결말·이주 방식·고장 게이지를 본다)
@@ -251,20 +308,32 @@ function cue(name) {
   const flash = () => { stage.classList.remove('ending-flash'); void stage.offsetWidth; stage.classList.add('ending-flash'); };
   const spare = () => (window.people?.list ?? []).forEach((p, i) => { p.spared = i % 3 === 1; });
   const hurt = (k, level) => { spare(); hardship = HARDSHIP[k] ?? HARDSHIP.water; hardLevel = level; };
+  const gaugeName = GAUGE_LABELS[key] ?? '물';
+  if (name === 'strain' || name === 'ration') sceneCard('아껴 쓰는 날들', `모두가 ${josa(gaugeName, '을', '를')} 아끼며 버티고 있어요`, '지쳐 가지만, 아직 쓰러진 사람은 없어요');
+  if (name === 'crisis') sceneCard('한계', `결국 ${josa(gaugeName, '이', '가')} 바닥나고 말았어요`, '하나둘, 사람들이 쓰러지기 시작해요');
+  if (['end', 'hold', 'calm', 'thrive'].includes(name) || name.startsWith('hx-')) clearScene();
   if (name === 'arrive') { arrive(ARRIVALS[story.move] ?? 8); dolly(-1); }
-  if (name === 'symptom') stage.dataset.endingDim = '1';
-  if (name === 'strain') { hurt(key, 0.75); stage.dataset.endingDim = '2'; }                         // 아끼며 버팀: 힘들어하지만 쓰러지지 않는다
-  if (name === 'ration') { hurt(key, 0.75); stage.dataset.endingDim = '2'; }
-  if (name === 'crisis') { hurt(key, 1); flash(); followFallen(); }                                    // 바닥: 하나둘 쓰러지고, 버티는 사람이 돕는다
-  if (name === 'end') { stage.dataset.endingDim = '3'; stage.classList.add('ending-flicker'); }
+  if (name === 'symptom') { stage.dataset.endingDim = '1'; showCause(); }                             // 원인이 된 내 선택을 짚는다
+  if (name === 'strain') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }             // 아끼며 버팀: 힘들어하지만 쓰러지지 않는다
+  if (name === 'ration') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }
+  if (name === 'crisis') { hurt(key, 1); flash(); lookAtCrew(2.6); followFallen(); }                  // 바닥: 하나둘 쓰러지고, 버티는 사람이 돕는다
+  if (name === 'end') { stage.dataset.endingDim = '3'; stage.classList.add('ending-flicker'); shots()?.release(); }
   if (name === 'shock') {                                                                              // 고장: 잠깐 쓰러지는 사람이 생기고, 복구되면 다시 일어난다
-    hurt(story.j.B?.worst.low ?? key, 1); flash(); stage.dataset.endingDim = '2'; followFallen();
+    hurt(story.j.B?.worst.low ?? key, 1); flash(); stage.dataset.endingDim = '2'; showShock(6500); followFallen(false);
     setTimeout(() => { hardLevel = 0.2; stage.dataset.endingDim = '1'; }, reducedMotion ? 0 : 6500);   // 6.5초면 몇 사람이 쓰러졌다가 복구 뒤 일어난다
   }
-  if (name === 'shockSmall') { flash(); stage.dataset.endingDim = '1'; setTimeout(() => { stage.dataset.endingDim = '0'; }, reducedMotion ? 0 : 2500); }
-  if (name === 'hold') { hardLevel = 0; stage.dataset.endingDim = '2'; }
+  if (name === 'shockSmall') { flash(); stage.dataset.endingDim = '1'; showShock(2500); setTimeout(() => { stage.dataset.endingDim = '0'; }, reducedMotion ? 0 : 2500); }
+  if (name === 'hold') { hardLevel = 0; stage.dataset.endingDim = '2'; shots()?.release(); }
+  if (name === 'calm') shots()?.release();
   if (name === 'calm' && story.code === 'E5') { hardLevel = 0; stage.dataset.endingDim = '0'; }
-  if (name === 'thrive') { hardLevel = 0; stage.dataset.endingDim = '0'; stage.classList.add('ending-bright'); }
+  if (name === 'thrive') { hardLevel = 0; stage.dataset.endingDim = '0'; stage.classList.add('ending-bright'); shots()?.release(); }
+  // 히든 결말: 아래에서 오던 박자로 기지가 숨 쉬고(hx-pulse), 인원이 자꾸 한 명 많게 보이고(hx-count, 시계), 더 빨리 숨 쉬다가(hx-stars),
+  // 사람들이 모두 걸어 나가고(hx-walk), 주황빛으로 가라앉는다(hx-end)
+  if (name === 'hx-pulse') { stage.classList.add('hx-pulse'); stage.dataset.endingDim = '1'; }
+  if (name === 'hx-count') stage.dataset.endingDim = '2';
+  if (name === 'hx-stars') { stage.classList.remove('hx-pulse'); stage.classList.add('hx-stars'); }
+  if (name === 'hx-walk') { stage.dataset.endingDim = '3'; window.people?.evacuate(); }
+  if (name === 'hx-end') { stage.classList.remove('hx-stars'); stage.classList.add('hx-final'); }
 }
 
 // 옆 창을 숨기고 가운데 3D 화면만 남긴다 (CSS: body.ending-mode)
@@ -272,6 +341,7 @@ function clearScreen() {
   document.getElementById('fail')?.setAttribute('hidden', '');
   document.querySelectorAll('.crew-modal, .data-modal').forEach(el => { el.hidden = true; });
   document.body.classList.add('ending-mode');
+  document.dispatchEvent(new Event('brief:wide-end'));   // 브리핑의 넓은 시야가 남아 있으면 끝낸다 (그대로면 장면 컷 카메라를 덮어쓴다, main.js briefWide)
   inBase = true;
   window.terrainEnding?.settleAll();   // 5주차 선지도 1~4주차처럼 면으로 (main.js)
 }
@@ -281,10 +351,17 @@ function clearScreen() {
 //   3 시한부 정착: 불은 켜진 채 아무도 없다(모두 철수) · 1 생존 실패: 어둡고 아무도 없다
 async function finale(code) {
   clearInterval(watchDown); window.people?.pin(null);
+  if (shots()?.release()) await wait(reducedMotion ? 0 : 1500);   // 장면 컷을 풀고 처음 자리로 돌아온 뒤 마지막 장면
   const body = document.body;
   body.classList.remove('ending-flicker');
   if (code === 'E5' || code === 'E4' || code === 'E2') { hardship = null; hardLevel = 0; }   // 남은 사람들은 숨을 고르고 다시 일어난다
-  if (code === 'E3' || code === 'E1') {   // 철수: 사람들이 모두 떠나 빈 기지만 남는다
+  if (code === 'EX') {   // 히든 결말: 불은 켜진 채 아무도 없고, 화면은 주황빛으로 가라앉아 있다
+    await dolly(1, 900, 18);
+    window.people?.evacuate();
+    body.dataset.endingDim = '2';
+    await wait(1600);
+    await snapshot();
+  } else if (code === 'E3' || code === 'E1') {   // 철수: 사람들이 모두 떠나 빈 기지만 남는다
     await dolly(1, 900, 18);
     await wait(800);
     window.people?.evacuate();
@@ -313,10 +390,15 @@ function makeClock(key) {
   const day = root.querySelector('.ec-day'), ppl = root.querySelector('.ec-people');
   const slots = Object.fromEntries(GAUGE_KEYS.map(k => { const el = root.querySelector(`[data-k="${k}"]`); return [k, { el, bar: el.querySelector('em'), num: el.querySelector('strong') }]; }));
   let shown = null, anim = null;
+  let tick = 0;
   const count = () => {
     const list = window.people?.list ?? [], down = list.filter(p => p.status === 'down').length;
     if (story) { story.peakDown = Math.max(story.peakDown ?? 0, down); story.headcount = list.length; }
-    ppl.textContent = `기지 인원 ${list.length}명${down ? ` · 쓰러짐 ${down}` : ''}`;
+    // 게스트면 인원이 가끔 한 명 많게 보인다 (히든 결말 복선). 히든 결말의 '인원 점검' 장면부터는 자주
+    tick += 1;
+    const ghost = isGuest() && list.length > 0 && (story?.code === 'EX' && document.body.dataset.endingDim >= '2' ? tick % 3 === 0 : tick % 17 === 0);
+    ppl.classList.toggle('hx-ghost', ghost);
+    ppl.textContent = `기지 인원 ${list.length + (ghost ? 1 : 0)}명${down ? ` · 쓰러짐 ${down}` : ''}`;
   };
   const people = setInterval(count, 500);   // 쓰러지는 사람 수가 바로 바뀐다
   return {
@@ -344,7 +426,7 @@ function makeClock(key) {
 
 // 이야기를 자막처럼 한 줄씩 보여 주고, 줄마다 기지에서 그 장면을 벌인다. 글 길이에 맞춰 오래 머문다
 // 글을 누르면 다음 줄로, '건너뛰기'는 바로 마지막으로 간다
-const EXTRA_HOLD = { crisis: 5000, shock: 5000, ration: 1500, strain: 1500 };
+const EXTRA_HOLD = { symptom: 3000, crisis: 5000, shock: 5000, ration: 1500, strain: 1500 };
 function playSubtitles(beats, key) {
   return new Promise(resolve => {
     const box = document.createElement('div');
@@ -357,7 +439,7 @@ function playSubtitles(beats, key) {
     let index = -1, timer = null, done = false;
     const finish = () => {
       if (done) return; done = true; clearTimeout(timer);
-      clock.show(beats[beats.length - 1]); box.classList.add('out'); clock.root.classList.add('out');
+      clearScene(); clock.show(beats[beats.length - 1]); box.classList.add('out'); clock.root.classList.add('out');
       setTimeout(() => { clock.stop(); box.remove(); clock.root.remove(); }, 2400); resolve();
     };
     const next = () => {
@@ -418,7 +500,8 @@ function countUp(root, delay = 2200) {
 let shown = false;
 async function showEnding({ move = 'M1', start, failed = null, selection = readSelection() }) {
   if (shown) return; shown = true;
-  story = { ...buildStory({ selection, start, failed, move }), move };
+  const hidden = !failed && isArmed();   // 히든 결말은 5주를 버티고 입주까지 갔을 때만
+  story = { ...(hidden ? buildHiddenStory({ selection, start, move }) : buildStory({ selection, start, failed, move })), move, selection };
   const { j, code, key, beats, cause, final } = story;
   clearScreen();
   await wait(1600);
@@ -429,28 +512,33 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   const name = GAUGE_LABELS[key] ?? '물';
   const verdict = j.H ? `입주 날 최저 ${j.M} · 입주 후 4주 검증 ${j.H.ok ? '통과' : `실패 (${j.H.week}주째 ${GAUGE_LABELS[j.H.key]} 0)`} · 고장 시험 최저 ${Math.max(0, j.B.B)} (${j.B.worst.name})` : '';
   const seen = rememberEnding(code);
-  const badges = badgesFor(selection, story).slice(0, 3);
+  const badges = hidden ? [HIDDEN.badge] : badgesFor(selection, story).slice(0, 3);
   const rv = story.report.values, lowest = GAUGE_KEYS.reduce((a, b) => rv[a] <= rv[b] ? a : b);   // 가장 낮게 끝난 게이지를 주황으로
   const gauges = GAUGE_KEYS.map(k => `<li class="${k === lowest ? 'key' : ''}"><small>${esc(GAUGE_LABELS[k])}</small><i><em data-to="${story.report.values[k]}"></em></i><b data-to="${story.report.values[k]}">0</b></li>`).join('');
   const slots = Object.entries(ENDINGS).map(([c, e]) => seen.includes(c)
     ? `<li class="got${c === code ? ' now' : ''}"><b>${e.n}</b>${esc(e.name)}</li>`
-    : `<li class="locked" title="${esc(STORY.hint[c])}"><b>${e.n}</b>???<small>${esc(STORY.hint[c])}</small></li>`).join('');
+    : `<li class="locked" title="${esc(STORY.hint[c])}"><b>${e.n}</b>???<small>${esc(STORY.hint[c])}</small></li>`).join('')
+    // 여섯 번째 칸: 본 적 있으면 이름이, 게스트면 깨진 칸이 보인다. 그 밖에는 칸 자체가 없다
+    + (!HIDDEN ? '' : seen.includes('EX')
+      ? `<li class="got hx${code === 'EX' ? ' now' : ''}"><b>?</b>${esc(HIDDEN.name)}</li>`
+      : isGuest() ? `<li class="locked hx" title="${esc(HIDDEN.hint)}"><b>?</b>▒▒▒<small>${esc(HIDDEN.hint)}</small></li>` : '');
+  const seenCount = seen.filter(c => ENDINGS[c]).length;
   const root = document.createElement('div');
   root.className = `ending ending-${code}`; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'ending-title');
   root.innerHTML = `
     <div class="ending-frame">
       <div class="ending-text">
         <p class="ending-tag rv" style="--d:.3s">${esc(final.tag)}</p>
-        <p class="ending-code rv" style="--d:.7s">결말 ${ENDINGS[code].n} · ${esc(ENDINGS[code].name)}</p>
+        <p class="ending-code rv" style="--d:.7s">결말 ${endingInfo(code).n} · ${esc(endingInfo(code).name)}</p>
         <h2 id="ending-title" class="rv" style="--d:1.1s">${esc(final.title)}</h2>
         <p class="ending-line rv" style="--d:1.7s">${esc(final.line)}</p>
         <p class="ending-cost rv" style="--d:2.3s">${esc(final.cost)}</p>
-        <div class="ending-epilogue rv" style="--d:3.2s"><small>일주일 뒤</small><p>${esc(STORY.epilogue[code])}</p></div>
+        <div class="ending-epilogue rv" style="--d:3.2s"><small>일주일 뒤</small><p>${esc(hidden ? HIDDEN.epilogue : STORY.epilogue[code])}</p></div>
       </div>
       <div class="ending-main">
         ${badges.length ? `<div class="ending-badges-box rv" style="--d:3.2s"><h3>얻은 칭호 <b>${badges.length}</b></h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.4 + n * 0.45}s"><span class="eb-medal" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 2L37 12V32L20 42L3 32V12Z"/><path d="M20 9L31 15.5V28.5L20 35L9 28.5V15.5Z"/><path d="M20 14L22.6 19.6L28.5 20.2L24 24.2L25.3 30L20 27L14.7 30L16 24.2L11.5 20.2L17.4 19.6Z"/></svg></span><span class="eb-text"><b>${esc(title)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul></div>` : ''}
         <div class="ending-collect rv" style="--d:4.4s">
-          <h3>결말 모으기 <b>${seen.length} / 5</b></h3>
+          <h3>결말 모으기 <b>${seenCount} / 5</b></h3>
           <ul>${slots}</ul>
         </div>
       </div>
@@ -468,7 +556,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   log.setAttribute('role', 'dialog'); log.setAttribute('aria-modal', 'true'); log.setAttribute('aria-labelledby', 'ending-log-title');
   log.innerHTML = `
     <div class="el-win">
-      <div class="el-bar"><i></i><i></i><i></i><span id="ending-log-title">ORI://LOG · 되짚어 보기 · 결말 ${ENDINGS[code].n}</span><button type="button" class="el-close" aria-label="닫기">×</button></div>
+      <div class="el-bar"><i></i><i></i><i></i><span id="ending-log-title">ORI://LOG · 되짚어 보기 · 결말 ${endingInfo(code).n}</span><button type="button" class="el-close" aria-label="닫기">×</button></div>
       <div class="el-tabs" role="tablist" aria-label="되짚어 보기">
         <button type="button" role="tab" class="el-tab on" data-tab="log" aria-selected="true">날짜별 기록</button>
         <button type="button" role="tab" class="el-tab" data-tab="map" aria-selected="false">선택 지도</button>
@@ -485,7 +573,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
           </dl>
         </div>
         <div class="el-code">
-          <p class="el-c">// ${esc(ENDINGS[code].name)} — ${esc(final.title)}</p>
+          <p class="el-c">// ${esc(endingInfo(code).name)} — ${esc(final.title)}</p>
           ${cause && code !== 'E5' ? `<p class="el-c">// 원인: ${cause.week}주차 「${esc(cause.label)}」에서 ${esc(particle(name, '이', '가'))} 부족해지기 시작했다.</p>` : ''}
           ${verdict ? `<p class="el-c el-dim">// ${esc(verdict)}</p>` : ''}
           <ol class="el-days">${beats.map((b, n) => `<li><span class="el-n">${String(n + 1).padStart(2, '0')}</span><b class="el-day">${esc(b.day)}</b><p>${esc(b.text)}</p></li>`).join('')}</ol>
@@ -536,13 +624,13 @@ async function shareCard(button, r) {
   const old = button.textContent;
   button.textContent = '이미지 만드는 중…'; button.disabled = true;
   const blob = await drawCard({
-    planetName: PLANET.name ?? 'Teegarden', code: ENDINGS[r.code], title: r.final.title, line: r.final.line,
+    planetName: PLANET.name ?? 'Teegarden', code: endingInfo(r.code), title: r.final.title, line: r.final.line,
     values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url: location.host + location.pathname,
   });
   button.disabled = false; button.textContent = old;
   if (!blob) return;
-  const file = new File([blob], `teegarden-ending-${ENDINGS[r.code].n}.png`, { type: 'image/png' });
-  const words = `${ENDINGS[r.code].name} — ${r.final.title}`;
+  const file = new File([blob], `teegarden-ending-${r.code === 'EX' ? 'x' : ENDINGS[r.code].n}.png`, { type: 'image/png' });
+  const words = `${endingInfo(r.code).name} — ${r.final.title}`;
   try {
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: words, text: `${words} · ${location.origin + location.pathname}` }); return; }
   } catch (error) { if (error?.name === 'AbortError') return; }
@@ -556,7 +644,7 @@ async function shareCard(button, r) {
 // 실수로 올라가지 않게 두 번 누르게 한다: 처음 누르면 안내, 한 번 더 누르면 업로드. 한 판에 한 번만 올릴 수 있다.
 function cardInfo(r) {
   return {
-    planetName: PLANET.name ?? 'Teegarden', code: ENDINGS[r.code], title: r.final.title, line: r.final.line,
+    planetName: PLANET.name ?? 'Teegarden', code: endingInfo(r.code), title: r.final.title, line: r.final.line,
     values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url: location.host + location.pathname,
   };
 }
@@ -574,8 +662,8 @@ async function leaveRecord(button, r) {
     const blob = await drawCard(cardInfo(r));
     if (!blob) throw new Error('이미지를 만들지 못했어요');
     const imageBase64 = await toJpegBase64(blob);
-    const caption = makeCaption({ endingNo: ENDINGS[r.code].n, endingName: ENDINGS[r.code].name, title: r.final.title, line: r.final.line, url: location.origin + location.pathname });
-    const { permalink } = await postToInstagram({ imageBase64, caption, ending: { n: ENDINGS[r.code].n, name: ENDINGS[r.code].name, title: r.final.title, values: r.values } });
+    const caption = makeCaption({ endingNo: endingInfo(r.code).n, endingName: endingInfo(r.code).name, title: r.final.title, line: r.final.line, url: location.origin + location.pathname });
+    const { permalink } = await postToInstagram({ imageBase64, caption, ending: { n: endingInfo(r.code).n, name: endingInfo(r.code).name, title: r.final.title, values: r.values } });
     button.dataset.state = 'done';
     button.textContent = '기록을 남겼어요 ✓';
     if (permalink) { button.disabled = false; button.onclick = () => window.open(permalink, '_blank', 'noopener'); button.textContent = '기록을 남겼어요 ✓ 보러 가기'; }
@@ -607,4 +695,4 @@ if (failBox) new MutationObserver(() => {
   showEnding({ start, failed: { key, week } });
 }).observe(failBox, { attributes: true, attributeFilter: ['hidden'] });
 // 개발용: window.ending.show({ move: 'M2', start: { air: 60, water: 20, food: 50, power: 40 } }), window.ending.story({ selection, start })
-window.ending = { show: showEnding, story: buildStory };
+window.ending = { show: showEnding, story: buildStory, hiddenStory: buildHiddenStory, selection: readSelection };   // selection: 엔딩 미리보기(src/ending-preview.js)가 판정에 쓴다

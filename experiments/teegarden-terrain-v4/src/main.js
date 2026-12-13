@@ -981,7 +981,8 @@ try {
       terrainDim = k; fadePoints(localPoints, k);
     },
     // 고장 난 곳으로: 지금 보는 방위는 두고 비스듬히 내려다본다. 넓은 화면에서는 카드가 오른쪽을 가리므로 장면을 왼쪽으로 민다
-    focus(center, distance) {
+    // centered: 옆에 카드가 없을 때 (엔딩) 장면을 밀지 않고 가운데에 둔다
+    focus(center, distance, centered = false) {
       stageReturn ??= { position: camera.position.clone(), target: controls.target.clone() };
       const target = localGroup.localToWorld(new THREE.Vector3(...center)), up = sites[currentSite].normal;
       const flat = camera.position.clone().sub(controls.target); flat.addScaledVector(up, -flat.dot(up)).normalize();
@@ -989,7 +990,8 @@ try {
       const position = target.clone().addScaledVector(direction, distance * (host.clientWidth > 760 ? 1 : 1.5) * (FOCUS_ZOOM[currentSite] ?? 1) * LOCAL_SCALE);
       focusTween = { fromPosition: camera.position.clone(), fromTarget: controls.target.clone(), position, target, start: performance.now() };
       controls.autoRotate = false;
-      if (host.clientWidth > 760) camera.setViewOffset(host.clientWidth, host.clientHeight, Math.min(230, host.clientWidth * 0.17), 0, host.clientWidth, host.clientHeight);
+      if (centered) camera.clearViewOffset();
+      else if (host.clientWidth > 760) camera.setViewOffset(host.clientWidth, host.clientHeight, Math.min(230, host.clientWidth * 0.17), 0, host.clientWidth, host.clientHeight);
       else camera.setViewOffset(host.clientWidth, host.clientHeight, 0, host.clientHeight * 0.18, host.clientWidth, host.clientHeight);
     },
     restore() {
@@ -1010,6 +1012,7 @@ try {
     }
   });
   events.setStage(eventStage);
+  window.terrainEnding.stage = eventStage; // 엔딩의 장면 컷 · 원인 장치 짚기 (src/ending.js, 2026-12-13 사용자 요청으로 연결만 더함)
   // ── 도착 브리핑: 창밖으로 다가오는 행성 (2026-12-02 사용자 요청) ──
   // 1주차 브리핑 동안 바로 이 게임 행성을, 우주선 창밖처럼 멀리 오른쪽에서 천천히 다가오게 보여 준다 (holo-intro.js 'brief:planet').
   // 같은 날 사용자 요청으로 멈출 자리를 바꿈: 게임 첫 화면과 같은 크기로, 화면 오른쪽 끝에 절반쯤 걸쳐 보인다.

@@ -87,7 +87,7 @@ function faceBias() {
   const now = performance.now() / 1000, dt = blendAt === null ? 0 : Math.min(0.1, now - blendAt); blendAt = now;
   if (person !== blendWho) { blendWho = person; for (const k in blend) blend[k] = person?.status === k ? 1 : 0; }   // 사람을 바꾸면 그 사람 상태로 바로
   for (const k in blend) blend[k] += ((person?.status === k ? 1 : 0) - blend[k]) * (1 - Math.exp(-dt / 0.6));      // 상태가 바뀌면 0.6초쯤에 걸쳐 천천히
-  const out = { weights: { ...(person?.face?.weights ?? {}) }, pitch: 0, fx: {} };
+  const out = { weights: { ...(person?.face?.weights ?? {}) }, pitch: 0, fx: {}, skin: person?.face?.skin ?? 1 };
   for (const k in blend) {
     const a = blend[k], look = LOOK[k]; if (a < 0.01) continue;
     for (const w in look.weights) out.weights[w] = (out.weights[w] ?? 0) * (1 - a) + look.weights[w] * a;

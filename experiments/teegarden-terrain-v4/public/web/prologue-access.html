@@ -726,14 +726,15 @@ $('#form').addEventListener('submit',e=>{e.preventDefault();if(composing||st.pha
   if(!v)return fail('이름이 입력되지 않았다. 열람만 하려면 게스트 접속을 선택하라.');
   if(!NICK.test(v))return fail(v.length<2?'이름은 2자 이상이어야 한다.':'한글, 영문, 숫자 10자 이내로 입력하라.');
   connect(v);});
-$('#guest').addEventListener('click',()=>connect('게스트'));
-async function connect(name){
+$('#guest').addEventListener('click',()=>connect('게스트',true));
+async function connect(name,guest=false){
   if(st.phase!=='login')return; // 중복 클릭 방지
-  st.phase='auth';st.name=name;loginSeq++;storyLock(true); // 2026-12-02 사용자 요청: 첫 지구 이야기 동안은 눌러도 반응하지 않고 이야기만
+  st.phase='auth';st.name=name;st.guest=guest;loginSeq++;storyLock(true); // 2026-12-02 사용자 요청: 첫 지구 이야기 동안은 눌러도 반응하지 않고 이야기만
   $('#go').disabled=$('#guest').disabled=true;$('#go').textContent='확인 중';
   await wait(400);
   $('#form').hidden=true;const seq=$('#seq');seq.hidden=false;seq.innerHTML='';
   await typeLine(seq,'> '+name,'',45);
+  if(guest){await typeLine(seq,'IDENTITY UNKNOWN · 신원 미상 · 확인 불가','dim',34);await wait(900);} // 2026-12-12 히든 결말 복선: 게스트만 한 박자 늦게 승인된다 (src/hiddenSignal.js)
   try{if(parent!==window&&parent.sfx&&parent.sfx.granted)parent.sfx.granted();}catch(_){} // 2026-12-05: 접속 승인 '띠로롱' (bgm.js)
   await typeLine(seq,'ACCESS GRANTED · 접속 승인','en',28);
   afterFlood();st.trev=1;st.tsea=1;$('#conn').textContent='◐ 연결 중'; // 접속 승인 → 와이어가 걷혀 지금의 지구가 드러나고, 이어서 바다가 차올라 7777년 지구로
@@ -747,7 +748,9 @@ function whenFlooded(fn){const chk=()=>st.sea>=.999?setTimeout(fn,400):setTimeou
 function afterFlood(){whenFlooded(()=>{if(st.phase==='login')return;st.tcoast=0;$('#coast').setAttribute('aria-pressed','false');});}
 // 2026-12-02 사용자 요청: 자막은 다 잠길 때까지 기다리지 않고 로그인 창이 걷힌 뒤 약 1초에 시작 (물이 차오르는 동안 함께)
 // 잠긴 뒤 이야기 (2026-12-01): 자막 두 줄을 차례로 보여 준 뒤 카메라가 물러나고(롱샷), 그다음 드래그 안내와 기록 카드
-const STORY=['7777년 12월 16일 현재 지구의 모습입니다.','해수면은 약 5500년 전인 2026년 12월 16일 대비 5300m 상승하였습니다.'];
+// 2026-12-12 사용자 요청: 날짜는 오늘 날짜를 따른다 (7777년의 같은 월·일, 몇 년 전인지는 올해에서 세어 백 년 단위로)
+const STORY=(()=>{const d=new Date(),y=d.getFullYear(),md=`${d.getMonth()+1}월 ${d.getDate()}일`,ago=Math.round((7777-y)/100)*100;
+  return[`7777년 ${md} 현재 지구의 모습입니다.`,`해수면은 약 ${ago}년 전인 ${y}년 ${md} 대비 5300m 상승하였습니다.`];})();
 // 이야기 잠금: 지구를 끌기 · 누르기 · 휠 · 방향키 · 화면 단추 모두 쉰다 (body.storyLock)
 function storyLock(on){st.story=on;document.body.classList.toggle('storyLock',on);if(on){hovKey=undefined;clearTimeout(cvT);}}
 async function floodStory(){
@@ -780,7 +783,7 @@ function openView(){ // 로그인 창 테두리가 관측 화면 틀로 넓어�
     Object.assign(fx.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',opacity:'0'});}));
   animCam(SCN.earth.home,st.sea<.999?DCLOSE:DHOME,1800);renderInfo(); // 아직 잠기는 중이면 지구 가까이
   setTimeout(()=>{fx.style.display='none';if(st.phase!=='open')return;st.phase='explore';document.body.classList.add('explore');setTimeout(floodStory,RM?0:350);},RM?0:650);
-  dispatchEvent(new CustomEvent('prologue:login',{detail:{name:st.name}}));
+  dispatchEvent(new CustomEvent('prologue:login',{detail:{name:st.name,guest:!!st.guest}}));
 }
 
 /* ───────── 7. 천체 표시 · 기록 패널 ───────── */
@@ -845,7 +848,7 @@ function renderInfo(){const sc=SCN[st.scene],o=st.sel;
   }
   const pk=P||(o?null:st.scene),p=$('#pick');
   if(p)p.onclick=()=>{const ps=SCN[pk];askGo(ps,p,()=>{ // 2026-12-03: '목적지 확정' 글자 화면(#endv)은 띄우지 않고 바로 이동 화면으로
-      dispatchEvent(new CustomEvent('prologue:done',{detail:{name:st.name,planet:pk}}));});};
+      dispatchEvent(new CustomEvent('prologue:done',{detail:{name:st.name,guest:!!st.guest,planet:pk}}));});};
   $('#info .x').onclick=()=>{st.sel=null;openInfo(false);hovKey=undefined;for(const x of SCN[st.scene].list)x.el&&x.el.classList.remove('sel');};
   $('#infoBtn').textContent=sc.type?sc.ko+' · 목적지 확정 ▸':sc.ko+' 기록 ▸';$('#infoBtn').classList.toggle('cta',!!sc.type);$('#infoBtn').style.display=st.ov?'none':''; // 전경에서는 b · c 를 직접 고르게 한다
   $('#coast').hidden=st.scene!=='earth';if(st.scene!=='earth'){st.tcoast=0;$('#coast').setAttribute('aria-pressed','false');}

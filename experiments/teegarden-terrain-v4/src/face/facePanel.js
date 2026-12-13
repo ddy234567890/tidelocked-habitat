@@ -72,8 +72,12 @@ function patchSkin(mat, U) {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fxMask;\nattribute float mouthInner;\nattribute float fxEye;\nvarying vec3 vFx;\nvarying float vMouth;\nvarying float vEye;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = fxMask;\nvMouth = mouthInner;\nvEye = fxEye;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFlush, uPallor, uCyan, uGloss, uTired;\nvarying vec3 vFx;\nvarying float vMouth;\nvarying float vEye;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFlush, uPallor, uCyan, uGloss, uTired;\nuniform vec3 uSkin;\nvarying vec3 vFx;\nvarying float vMouth;\nvarying float vEye;')
       .replace('#include <color_fragment>', `#include <color_fragment>
+        // 사람마다 피부색 (2026-12-05 사용자: 대원끼리 달라 보이게, 인종 차이도 보이게)
+        // 피부처럼 붉은 기가 있는 곳만 바꿔요: 흰자·치아처럼 무채색인 곳은 그대로
+        float skinMask = smoothstep(0.02, 0.08, diffuseColor.r - diffuseColor.b);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uSkin, skinMask);
         // 열로 붉어짐(피부 혈관이 넓어짐): 얼굴 전체가 조금, 볼·귀·코는 더 붉게
         float fl = uFlush * (0.4 + 0.6 * vFx.r);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.38, 0.62, 0.55), fl * 0.8);
@@ -114,7 +118,7 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
   const fill = new THREE.DirectionalLight(0x9db4ff, 0.6); fill.position.set(1.6, 0.2, 1.2); scene.add(fill);
   const rim = new THREE.DirectionalLight(0x8fc1ff, 2.2); rim.position.set(1.5, 1.2, -2.0); scene.add(rim);
 
-  const U = { uFlush: { value: 0 }, uPallor: { value: 0 }, uCyan: { value: 0 }, uGloss: { value: 0 }, uTired: { value: 0 } };
+  const U = { uFlush: { value: 0 }, uPallor: { value: 0 }, uCyan: { value: 0 }, uGloss: { value: 0 }, uTired: { value: 0 }, uSkin: { value: new THREE.Vector3(1, 1, 1) } };
   const pivot = new THREE.Group(); scene.add(pivot);
   const ctrl = createFaceController({ reducedMotion });
   let model = null, meshes = [], map = {}, info = null, drops = null, holo = [], baseY = 0, last = null, raf = 0, lastFace = null;
@@ -392,16 +396,17 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
       qTmp.setFromEuler(eTmp.set(-f.gaze.y * EYE_PITCH, f.gaze.x * EYE_YAW, 0, 'YXZ'));
       e.o.quaternion.copy(e.pqi).multiply(qTmp).multiply(e.pq).multiply(e.q0);
     }
+    const sk = Array.isArray(bias?.skin) ? bias.skin : [bias?.skin ?? 1, bias?.skin ?? 1, bias?.skin ?? 1];   // 피부색 배율 (선형 RGB)
     const h = style === 'hologram';
     holo.forEach(p => {
       const src = p.parent; if (src && src.morphTargetInfluences) p.morphTargetInfluences = src.morphTargetInfluences;
       const u = p.material.uniforms;
       u.uRefDist.value = refDist; u.uPx.value = pointOpts.size * renderer.getPixelRatio();
-      u.uFlush.value = f.fx.flush; u.uPallor.value = f.fx.pallor; u.uCyan.value = f.fx.cyanosis; u.uTime.value = now;
+      u.uFlush.value = f.fx.flush; u.uPallor.value = f.fx.pallor; u.uCyan.value = f.fx.cyanosis; u.uTime.value = now; if (u.uSkin) u.uSkin.value = 0.3 * sk[0] + 0.59 * sk[1] + 0.11 * sk[2];
     });
     const py = h ? holoPose.yaw : 0, pp = h ? holoPose.pitch : 0;
     pivot.rotation.set(f.head.pitch + pp, f.head.yaw + py, f.head.roll, 'YXZ'); pivot.position.y = baseY + f.head.lift * (drops ? drops.height : 1);
-    U.uFlush.value = f.fx.flush; U.uPallor.value = f.fx.pallor; U.uCyan.value = f.fx.cyanosis; U.uGloss.value = f.fx.gloss; U.uTired.value = f.fx.tired || 0;
+    U.uFlush.value = f.fx.flush; U.uPallor.value = f.fx.pallor; U.uCyan.value = f.fx.cyanosis; U.uGloss.value = f.fx.gloss; U.uTired.value = f.fx.tired || 0; U.uSkin.value.set(sk[0], sk[1], sk[2]);
     updateDrops(dt, f.fx.sweat);
     renderer.render(scene, camera);
   }
