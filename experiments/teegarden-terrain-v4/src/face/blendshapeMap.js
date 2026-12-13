@@ -15,6 +15,10 @@ export const CANONICAL = [
   'nostrilDilate',   // ARKit에는 없음: FACS AU38 콧구멍 벌림. 모델에 없으면 noseSneer로 대신해요
   'eyeLookUpLeft', 'eyeLookUpRight', 'eyeLookDownLeft', 'eyeLookDownRight',
   'eyeLookInLeft', 'eyeLookInRight', 'eyeLookOutLeft', 'eyeLookOutRight',
+  // 생김새 (표정 아님, 우리가 만든 이름): 대원마다 얼굴 윤곽을 다르게. 스캔 얼굴에서만 만들어져요
+  'shapeFaceWide', 'shapeFaceNarrow', 'shapeJawWide', 'shapeJawNarrow', 'shapeFaceLong', 'shapeFaceShort',
+  'shapeNoseBig', 'shapeNoseSmall', 'shapeChinForward', 'shapeChinBack', 'shapeCheekFull', 'shapeCheekHollow',
+  'shapeBrowHeavy', 'shapeLipsFull',
 ];
 
 // 같은 뜻의 다른 표기 → 기준 단어

@@ -251,13 +251,15 @@ void main(){
     dispose() { alive = false; removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); canvas.remove(); },
   };
   let glitchUntil = 0, nextGlitch = 2500, prev = 0;
+  // 지직거림은 게스트 접속일 때만 (2026-12-13 사용자 요청: 히든 결말 복선이므로. 판단은 src/hiddenSignal.js isGuest 와 같다)
+  const isGuest = () => Boolean(window.prologue?.guest) || new URLSearchParams(location.search).get('guest') === '1';
   const frame = now => {
     raf = requestAnimationFrame(frame);
     if (!host.clientWidth) return; // 칸이 숨겨지면(좁은 휴대폰 화면 · 브리핑이 닫힘) 그리지 않는다
     const t = (now - t0) / 1000, dt = Math.min(0.05, t - prev); prev = t; const T = reduced ? 0 : t;
     U.uTime.value = T;
     const fade = Math.min(1, t / 1.2); U.uAlpha.value = fade; ptsMat.opacity = 0.45 * fade;
-    if (!reduced && now - t0 > nextGlitch) { glitchUntil = now + 140; nextGlitch = now - t0 + 3500 + Math.random() * 4000; }
+    if (!reduced && isGuest() && now - t0 > nextGlitch) { glitchUntil = now + 140; nextGlitch = now - t0 + 3500 + Math.random() * 4000; }
     U.uGlitch.value = now < glitchUntil ? 1 : 0;
     // 패널: 펼침 정도 + 파닥임(0.9초 동안 4번) + 평소에 아주 살짝 숨쉬듯
     const pointing = !reduced && t < S.pointUntil;

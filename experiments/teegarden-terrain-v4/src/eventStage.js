@@ -40,8 +40,11 @@ export function createEventStage(hooks) {
   mark.innerHTML = '<i></i><b></b>';
   document.body.append(mark);
 
-  function build(event, selection) {
-    const setup = STAGED[event.id], layers = hooks.layers();
+  let moved = false; // 엔딩이 카메라를 옮겼는지 (release 가 되돌릴 게 있는지)
+
+  // setup 을 따로 주면 eventStage.json 에 없는 연출도 만든다 (엔딩의 spotlight). fx 가 없으면 연출 점 없이 색 · 고리 · 표지만
+  function build(event, selection, setup = STAGED[event.id]) {
+    const layers = hooks.layers();
     if (!setup || !layers.length) return null;
     const ids = targetLayers(setup.target, selection);
     let hit = layers.find(l => ids.includes(l.id)) ?? layers.find(l => l.id === 'module') ?? layers[0], fx = setup.fx;
@@ -96,11 +99,19 @@ export function createEventStage(hooks) {
     }
     const motion = setup.motion ?? (fx === 'quake' ? 'tilt' : fx === 'rockfall' ? 'quiver' : null); // 대상 건물이 흔들리는 모양
     if (motion && hitItem) hitItem.rest = p;
-    const effect = FX[fx]({ center: spot, radius, top: y1, segments, ground, burst, targetPoints: p, dir: fx === 'rockfall' ? hooks.toward?.(mid) ?? [0.94, -0.34] : [0.94, -0.34], spots: crewSpots, style: setup.style, seedAt, reach, wide, wideFar: SPREAD_WIDE });
-    const extra = hooks.addPoints(effect, 0);
+    const effect = fx ? FX[fx]({ center: spot, radius, top: y1, segments, ground, burst, targetPoints: p, dir: fx === 'rockfall' ? hooks.toward?.(mid) ?? [0.94, -0.34] : [0.94, -0.34], spots: crewSpots, style: setup.style, seedAt, reach, wide, wideFar: SPREAD_WIDE }) : null;
+    const extra = effect ? hooks.addPoints(effect, 0) : null;
     const ring = hooks.addPoints({ positions: new Float32Array(360 * 3), colors: Float32Array.from({ length: 360 * 3 }, (_, i) => (good ? mint(1) : orange(1))[i % 3]) }, 0.3); // 바닥 고리 (경고 주황 · 좋은 소식 민트)
     const dist = fx === 'vent' ? 11 : fx === 'frost' || fx === 'cracks' ? Math.max(9, radius * 3.5) : fx === 'rockfall' ? Math.max(8, radius * 3.2) : fx === 'drop' ? 9.5 : fx === 'surge' ? Math.max(9, radius * 3.5) : fx === 'crew' ? 4.6 : fx === 'spread' ? 8.5 : fx === 'quake' ? Math.max(9, radius * 3) : fx === 'storm' ? Math.max(13, radius * 4) : Math.max(7.5, radius * 4.2);
     return { event, good, fx, motion, items, effect, extra, ring, spot, radius, focus, dist, markAt, reach, wide, cut: cut.length > 0, tag: setup.tag };
+  }
+
+  // 만든 연출을 띄운다: 카메라가 대상으로 다가가고 표지가 뜬다
+  function begin() {
+    Object.assign(show, { t0: performance.now(), last: performance.now(), heal: 0, healTo: 0 });
+    hooks.focus(show.focus, show.dist, show.centered); moved = true;
+    mark.querySelector('b').textContent = show.tag; mark.classList.toggle('good', show.good); mark.hidden = false; mark.style.visibility = 'hidden';
+    document.body.classList.add('event-staged');
   }
 
   const stage = {
@@ -115,12 +126,41 @@ export function createEventStage(hooks) {
       if (!STAGED[event.id] || !hooks.ready()) return Promise.resolve(false);
       try { show = build(event, selection); } catch (error) { console.warn('사건 연출을 만들지 못했어요', error); show = null; }
       if (!show) return Promise.resolve(false);
-      Object.assign(show, { t0: performance.now(), last: performance.now(), heal: 0, healTo: 0 });
-      hooks.focus(show.focus, show.dist);
-      mark.querySelector('b').textContent = show.tag; mark.classList.toggle('good', show.good); mark.hidden = false; mark.style.visibility = 'hidden';
-      document.body.classList.add('event-staged');
+      begin();
       if (window.terrainDiagnostics) window.terrainDiagnostics.eventStage = { id: event.id, fx: show.fx, hit: show.items.find(i => i.hit)?.id ?? null };
       return new Promise(resolve => setTimeout(() => resolve(true), hooks.reducedMotion ? 0 : ENTER_MS));
+    },
+    // ── 엔딩(src/ending.js)이 쓰는 장면 컷 (2026-12-13 사용자 요청: 엔딩을 글보다 화면으로) ──
+    /** 고른 선지 단계(step)의 장치를 사건처럼 짚는다: 카메라가 다가가고, 장치만 주황(good 이면 민트), 나머지는 어둡게, 위에 표지(tag).
+     *  fx 는 eventFx.js 연출 (없으면 색 · 고리 · 표지만), flows 는 함께 끊기는 흐름 종류. 지역 화면이 아니거나 짚을 장치가 없으면 false */
+    spotlight({ step, selection, tag, fx = null, flows = [], good = false }) {
+      stage.end(true);
+      if (!hooks.ready()) return false;
+      try { show = build({ id: 'ending', kind: good ? 'good' : 'bad' }, selection, { target: step, fx, flows, tag }); } catch (error) { console.warn('엔딩 연출을 만들지 못했어요', error); show = null; }
+      if (!show) return false;
+      show.centered = true; // 엔딩에는 옆 카드가 없다
+      begin();
+      return true;
+    },
+    /** 짚은 장치가 고쳐진 만큼 (0 그대로 ~ 1 다 고침) 천천히 돌아온다 */
+    heal(k = 1) {
+      if (!show) return;
+      show.healTo = k;
+      if (k >= 0.95) mark.hidden = true;
+    },
+    /** 장치 없이 카메라만 지역 좌표 (x, z) 의 바닥 위로 (사람 무리 · 쓰러진 사람) */
+    look(x, z, distance) {
+      if (!hooks.ready()) return;
+      stage.end(true);
+      hooks.focus([x, hooks.ground(x, z) + 0.3, z], distance, true); moved = true;
+    },
+    /** 짚은 것을 모두 풀고 카메라를 처음 자리로 되돌린다. 되돌릴 게 있었으면 true (카메라가 돌아오는 데 약 1.4초) */
+    release() {
+      const had = moved || Boolean(show);
+      stage.end(true);
+      if (had) hooks.restore();
+      moved = false;
+      return had;
     },
     /** 대응을 골랐을 때 (시간 초과도) */
     answer(event, response) {
@@ -134,7 +174,8 @@ export function createEventStage(hooks) {
       mark.hidden = true; document.body.classList.remove('event-staged');
       if (!show) return;
       const s = show; show = null;
-      hooks.removePoints(s.extra); hooks.removePoints(s.ring);
+      if (s.extra) hooks.removePoints(s.extra);
+      hooks.removePoints(s.ring);
       for (const item of s.items) {
         const geometry = item.points.geometry, col = geometry.getAttribute('color');
         if (col) { col.array.set(item.base); col.needsUpdate = true; }
@@ -177,9 +218,11 @@ export function createEventStage(hooks) {
       hooks.dimFaces(1 - (s.good ? 0.5 : 0.75) * focus); // 지난 주차 건물의 회색 면도 함께 물러난다
       // 끊긴 흐름: 물관 파열은 얼어붙듯 어두워지고, 나머지는 깜빡이며 거의 꺼진다. 끊긴 흐름이 없으면 함께 조금만 어두워진다
       hooks.dimFlows(s.good ? 1 : !s.cut ? 1 - 0.5 * focus : s.fx === 'pipeBurst' ? 1 - 0.9 * broken : 0.04 + (1 - broken) * 0.96 * flick);
-      const ex = s.extra.geometry, exPos = ex.getAttribute('position'), exCol = ex.getAttribute('color');
-      s.extra.visible = broken > 0.01;
-      if (s.extra.visible) { s.effect.frame(exPos.array, exCol.array, ex.userData.baseColor, t, broken); exPos.needsUpdate = exCol.needsUpdate = true; }
+      if (s.extra) {
+        const ex = s.extra.geometry, exPos = ex.getAttribute('position'), exCol = ex.getAttribute('color');
+        s.extra.visible = broken > 0.01;
+        if (s.extra.visible) { s.effect.frame(exPos.array, exCol.array, ex.userData.baseColor, t, broken); exPos.needsUpdate = exCol.needsUpdate = true; }
+      }
       const rg = s.ring.geometry, rPos = rg.getAttribute('position'), rCol = rg.getAttribute('color'), base = rg.userData.baseColor;
       s.ring.visible = focus > 0.01;
       if (s.ring.visible) {
