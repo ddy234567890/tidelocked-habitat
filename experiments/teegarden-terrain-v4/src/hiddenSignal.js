@@ -2,6 +2,7 @@
 //   1) 게스트로 접속하면(접속 화면 prologue-access.html 이 guest: true 를 보낸다) 접속 화면에 '신원 미상 · 확인 불가'가 뜨고,
 //      게임 중 가끔 ORI 기록에 이상한 한 줄이 섞인다. 엔딩 위 시계의 기지 인원도 가끔 한 명 많게 보인다 (ending.js).
 //   2) (게스트만) 2주차부터 브리핑에서 한 번, 잘 설명하던 ORI 가 말 도중에 지직거리며 사라졌다가 몇 초 뒤 아무 일 없던 듯 돌아온다.
+//      그다음 브리핑에서 한 번 더, ORI 표정이 통신 오류 난 듯 깨졌다가 돌아온다 (2026-12-13 사용자 요청, glitchOri).
 //      (2026-12-12 사용자: 신호 창만으로는 애매하다 → ORI 가 갑자기 사라지게)
 //   3) 게스트가 땅속 깊은 곳(planets/<행성>/ending-story.json hidden.requires)을 골랐으면, 다음 브리핑에서 ORI 가 사라진 자리에
 //      기지 아래에서 온 신호가 뜬다. '응답하기'를 누른 채 입주까지 가면 결말 1~5 대신 히든 결말이 나온다 (ending.js).
@@ -25,7 +26,7 @@ export const isArmed = () => Boolean(H) && armed;
 export const HIDDEN = H;
 
 const selection = {};   // 지금까지 결정한 칸 { 단계id: 선지id } (육각형 판에는 지금 주차만 있어서 결정할 때마다 모은다)
-let decisions = 0, signals = 0, whispered = 0, vanished = false, box = null, running = false;
+let decisions = 0, signals = 0, whispered = 0, vanished = false, errored = false, box = null, running = false;
 const WHISPER_AT = [2, 6, 10];     // 몇 번째 결정 뒤에 이상한 한 줄이 섞이나
 const MAX_SIGNALS = 3;
 const handledWeeks = new Set();    // 브리핑은 주차 탭으로 다시 열 수 있어서, 한 주에 한 번만
@@ -109,6 +110,7 @@ export async function vanishOri({ withSignal = false } = {}) {
     const chars = [...said];
     bubble.textContent = chars.slice(0, Math.max(4, Math.floor(chars.length * 0.62))).join('') + '—';
     slot?.classList.add('hx-ori-glitch');
+    window.ori?.signalError?.(0.9);   // 꺼지기 직전 표정도 찢긴다
     await wait(900);
     slot?.classList.add('hx-ori-gone');
     if (who) who.textContent = H.ori.lost;
@@ -136,6 +138,34 @@ export async function vanishOri({ withSignal = false } = {}) {
   }
 }
 
+/**
+ * 두 번째 수신 오류 (2026-12-13 사용자 요청: ORI 가 한 번 더 오류를 받는다). 사라졌던 다음 브리핑에서, 말하던 ORI 의 표정이
+ * 통신 오류 난 듯 찢기고 짝짝이가 되며(oriHolo.js signalError) 이름표 · 첫마디가 깨졌다가, 아무렇지 않은 척 돌아온다
+ */
+export async function glitchOri() {
+  if (running || !H?.ori?.error) return;
+  running = true;
+  const brief = $('#intro-brief'), who = $('#intro-brief .bx-say .who'), bubble = $('#brief-bubble');
+  const label = who?.textContent, said = bubble?.textContent ?? '';
+  try {
+    await wait(3200);
+    if (!brief || brief.hidden || $('#intro')?.hidden || !bubble) return;
+    window.ori?.signalError?.(2.2);
+    if (who) { who.textContent = H.ori.error; who.classList.add('hx-err-text'); }
+    bubble.classList.add('hx-err-text'); bubble.textContent = H.ori.errorLine;
+    await wait(2200);
+    who?.classList.remove('hx-err-text'); bubble.classList.remove('hx-err-text');
+    if (who) who.textContent = label;
+    await wait(400);
+    if (!brief.hidden) { await typeInto(bubble, H.ori.errorBack, 34); await wait(2200); }
+    bubble.textContent = said;
+  } finally {
+    who?.classList.remove('hx-err-text'); bubble?.classList.remove('hx-err-text');
+    if (who && label) who.textContent = label;
+    running = false;
+  }
+}
+
 // 2주차부터 브리핑이 열리면: 땅속을 골랐으면 ORI 가 사라지고 신호가, 아니면 한 번만 ORI 가 잠깐 사라졌다 돌아온다
 // 2주차부터는 브리핑 칸(#intro-brief)은 열린 채이고 바깥 화면(#intro)만 숨겼다 보였다 한다 (intro.js openBriefing) → 둘 다 지켜본다
 const introEl = $('#intro'), briefEl = $('#intro-brief');
@@ -148,8 +178,9 @@ function onBriefing() {
   const week = Number($('#brief-tabs .tab.on')?.textContent.replace(/\D/g, '') || 0);
   if (week < 2 || handledWeeks.has(week)) return;
   handledWeeks.add(week);
-  if (signalDue()) vanishOri({ withSignal: true });
+  if (signalDue()) { vanished = true; vanishOri({ withSignal: true }); }
   else if (!vanished) { vanished = true; vanishOri(); }
+  else if (!errored) { errored = true; glitchOri(); }   // 그다음 브리핑에서 한 번 더: 표정이 깨지는 수신 오류
 }
 
 // 결정 버튼을 누를 때마다: 고른 칸을 모으고, 게스트면 몇 번째 결정 뒤에 이상한 한 줄을 띄운다
@@ -170,6 +201,6 @@ document.addEventListener('click', event => {
 
 // 개발용
 window.hiddenSignal = {
-  show: showSignal, vanish: vanishOri, arm: () => { armed = true; document.body.classList.add('hx-armed'); },
+  show: showSignal, vanish: vanishOri, glitch: glitchOri, arm: () => { armed = true; document.body.classList.add('hx-armed'); },
   isGuest, isArmed, selection,
 };
