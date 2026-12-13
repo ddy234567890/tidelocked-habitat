@@ -180,10 +180,10 @@
 
 | 파일명 | 원래 이름 | 출처 URL | 작가 | 라이선스 | 쓰는 곳 |
 |---|---|---|---|---|---|
-| fonts/terrarum-sans-bitmap.woff | Terrarum Sans Bitmap | https://github.com/curioustorvald/Terrarum-sans-bitmap | CuriousTorvald | SIL OFL 1.1 (전문: fonts/LICENSE-terrarum-sans-bitmap.md) | 화면 글자 (비트맵 글꼴) |
-| fonts/hbios-sys.ttf | HBIOS-SYS | 팀원 제공 파일 (2026-11-16) | 확인 필요 | **라이선스 확인 필요** — 배포 전 원 배포처의 사용 조건 확인 | 화면 기본 글꼴 (experiments/teegarden-terrain-v4, src/void-theme.css) |
-| fonts/neodgm.ttf | Neo둥근모 (NeoDunggeunmo) | https://github.com/neodgm/neodgm | Eunbin Jeong (Dalgona.) 외 | SIL OFL 1.1 | 화면 기본 글꼴 (experiments/teegarden-terrain-v4, src/cosmic-theme.css) |
-| public/web/fonts/neodgm.ttf | Neo둥근모 (NeoDunggeunmo) — 위와 같은 파일 | https://github.com/neodgm/neodgm | Eunbin Jeong (Dalgona.) 외 | SIL OFL 1.1 | 접속 화면 안내 문구 · 세계관 설명 (public/web/prologue-access.html, 2026-12-01) |
+| fonts/terrarum-sans-bitmap.woff2 · .woff | Terrarum Sans Bitmap | https://github.com/curioustorvald/Terrarum-sans-bitmap | CuriousTorvald | SIL OFL 1.1 (전문: fonts/LICENSE-terrarum-sans-bitmap.md) | 화면 글자 (비트맵 글꼴). 2026-12-12: 게임은 원본 .woff 를 글자 모양 그대로 .woff2 로 압축만 바꾼 것을 씀 (52kB → 35kB). .woff 는 experiments/choice-hex-mockup 이 그대로 씀 |
+| fonts/hbios-sys.woff2 | HBIOS-SYS | 팀원 제공 파일 (2026-11-16) | 확인 필요 | **라이선스 확인 필요** — 배포 전 원 배포처의 사용 조건 확인 | 화면 기본 글꼴 (experiments/teegarden-terrain-v4, src/void-theme.css). 2026-12-12: 원본 hbios-sys.ttf (5.7MB, git 기록에 남아 있음)를 글자 모양 그대로 .woff2 로 압축만 바꿈 (520kB) |
+| public/web/fonts/neodgm.woff2 | Neo둥근모 (NeoDunggeunmo) | https://github.com/neodgm/neodgm | Eunbin Jeong (Dalgona.) 외 | SIL OFL 1.1 | 화면 기본 글꼴 (src/cosmic-theme.css) · 접속 화면 안내 문구 · 세계관 설명 (public/web/prologue-access.html) · 소개 페이지 · 아카이브. 2026-12-12: 두 벌이던 neodgm.ttf (651kB) 를 하나로 합치고 글자 모양 그대로 .woff2 로 압축만 바꿈 (45kB) |
+| public/web/fonts/unipix.woff | GNU Unifont 일부 (UniPix) — 접속 화면 안에 넣어 둔 것을 파일로 꺼냄 | https://unifoundry.com/unifont/ | Unifoundry 외 | SIL OFL 1.1 | 소개 페이지 타이틀 로고 (site/index.html, 2026-12-09) |
 | ori-robot.png | ORI 로봇 | 팀 디자인 캔버스 「1주차 화면 3종」 (https://claude.ai/artifact/7auowppcVKb3j5rwsvK2PQ) | 팀 제작 (올린 팀원이 작가와 라이선스를 확인해 적어 주세요) | 확인 필요 | 브리핑 화면의 탐사 로봇 |
 | face/face.glb | Face | https://sketchfab.com/3d-models/face-ffde29cb64584cf1a939ac2b58d0a931 | 2on (https://sketchfab.com/2on) | CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/) | 왼쪽 아래 대원 얼굴 (표정은 코드로 만들어 넣음). 출처 표기가 필요해서 대원 상태 팝업과 자료 설명에 적어 뒀어요 |
 | face/face.landmarks.json, face/face.credit.json | (팀 작성) | 팀 「얼굴 반응 테스트」 페이지 (https://claude.ai/artifact/7t8SLnr1DFk428FNWxZRpi) | 팀 | - | 얼굴 기준점과 출처 정보 |
@@ -266,6 +266,7 @@
 | 프롤로그 영상 (원본 「프롤로그_자막_타자_70초.mp4」를 63.2초에서 자름) | 팀 제작 | 팀 자료 | 게임을 열면 맨 처음 전체 화면으로 재생 (src/prologue.js) |
 
 - 영상 속 픽셀 그림이 960×540 크기라, 그 크기로 다시 저장하고 화면에서는 픽셀을 그대로 키워 보여 준다 (44 MB → 24 MB). 끝 0.4초는 소리가 줄어든다.
+- 2026-12-09: 처음 열 때 오래 기다리고 재생 중 멈칫한다는 피드백으로 화질을 조금 낮춰 다시 저장 (H.264 CRF 24, 소리 96kbps, 앞부분에 색인(faststart)) → 24 MB → 13.8 MB. 점 무늬는 거의 그대로.
 - 영상 속 등장인물 3D 모델의 뼈대·걷기 동작에 three.js 예제의 Mixamo 마네킹(Xbot)을 썼다면 그 출처를 여기에 더 적어야 한다 (영상을 만든 팀원이 확인).
 
 ## 배경음악 (experiments/teegarden-terrain-v4/public/web/bgm-*.mp3, 재생은 src/bgm.js)
@@ -276,6 +277,11 @@
 | 「Tidelocked Orbital Pulse」 (2분, 192 kbps) | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 행성 이동이 끝난 도착 브리핑부터 5주차 선택까지 반복, 엔딩에서 서서히 꺼짐 (src/bgm.js) |
 | 「Tidelocked Positive Impact 20s」 (20초) → bgm-event-good.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-05, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 좋은 소식(긍정 돌발 상황) 카드가 뜰 때부터 대응을 고를 때(시간 초과 포함)까지 플레이 곡 대신, 고르면 플레이 곡으로 서서히 돌아감 (src/events.js → src/bgm.js) |
 | 「Tidelocked Negative Impact 20s」 (20초) → bgm-event-bad.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-05, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 나쁜 돌발 사건 카드가 뜰 때부터 대응을 고를 때(시간 초과 포함)까지 플레이 곡 대신 (src/events.js → src/bgm.js) |
+| 「Ending V2 01 Last Breath」 (1분) → bgm-ending-1.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-12, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 결말 1 생존 실패: 엔딩이 시작되고 플레이 곡이 3초 동안 줄어든 뒤 한 번 (src/ending.js → src/bgm.js) |
+| 「Ending V2 02 Departing Orbit」 (1분) → bgm-ending-2.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-12, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 결말 2 수용 준비 미달: 엔딩이 시작되고 플레이 곡이 3초 동안 줄어든 뒤 한 번 (src/ending.js → src/bgm.js) |
+| 「Ending V2 03 Borrowed Time」 (1분) → bgm-ending-3.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-12, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 결말 3 시한부 정착: 엔딩이 시작되고 플레이 곡이 3초 동안 줄어든 뒤 한 번 (src/ending.js → src/bgm.js) |
+| 「Ending V2 04 Fragile Habitat」 (1분) → bgm-ending-4.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-12, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 결말 4 취약한 정착: 엔딩이 시작되고 플레이 곡이 3초 동안 줄어든 뒤 한 번 (src/ending.js → src/bgm.js) |
+| 「Ending V2 05 First Village」 (1분) → bgm-ending-5.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-12, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 결말 5 안정적 이주: 엔딩이 시작되고 플레이 곡이 3초 동안 줄어든 뒤 한 번 (src/ending.js → src/bgm.js) |
 | 효과음 「Holo Confirm True Echo Subtle」 (1.3초) → sfx-confirm.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 선택지 육각형 버튼과 확정 버튼을 마우스로 클릭할 때 (src/hexBoard.js → src/bgm.js 의 sfx.confirm) |
 | 효과음 「Tidelocked 02 Holo Ping」 (0.3초) → sfx-ping.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 육각형·확정 버튼 말고 모든 클릭 (빈 곳 포함, 드래그 제외) (src/bgm.js) |
 | 타자 소리 「Keyboard Single Click Fixed」 (0.3초) → sfx-type.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 접속 화면 이름 칸에서 키 하나에 한 번 (src/bgm.js) |

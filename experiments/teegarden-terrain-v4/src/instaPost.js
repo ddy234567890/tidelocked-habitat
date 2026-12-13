@@ -1,46 +1,39 @@
-// 기록 남기기 → 팀 인스타그램 자동 업로드 (2026-12-09 사용자 요청: 엔딩 결과 이미지를 '기록 남기기'로 인스타에 바로 올리기)
-// 흐름: 결과 카드(shareCard.js, 1080×1350) → JPEG 로 바꿈(인스타 API 는 JPEG 만 받음) → 구글 Apps Script 로 보냄
-//       → Apps Script 가 드라이브에 이미지를 올리고 인스타 API 로 게시 (토큰은 Apps Script 안에만 있다. 이 파일에는 비밀값 없음)
-// 주소는 .env 의 VITE_INSTA_ENDPOINT 에 넣는다. 비어 있으면 '기록 남기기' 단추가 아예 안 보인다.
-export const INSTA_ENDPOINT = import.meta.env?.VITE_INSTA_ENDPOINT ?? '';
+// 엔딩 → 인스타 공동 계정에 결과 카드 올리기 (2026-12-12 사용자 요청: 매번 바로 · 체크박스로 동의 · 임시 카드)
+// 보낼 곳은 public/insta/config.json 의 endpoint (Cloudflare Worker, insta-server/README.md). 비어 있으면 상자를 숨긴다.
+// 인스타 열쇠는 서버에만 있다. 여기서는 카드 이미지(JPEG)와 결말 번호 · 이름 · 제목 · 행성만 보낸다 (닉네임 같은 개인정보는 보내지 않는다).
 
-// PNG Blob → JPEG base64 (앞의 'data:image/jpeg;base64,' 는 뗀다)
-export async function toJpegBase64(pngBlob, quality = 0.9) {
-  const bitmap = await createImageBitmap(pngBlob);
+const CONFIG_URL = './insta/config.json';
+let config;
+
+/** { endpoint, account } · 못 읽으면 null */
+export async function instaConfig() {
+  if (config !== undefined) return config;
+  try { config = await (await fetch(CONFIG_URL, { cache: 'no-store' })).json(); } catch { config = null; }
+  return config;
+}
+
+// 인스타는 JPEG 만 받는다: PNG 카드를 JPEG 로 바꾼다
+async function toJpeg(blob) {
+  const bitmap = await createImageBitmap(blob);
   const c = document.createElement('canvas');
   c.width = bitmap.width; c.height = bitmap.height;
   const g = c.getContext('2d');
-  g.fillStyle = '#02040c'; g.fillRect(0, 0, c.width, c.height);   // JPEG 은 투명이 없어서 배경을 먼저 칠한다
+  g.fillStyle = '#02040C'; g.fillRect(0, 0, c.width, c.height);
   g.drawImage(bitmap, 0, 0);
-  const jpeg = await new Promise(resolve => c.toBlob(resolve, 'image/jpeg', quality));
-  const dataUrl = await new Promise((resolve, reject) => {
-    const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(jpeg);
-  });
-  return String(dataUrl).split(',')[1];
+  return new Promise(resolve => c.toBlob(resolve, 'image/jpeg', 0.9));
 }
 
-// 인스타 글 (캡션)
-export function makeCaption({ endingNo, endingName, title, line, url }) {
-  return [
-    `🪐 결말 ${endingNo} · ${endingName}`,
-    title,
-    line,
-    '',
-    `▶ 플레이하기: ${url}`,
-    '',
-    '#이제는더이상물러날곳이없다 #행성이주시뮬레이터 #Teegarden',
-  ].join('\n');
-}
-
-// Apps Script 로 보낸다. Content-Type 을 text/plain 으로 두어야 브라우저가 사전 확인(CORS preflight)을 안 해서 막히지 않는다.
-export async function postToInstagram({ imageBase64, caption, ending }) {
-  if (!INSTA_ENDPOINT) throw new Error('업로드 주소(VITE_INSTA_ENDPOINT)가 비어 있어요');
-  const res = await fetch(INSTA_ENDPOINT, {
+/** 카드(PNG Blob)를 올리고 { permalink } 를 돌려준다. 실패하면 오류를 던진다 (message: daily-limit 등) */
+export async function postToInsta(pngBlob, card) {
+  const c = await instaConfig();
+  if (!c?.endpoint) throw new Error('no-endpoint');
+  const jpeg = await toJpeg(pngBlob);
+  const res = await fetch(c.endpoint.replace(/\/$/, '') + '/post', {
     method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ image: imageBase64, caption, ending }),
+    headers: { 'Content-Type': 'image/jpeg', 'X-Card': encodeURIComponent(JSON.stringify(card)) },
+    body: jpeg,
   });
-  const data = await res.json().catch(() => ({ ok: false, error: '응답을 읽지 못했어요' }));
-  if (!data.ok) throw new Error(data.error || '업로드 실패');
-  return data;   // { ok: true, permalink }
+  const data = await res.json().catch(() => ({}));
+  if (!data.ok) throw new Error(data.error || 'failed');
+  return { permalink: data.permalink || '' };
 }

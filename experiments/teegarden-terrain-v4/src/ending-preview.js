@@ -1,5 +1,5 @@
 // 엔딩 미리보기 (2026-12-13 사용자 요청: 개발할 때 5주를 처음부터 하지 않고 엔딩 장면만 바로 확인한다).
-// 주소 뒤에 ?ending=1 을 붙이면 5주차 화면에서 결말 고르기 칸이 뜨고, 고르면 그 결말 엔딩이 바로 재생된다.
+// 주소 뒤에 ?ending=menu 를 붙이면 5주차 화면에서 결말 고르기 칸이 뜨고, 고르면 그 결말 엔딩이 바로 재생된다.
 //   ?ending=E3 처럼 결말 이름을 바로 넣으면 고르기 없이 재생된다 (E1 생존 실패 ~ E5 안정적 이주, EX 히든 결말).
 //   앞 주차 선지는 ?week= 와 같이 단계마다 첫 선지를 고른 것으로 치고, 결말이 나오도록 시작 게이지만 골라 넣는다.
 // 평소 게임에는 아무 영향이 없다 (ending= 가 없으면 아무것도 하지 않는다). main.js 는 건드리지 않는다.
@@ -7,7 +7,9 @@ import { ENDINGS } from './endingJudge.js';
 import { GAUGE_KEYS } from './gauges.js';
 
 const params = new URLSearchParams(window.startParams ?? location.search);
-const asked = params.get('ending');
+// ?ending=1 ~ 5 (숫자)는 팀원이 만든 소리 확인용 미리보기(src/event-preview.js)가 쓴다 → 여기서는 E1~E5 · EX · menu 만 받는다
+const raw = params.get('ending');
+const asked = raw && !/^\d+$/.test(raw) ? raw : null;
 const CODES = ['E1', 'E2', 'E3', 'E4', 'E5', 'EX'];
 const NAMES = { ...Object.fromEntries(Object.entries(ENDINGS).map(([code, e]) => [code, `${e.n} ${e.name}`])), EX: '히든 결말' };
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));

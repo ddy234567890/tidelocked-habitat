@@ -330,7 +330,7 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 - 2026-11-28 (9) 전개도 다듬기: 영향 선은 공중으로 솟았다 꺾이지 않고 바닥에 붙어 그림자 가장자리끼리 부드럽게 휘어 흐른다 (번갈아 살짝 휘어 겹치지 않게). 토큰은 그림자에서 가는 점선 기둥으로 선다. 마우스로 끌면 둘러보기 (좌우 = 돌기 ±63°, 위아래 = 내려다보는 각도), '전체' 단추가 각도도 되돌린다. 토큰 정보는 화면 왼쪽 아래에 붙어 뜨고 그동안 순위 목록은 숨는다.
 - 2026-11-28 (10) 둘러보기는 돌리기가 아니라 **좌우로 밀기** (끌면 카메라가 시간 줄을 따라 옆으로). 토큰마다 **득실**: relations.js balanceFor = 그 선택의 게이지 효과 합 (매주 효과 × 남은 주 수), 득이 더 많으면 파랑·+, 실이 더 많으면 주황·−, 차이 2 미만은 회색·=. 이름 아래 '단계 · 득 +n 실 −n', 정보창에 득실 막대. 빨강·초록 대신 파랑·주황 (CLAUDE.md 색 규칙). 시험 relations.test.js.
 - 2026-11-28 (11) 거품 지도 보기를 지웠다 (fieldNotes.js 는 전개도만, field-notes.css 의 거품·옛 노드 규칙도 정리). 지난 선택 단추는 선지판 머리줄의 '▤ 지난 선택' 글 단추 대신 **노드 셋이 이어진 아이콘 단추** (.fn-open, hexBoard.js 가 만들어 현장 화면 오른쪽 아래 = 예전 단면 보기 자리에 둔다, 단면 보기 줄은 그 왼쪽으로 52px 비킨다, 행성 보기에서도 보인다, 돌발 상황 중엔 숨는다). 튜토리얼(guide.js)에 '지난 선택 돌아보기' 단계를 결정 버튼 앞에 더했다 (11단계, 처음엔 창이 비어 누르게 하지 않음). '지금 할 일' 단계의 옛 ▤ 안내 문구는 지웠다.
-- 2026-12-01 접속 화면(public/web/prologue-access.html): 로그인 뒤 관측 화면이 열리면 가운데에 '드래그해서 이주 적합 행성을 찾으세요.' (Neo둥근모, public/web/fonts/neodgm.ttf — ASSETS.md 기록), 지구 둘레가 푸르게 숨 쉬듯 빛난다(#earthRing, 매 장면 지구 화면 위치에 맞춘다). 처음 끌거나 다른 행성으로 이동하면 둘 다 사라지고 다시 뜨지 않는다 (접속 종료 후 다시 들어오면 다시). 행성 기록 창: 세계관 설명(sc.text)을 이름 바로 밑에 푸른빛(#73A8FF, Neo둥근모)으로, 수치 줄과 천체 설명은 13px 로 줄였다.
+- 2026-12-01 접속 화면(public/web/prologue-access.html): 로그인 뒤 관측 화면이 열리면 가운데에 '드래그해서 이주 적합 행성을 찾으세요.' (Neo둥근모, public/web/fonts/neodgm.woff2 — ASSETS.md 기록), 지구 둘레가 푸르게 숨 쉬듯 빛난다(#earthRing, 매 장면 지구 화면 위치에 맞춘다). 처음 끌거나 다른 행성으로 이동하면 둘 다 사라지고 다시 뜨지 않는다 (접속 종료 후 다시 들어오면 다시). 행성 기록 창: 세계관 설명(sc.text)을 이름 바로 밑에 푸른빛(#73A8FF, Neo둥근모)으로, 수치 줄과 천체 설명은 13px 로 줄였다.
 - 2026-12-01 (2) 안내 문구는 끌면 2.2초에 걸쳐 천천히 사라진다. 지구 테두리 빛을 더 밝고 넓게. 세계관 설명은 다른 글과 같은 UniPix 글꼴로, 이름보다 작게(14px, 좁은 화면 13px) 번짐 없이 옅은 푸른빛. b · c 행성 카드(가리키면 뜨는 카드 포함)도 설명을 이름 바로 밑에 같은 모양으로.
 - 2026-12-01 (3) 접속 화면 b · c 기록 카드: 난이도 줄을 맨 위(ESI 위)로, 쉬움은 초록빛 · 어려움은 붉은빛 테두리 글자 (CLAUDE.md 색 규칙 예외로 기록).
 - 2026-12-01 (4) 접속 화면 안내 글: 아래 '드래그: 시점 회전 · 휠: 거리 조절' 같은 안내는 끌기 · 누르기 · 휠 · 키를 쓰면 2.2초에 걸쳐 사라지고, 글이 바뀔 때(이동 · 궤도 선회 등) 다시 나타난다 (setHint · fadeHint). 가운데 이동 표시(#warp)도 1.8초에 걸쳐 천천히 사라진다.
@@ -377,3 +377,27 @@ GitHub 수정만으로 위 Sites 배포가 자동 갱신되지는 않습니다.
 - 표정 과장 (같은 날 사용자: 다른 에셋들도 표정을 좀 더 과장되게): Rocketbox 10개는 불러올 때 표정 변형량(morph 델타)을 1.7배로 키운다 (facePanel gainMorphs, 배율은 crewFaces.js EXPR_GAIN, 모델별 예외는 EXPR_GAIN_BY). 눈 감기(eyeBlink)와 시선(eyeLook)은 1 그대로(1이면 딱 감김, 키우면 눈꺼풀이 눈알을 뚫음). 원래 얼굴(scanRig, AMP 2)은 그대로. face-lab.html 에 '입 최대 (1.0)'·'이 악물기' 칸을 더해 10개 모두 눈꺼풀·이·입안이 깨지지 않는 것을 봤다. 주소 끝에 ?nogain 을 붙이면 배율 없이 그려 비교할 수 있다.
 - 쓰러짐 턱 (2026-12-06 사용자: 쓰러짐 때 아래턱 벌어지는 게 어색): Rocketbox 는 턱 벌림·입 옆으로 당김·아랫입술 내림·입꼬리 처짐이 함께 1.7배가 되어 아랫니가 드러난 네모난 입이 됐다. 이 넷만 배율을 낮췄다 (jawOpen 1.25, mouthStretch 0.8, mouthLowerDown 0.5, mouthFrown 1.1, crewFaces.js EXPR_GAIN). 그래서 숨 헐떡일 때 입 벌림도 전보다 조금 작다. face-lab.html?only=쓰러짐 으로 쓰러짐 칸만 크게 볼 수 있다. 같은 날 윗입술·입꼬리도 어색하다고 해서 mouthStretch 0.3, mouthFrown 0.5, mouthUpperUp 0.6, noseSneer 0.8 로 더 낮췄다 (찡그림·이 악물기 표정도 그만큼 약해짐).
 - 남은 것: Rocketbox 얼굴은 게임용 로우 폴리(머리 약 3천 삼각형)라 가까이 보면 각이 보이고, 원본 표정 폭이 작아 위처럼 1.7배로 키웠다. 다른 세션의 '같은 모델 변형' 시안과 비교해 고를 것.
+
+## 엔딩 아카이브 (2026-12-06, 브랜치 claude/ending-archive)
+사람들이 받은 결과 카드를 우주에 결말별 은하로 모아 보는 공개 페이지. 배포 주소: `…/tidelocked-habitat/archive/`
+- 페이지: `public/archive/index.html` (three.js는 cdnjs, 글꼴은 `../web/fonts/neodgm.woff2`, 포인터는 `cursor.css`(src/cursor.css 복사본) + `../web/cursor-glow.js`)
+- 고정 데이터: `public/archive/steps.json`(선지 이름·아이콘) · `samples.json`(예시 카드). 선지를 바꾸면 `node scripts/build-archive-data.mjs`로 다시 만든다
+- 실제 기록: 구글 시트 + Apps Script (`archive-server/Code.gs`, 설치 순서는 `archive-server/README.md`). 주소는 `public/archive/config.json`의 `endpoint`
+- 게임 쪽: 엔딩 단추 '아카이브에 기록 남기기' (`src/archive.js`, 기록 모양은 `src/archiveRecord.js`). endpoint가 비어 있으면 단추가 숨는다. 보낸 뒤에는 `archive/#r1234abcd` 링크로 그 카드를 연다
+- 결말 묶기: E1·E2 → 궤도 위의 편지, E3 → 돌아가는 사람들, E4 → 반만 켜진 마을, E5 → 이름을 얻은 마을
+- 결말 색: 회청(불 꺼짐) · 주황 · 파랑 · 크림 (빨강·초록·보라 쓰지 않음)
+- 시험: `node tests/archive.test.js b|c`
+
+## 게임 사이트 첫 화면 = 소개 페이지 (2026-12-06, 브랜치 claude/ending-archive)
+- 소개 페이지 원본: `site/index.html` (세계관 · 플레이 방법 · 두 행성 → 맨 아래로 스크롤하면 우주가 원형으로 펼쳐지며 `archive/?embed`)
+- `npm run build` = `vite build` + `scripts/place-landing.mjs`: 게임은 `dist/index.html` 그대로, 소개 페이지 → `dist/home.html` (2026-12-09 링크 따로로 바꿈. 전에는 소개가 첫 화면이고 게임이 play.html 이었다)
+- 휴대폰 화면 (2026-12-09): 소개 페이지는 세로로 긴 화면(tall: W<H*.8)에서 빛 원을 제목 아래 가운데로, 도시 발밑·시작 수면을 자막 판 위(.64H)로 올리고 건물을 낮게(HH=.4H). 아카이브는 세로 화면에서 카메라를 최대 2.2배 뒤로(fitK, 은하 4개가 한눈에), 두 손가락 오므리기=확대·축소, 기록 카드는 아래에서 올라오는 판, 아래 명령줄은 2×2. 휴대폰·태블릿(폭 640px 이하 또는 손가락 화면)은 긴 스크롤 대신 #archive 100svh + '아카이브 들어가기' 단추 → 워프 1.8초 자동 재생 → 잠금(enter). 행성 설명은 좁은 화면에서도 각 행성 아래 두 칸(54%·46%)
+- 손가락만 쓰는 화면((hover:none) and (pointer:coarse)): 게임은 PC 전용이라 소개의 '게임 시작'·아카이브의 '게임 하러 가기'를 꺼진 모양(점선, aria-disabled)으로, 누르면 'PC에서만' 작은 안내(#toast, 3.2초)
+- 기록 저장소(구글 시트 Apps Script) 연결됨 2026-12-09: `public/archive/config.json` endpoint
+- 그래서 배포 주소: 게임 `…/tidelocked-habitat/` · 소개 `…/tidelocked-habitat/home.html` · 아카이브 `…/tidelocked-habitat/archive/`
+- `npm run dev` 에서는 예전처럼 게임이 첫 화면이다. 소개 페이지까지 보려면 `npm run build && npx vite preview`
+- 아카이브 끼워 넣기(?embed): 끝까지 내려 다 열리면 잠금(html.arc-lock, 바깥 스크롤 멈춤) → 휠·끌기는 모두 아카이브 안에서. 나가기는 왼쪽 위 '홈페이지로 돌아가기' 단추나 Esc → postMessage archive-exit → 화면이 잠깐 어두워졌다가 맨 위로. (body 에 overflow:hidden 을 주면 sticky 가 깨지니 html 에만)
+- 아카이브로 넘어가는 장면: 워프(2026-12-09 선택). 스크롤만큼만 진행: 별점 → 줄이 길어짐(가운데 정점) → 줄이 옅어지는 동안 아카이브가 작게(0.62배)에서 커지며 서서히 드러남(reveal 의 op · env). #archive 420vh, 화면 약 3배 길이(휠 20칸 남짓)를 내려야 다 열린다. 비교용 A·B·D 시안과 바꿔 보기 단추는 지움
+- 1주차 ORI 강의 설명 판 (2026-12-12 사용자 요청: 인강처럼 대사 위에서 그림으로 설명, 로봇은 설명하듯 살짝 움직임): `src/brief-board.js` 가 대사 칸(.bx-say) 위, WEEK 탭 위에 홀로그램 판을 띄운다. 장의 art(sides · temps · air · water, 첫 장은 ORI 소개 + 뒤 장들의 첫마디 목록)마다 그림이 있고, 대사 한 줄이 찍힐 때마다('ori:line' index) 그 줄 몫이 그려진다. 다 찍히면 intro.js 가 'ori:talk-end' → 판은 전부 보이고 ORI 는 말하는 몸짓(oriHolo.js talk: 말 박자로 끄덕 · 패널 손짓 · 가끔 판 쪽을 돌아봄)을 멈춘다. 글은 planet-brief.json 의 art · notes · say 만 쓴다. 판 모양은 holo-intro.css 끝 `.brief-board` · `.bd-*`. 좁거나 낮은 화면(가로 760 · 세로 560 이하)에서는 판을 숨긴다
+- 2026-12-13 사용자 요청 (처음 하는 사람도 알아보게): 낮과 밤 판은 왼쪽에 별 둘레를 도는 행성(통째로 돌아서 밝은 면과 기지 점이 늘 별 쪽 = 조석 고정), 가운데에 크게 본 행성(해 · 달 표시, 낮 쪽 · 경계 · 밤 쪽), 오른쪽에 첫마디 동안 지구와 크기 비교 → 마지막 줄부터 메모. 기온 판 양 끝에 '서 있는 자리' 작은 행성. part(..., until) 로 그 줄부터 숨는 묶음
+- ORI 별가루 (`src/ori-sparkle.js`): 파닥(flap) · 빙글(spin) 때 둘레로 반짝이, 글 줄을 짚을 때(point 의 target) ORI 에서 그 줄까지 별가루가 날아간다. 화면 전체 투명 캔버스 하나, 다 사라지면 멈춤, 움직임 줄이기면 끔

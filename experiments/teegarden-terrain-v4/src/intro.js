@@ -2,6 +2,7 @@ import { PLANET } from './planets/index.js';
 import { WEEKS } from './choices.js';
 import { lecture, showPlanetMarks, resetPlanetMarks } from './planet-brief.js';
 import { openPrologue } from './prologue.js';
+import { showBoard, hideBoard } from './brief-board.js'; // 1주차 강의: 대사 위 설명 판 (2026-12-12)
 import { ICONS, iconOf } from './hexIcons.js';
 import { warp, slowWarp, boostStars, launchPlanet, scanReveal } from './holo-intro.js'; // 이동 화면의 초공간 도약 · 안내 흐림 (2026-11-29 홀로그램 버전)
 import { arcOut, arcIn } from './panel-arc.js'; // 옆 창 포물선 등장 · 퇴장 (2026-12-05)
@@ -23,6 +24,7 @@ const LINE_MS = 280; // 설명 줄 사이
 const MEMO_MS = 62;  // 메모 한 글자 (사람이 치듯 들쭉날쭉: MEMO_RHYTHM 를 곱한다)
 const MEMO_RHYTHM = [1, 0.7, 1.3, 0.9, 1.6, 0.8, 1.1, 0.6];
 const nextButton = $('#intro-next');
+const NEXT_HINT = '▶▶ 빈 곳을 눌러 다음으로', NEXT_HINT_START = '빈 곳을 눌러 선택 시작 ▶▶';
 
 let pages = null, page = 0, phase = 'talk'; // 강의 중이면 pages 가 있다
 let timers = [], settle = null; // 진행 중인 움직임과, 바로 끝낼 때 부르는 함수
@@ -59,6 +61,16 @@ function finish() {
   hud.querySelector('.site')?.focus({ preventScroll: true });
 }
 function later(ms, run) { timers.push(setTimeout(run, ms)); }
+// 브리핑 등장 (2026-12-10 사용자 요청): 화면이 넘어오면 바로 뜨지 않고 잠깐 텀 → ORI 가 왼쪽 아래에서 날아와 떠오르고
+// → WEEK 탭 · 대사 칸 · 버튼이 오른쪽에서 샥샥 들어온 뒤 글자가 찍힌다 (holo-intro.css .bs-enter). 글자 찍기를 시작할 때(ms)를 돌려준다
+let typeDelay = 0;
+function enter(wait) {
+  if (reduced) return 0;
+  brief.style.setProperty('--enter', wait + 'ms');
+  brief.classList.remove('bs-enter'); void brief.offsetWidth; brief.classList.add('bs-enter');
+  clearTimeout(enter.timer); enter.timer = setTimeout(() => brief.classList.remove('bs-enter'), wait + 2400);
+  return wait + 1650;
+}
 function stopMotion() { timers.forEach(clearTimeout); timers = []; const done = settle; settle = null; done?.(); }
 // 2026-12-01: 한 장에 한 번만 누르게. 설명이 끝나면 메모는 저절로 적히고,
 // 아직 움직이는 중에 누르면 그 장(설명 + 메모)을 한꺼번에 끝까지 보여 준다
@@ -67,7 +79,7 @@ function completePage() {
   if (phase === 'talk') { writeMemo(); stopMotion(); }
 }
 function forward() {
-  if (!pages) return finish();
+  if (!pages) return settle ? stopMotion() : finish(); // 2주차부터: 글이 찍히는 중이면 먼저 다 보여 준다
   if (settle || phase === 'talk') return completePage();
   if (page < pages.length - 1) return showPage(page + 1);
   finish();
@@ -79,6 +91,7 @@ function showBrief() {
   brief.hidden = false;
   if (reduced) travel.hidden = true;
   else { travel.classList.add('leaving'); setTimeout(() => { travel.hidden = true; travel.classList.remove('leaving'); }, 900); }
+  typeDelay = enter(900); // 이동 화면이 걷히고 잠깐 뒤 ORI 등장
   if (pages) showPage(page); // 보이고 나서야 행성 위치를 잴 수 있다
   else showPlanetMarks($('#brief-art'), undefined);
   nextButton.focus();
@@ -97,8 +110,30 @@ function paragraphs(texts, cls) {
     return line;
   });
 }
+/** ORI 대사를 한 줄씩 타자로 찍는다 (2026-12-10 사용자 요청). 글자마다 ORI 전자음(bgm.js sfx.chirp),
+ *  줄을 찍기 시작할 때마다 'ori:line' 을 보내 ORI 표정 · 짚기를 바꾼다 (holo-intro.js). 다 찍히면 onDone. 누르면 settle 로 바로 끝 */
+function typeLines(items, onDone, startAt = 0) {
+  let at = startAt;
+  items.forEach(({ el, text }, n) => {
+    const chars = [...text];
+    later(at, () => {
+      el.textContent = ''; el.classList.remove('wait'); el.classList.add('typing');
+      document.dispatchEvent(new CustomEvent('ori:line', { detail: { text, el, index: n } }));
+    });
+    chars.forEach((char, i) => {
+      at += SAY_MS * (char === ' ' ? 1.4 : /[.,!?·]/.test(char) ? 3 : 1);
+      later(at, () => { el.textContent = chars.slice(0, i + 1).join(''); window.sfx?.chirp?.(char); });
+    });
+    at += n === 0 ? 320 : 220;
+    later(at, () => el.classList.remove('typing'));
+  });
+  // 다 찍히면(또는 눌러서 끝내면) 'ori:talk-end': ORI 는 말하는 몸짓을 멈추고, 설명 판은 다 그려진다 (holo-intro.js · brief-board.js)
+  const talkEnd = () => document.dispatchEvent(new CustomEvent('ori:talk-end'));
+  later(at, () => { settle = null; talkEnd(); onDone?.(); });
+  settle = () => { items.forEach(({ el, text }) => { el.textContent = text; el.classList.remove('wait', 'typing'); }); talkEnd(); onDone?.(); };
+}
 function setButton(start) {
-  nextButton.textContent = start ? lecture.button : '▶▶';
+  nextButton.textContent = start ? NEXT_HINT_START : NEXT_HINT; // 2026-12-10: 버튼 대신 구석의 작은 안내 (빈 곳을 눌러 넘긴다)
   nextButton.classList.toggle('start', start);
   nextButton.setAttribute('aria-label', start ? lecture.button : '다음');
   // 설명이 다 끝나면 ORI 는 왼쪽 위로 빠져 시야 밖으로 (2026-12-02 사용자 요청). 앞 장으로 돌아가면 다시 들어온다
@@ -121,6 +156,7 @@ function showPage(index, { instant = false } = {}) {
   // 아래 칸: 앞 장까지 적은 메모
   $('#brief-report').replaceChildren(); // 2026-12-02: 메모 줄은 쓰지 않는다
   showPlanetMarks($('#brief-art'), current.art, { animate });
+  showBoard(pages, index, { animate });
   $('#brief-page').hidden = false;
   $('#brief-page').textContent = `${index + 1} / ${pages.length}`;
   setButton(false);
@@ -132,14 +168,11 @@ function showPage(index, { instant = false } = {}) {
   // ORI 가 정보 창을 새로 띄우듯 말풍선이 빛줄기 쪽에서 펼쳐진다 (2026-12-02)
   const box = say.closest('.bubble');
   box.classList.remove('bs-proj'); void box.offsetWidth; box.classList.add('bs-proj');
-  // 첫마디를 한 글자씩, 그다음 설명을 한 줄씩
-  const chars = [...current.say];
+  // 첫마디도 설명 줄도 한 글자씩 (2026-12-10: 설명 줄도 떠오르는 대신 타자로, 소리는 ORI 전자음). 다 찍히면 메모는 저절로
   say.textContent = '';
   lines.forEach(line => line.classList.add('wait'));
-  chars.forEach((_, i) => later(i * SAY_MS, () => { say.textContent = chars.slice(0, i + 1).join(''); window.sfx?.tick?.(chars[i]); })); // 타자 소리 (2026-12-04, bgm.js)
-  lines.forEach((line, i) => later(chars.length * SAY_MS + 150 + i * LINE_MS, () => line.classList.replace('wait', 'rise')));
-  later(chars.length * SAY_MS + 150 + lines.length * LINE_MS + 300, () => { settle = null; writeMemo(); }); // 설명이 끝나면 메모는 저절로
-  settle = () => { say.textContent = current.say; lines.forEach(line => line.classList.remove('wait', 'rise')); };
+  typeLines([{ el: say, text: current.say }, ...lines.map((el, i) => ({ el, text: current.lines[i] }))], () => writeMemo(), typeDelay);
+  typeDelay = 0;
 }
 
 /** 강의 한 장의 ② 메모. 2026-12-02: 안내 멘트가 아래 칸으로 들어가며 메모 줄은 쓰지 않는다 (사용자 요청) */
@@ -201,15 +234,21 @@ function fillBrief(week, texts, reached, onTab, picks) {
     resetPlanetMarks();
     if (!brief.hidden) showPage(0);
   } else {
-    pages = null; stopMotion();
+    pages = null; stopMotion(); hideBoard();
     $('#brief-bubble').textContent = week.brief;
     // 2026-12-03 사용자 요청: 말이 너무 많다 → 목표(goal)는 첫마디(brief)와 겹쳐 빼고, 상황 문장은 두 줄까지
     // (넘치면 첫 상황 문장 + 마지막 줄 = 관측 메모가 있으면 그것)
     const shown = texts.filter(Boolean), lines = shown.length > 2 ? [shown[0], shown.at(-1)] : shown;
-    $('#brief-lines').replaceChildren(...paragraphs(lines, 'say-line'));
+    const lineEls = paragraphs(lines, 'say-line');
+    $('#brief-lines').replaceChildren(...lineEls);
     $('#brief-report').replaceChildren();
+    if (!reduced && !brief.hidden) { // 2026-12-10: 2주차부터도 타자로 찍는다
+      lineEls.forEach(line => line.classList.add('wait')); $('#brief-bubble').textContent = '';
+      typeLines([{ el: $('#brief-bubble'), text: week.brief }, ...lineEls.map((el, i) => ({ el, text: lines[i] }))], null, typeDelay);
+      typeDelay = 0;
+    }
     showPlanetMarks($('#brief-art'), undefined); $('#brief-page').hidden = true;
-    nextButton.textContent = '▶▶'; nextButton.classList.remove('start'); nextButton.setAttribute('aria-label', '다음');
+    nextButton.textContent = NEXT_HINT; nextButton.classList.remove('start'); nextButton.setAttribute('aria-label', '다음');
   }
   $('#brief-tabs').replaceChildren(...WEEKS.slice(0, reached).map(({ week: number }) => {
     const tab = document.createElement('button');
@@ -222,13 +261,19 @@ function fillBrief(week, texts, reached, onTab, picks) {
 }
 
 /** 그 주 브리핑을 띄운다. texts 는 앞 선택에 맞는 상황 문장이다 */
+/** 열린 브리핑을 평소처럼 닫는다 (창들이 다시 뜨는 연출 포함). 미리보기 주소(event-preview.js)가 쓴다 */
+export function closeBriefing() { if (!intro.hidden) finish(); }
+
 export function openBriefing(week, texts, reached, onTab, picks = []) {
+  if (document.body.classList.contains('ending-mode')) return; // 2026-12-12: 엔딩이 시작된 뒤에는 브리핑을 열지 않는다 (결말 1 은 주가 넘어가는 순간 시작될 수 있다)
   // 2026-12-03 사용자 요청: 2주차부터는 행성 그림 칸 대신, 게임 화면의 창들이 걷히고 시야가 뒤로 물러나며(main.js 'brief:wide')
   // 현장을 넓게 비춘다. 어둡게 덮어(open-theme.css .bs-wide) 그 주까지 고른 토큰과 ORI 말이 잘 보이게
   const open = () => {
+    if (document.body.classList.contains('ending-mode')) return; // 창이 휘어 나가는 사이 엔딩이 시작됐으면 열지 않는다
     if (intro.hidden) {
       intro.classList.add('bs-wide'); document.body.classList.add('bs-hold', 'bs-wide');
       document.dispatchEvent(new CustomEvent('brief:wide'));
+      typeDelay = enter(2300); // 시야가 물러나는 2.4초가 거의 끝날 때 ORI 등장 (main.js briefWide)
     }
     intro.hidden = false; travel.hidden = true; brief.hidden = false;
     fillBrief(week, texts, reached, onTab, picks);
@@ -241,7 +286,24 @@ export function openBriefing(week, texts, reached, onTab, picks = []) {
 
 fillBrief(WEEKS[0], [], 1, () => {});
 nextButton.addEventListener('click', forward);
+// 2026-12-10 사용자 요청: 확인 버튼 대신 브리핑 화면의 빈 곳을 누르면 넘어간다 (구석의 작은 안내 = #intro-next, 키보드 Enter 도 그대로).
+// 주차 탭 같은 다른 버튼을 누를 때는 넘기지 않는다. 안내를 누른 것처럼 처리해 ORI 동작(holo-intro.js)도 같이 일어난다
+brief.addEventListener('click', event => {
+  if (event.target.closest('button, a, input, select, textarea, [role="tab"]')) return;
+  // 2026-12-10: ORI 를 누르면 넘기지 않고 ORI 가 반응한다 (holo-intro.js 'ori:poke'). 홀로그램은 클릭을 받지 않아 자리(타원)로 판단
+  const robot = brief.querySelector('.bx-ori.has-holo');
+  if (robot && onRobot(robot, event)) { document.dispatchEvent(new CustomEvent('ori:poke')); return; }
+  nextButton.click();
+});
+/** 누른 곳이 ORI 몸 위인가: 로봇 칸 안의 타원 (몸통이 칸 가운데보다 조금 위에 있다) */
+function onRobot(robot, { clientX: x, clientY: y }) {
+  const r = robot.getBoundingClientRect();
+  if (!r.width) return false;
+  const dx = (x - (r.left + r.width / 2)) / (r.width * 0.5), dy = (y - (r.top + r.height * 0.46)) / (r.height * 0.44);
+  return dx * dx + dy * dy <= 1;
+}
 
+document.getElementById('boot')?.remove(); // index.html 의 '불러오는 중' 첫 화면 (여기부터는 접속 영상 화면이 대신 덮는다)
 if (new URLSearchParams(window.startParams ?? location.search).get('intro') === '0') {
   intro.hidden = true;
 } else {

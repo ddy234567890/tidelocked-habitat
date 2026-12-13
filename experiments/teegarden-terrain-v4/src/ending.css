@@ -107,6 +107,14 @@ body.ending-flicker #canvas-host { animation: ending-flicker 2.6s steps(1) infin
 .ending-actions[hidden] { display: none; }
 .ending-space { background: transparent; border: 1px solid #3D8BFF; color: #8FC1FF; font: inherit; font-size: 15px; padding: 12px 26px; cursor:var(--cur-pointer); }
 .ending-space:hover, .ending-space:focus-visible { background: #1450D8; color: #DCE6FF; }
+a.ending-space { text-decoration: none; display: inline-flex; align-items: center; }   /* 아카이브에서 내 카드 보기 (링크) */
+.ending-space:disabled { opacity: .6; cursor: var(--cur-wait); }
+/* 인스타 공동 계정에 올리기 (체크박스 동의 + 단추 + 안내) */
+.ending-insta { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 16px; }
+.ending-insta[hidden] { display: none; }
+.ending-insta .ei-ok { display: inline-flex; align-items: center; gap: 8px; color: #DCE6FF; font-size: 15px; cursor: var(--cur-pointer); }
+.ending-insta .ei-ok input { width: 18px; height: 18px; accent-color: #3D8BFF; margin: 0; }
+.ending-insta .ei-hint { flex-basis: 100%; text-align: center; color: #6A8CC8; font-size: 13px; }
 .ending-actions .ending-story { flex-basis: 100%; text-align: left; max-width: 760px; }
 .ending-text h2 { margin: 6px 0 14px; color: #E8DFC8; font-size: clamp(32px, 5vw, 56px) !important; line-height: 1.25 !important; font-weight: normal; letter-spacing: .04em; }
 .ending-text p { margin: 0 0 8px; line-height: 1.7; font-size: 17px; }
@@ -237,3 +245,13 @@ body.ending-final .pp-tag { display: none; }
 @keyframes es-in { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (max-width: 760px) { .ending-scene { bottom: calc(7vh + 130px); padding: 10px 16px; } .ending-scene .es-title { font-size: 22px; } }
 @media (prefers-reduced-motion: reduce) { .ending-scene { animation: none; } }
+
+/* 2026-12-12: 엔딩 중에는 주차 브리핑(ORI · 안내 문장)이 다시 떠도 보이지 않게 (ending.js clearScreen 이 닫는다) */
+body.ending-mode #intro { display: none !important; }
+
+/* 2026-12-13 사용자 요청: 엔딩 동안 오른쪽 아래 버튼(← 행성으로 · 단면 보기 · 행성 정보)도 사라진다.
+   이 버튼 줄(.right-tools)은 panel-windows.js 가 #stage 밖 앞쪽 층(#stage-ui)으로 꺼내 둬서 ①의 목록에 안 걸렸다 */
+body.ending-mode #stage-ui .right-tools, body.ending-mode #local-nav, body.ending-mode #planet-info {
+  opacity: 0 !important; visibility: hidden; pointer-events: none !important;
+  transition: opacity 1.2s ease, visibility 0s linear 1.2s;
+}

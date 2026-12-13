@@ -28,7 +28,7 @@
   const mount = () => document.body.append(glow, core);
   document.body ? mount() : addEventListener('DOMContentLoaded', mount);
 
-  const HOT = 'button:not(:disabled),a[href],[role="button"],summary,label,select,input,.tab,.hb-hex,.hb-node,[onclick],[tabindex]:not([tabindex="-1"])';
+  const HOT = '[data-hot],button:not(:disabled),a[href],[role="button"],summary,label,select,input,.tab,.hb-hex,.hb-node,[onclick],[tabindex]:not([tabindex="-1"])';
   // 2026-12-02 수정: 빛이 포인터에 바로 붙어 다닌다 (늦게 따라오던 꼬리 없앰).
   // 게임 위에 접속 화면(iframe)이 겹쳐 있어, 포인터가 iframe 으로 넘어가면 바깥 빛이 그 자리에 멈춰 '찍혀' 보였다.
   // → iframe 위나 창 밖으로 나가면 바로 숨긴다 (iframe 안에서는 그 안의 빛이 대신 나온다).

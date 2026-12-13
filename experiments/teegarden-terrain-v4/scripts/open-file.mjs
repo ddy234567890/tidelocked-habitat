@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 // 서버 없이 더블클릭으로 여는 시안 파일을 저장소 맨 위 이번-시안-열기.html 로 만든다. 실행: npm run open-file
 // 시작 메뉴에서 고른 뒤에 게임을 시작한다. 주소를 바꾸지 않아서 파일로 열어도, 공유 링크로 열어도 같게 돈다.
 const root = new URL('../', import.meta.url);
-const result = await build({ entryPoints: [fileURLToPath(new URL('src/main.js', root))], absWorkingDir: fileURLToPath(root), bundle: true, format: 'iife', minify: true, write: false, loader: { '.glb': 'dataurl', '.woff': 'dataurl' } });
-const font = (await readFile(new URL('src/assets/fonts/terrarum-sans-bitmap.woff', root))).toString('base64');
+const result = await build({ entryPoints: [fileURLToPath(new URL('src/main.js', root))], absWorkingDir: fileURLToPath(root), bundle: true, format: 'iife', minify: true, write: false, loader: { '.glb': 'dataurl', '.woff': 'dataurl', '.woff2': 'dataurl' } });
+const font = (await readFile(new URL('src/assets/fonts/terrarum-sans-bitmap.woff2', root))).toString('base64');
 const css = (await readFile(new URL('src/style.css', root), 'utf8')).replace(/^@import[^\n]*\n/gm, '')
-  .replace('./assets/fonts/terrarum-sans-bitmap.woff', `data:font/woff;base64,${font}`);
+  .replace('./assets/fonts/terrarum-sans-bitmap.woff2', `data:font/woff2;base64,${font}`);
 const links = [2, 3, 4, 5].flatMap(week => [['평원', 'plain'], ['동굴', 'lavaTube'], ['능선', 'ridge']]
   .map(([label, site]) => `<button data-start="intro=0&week=${week}&site=${site}">${week}주차 · ${label}</button>`)).join('');
 const menu = `<div id="start-menu" style="position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#02040C">

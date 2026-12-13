@@ -12,13 +12,16 @@
 import { WEEKS } from './choices.js';
 import { effectsFor, GAUGE_KEYS, GAUGE_LABELS } from './gauges.js';
 import { Person, INDOOR } from './peopleSim.js';
-import { judge, ENDINGS, strategy } from './endingJudge.js';
+import { judge, ENDINGS, strategy, ACCEPT } from './endingJudge.js';
 import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
 import { orbitCenter, closeUp } from './settlement.js';
 import { snapshot, drawCard } from './shareCard.js';
-import { INSTA_ENDPOINT, toJpegBase64, makeCaption, postToInstagram } from './instaPost.js';
 import { isArmed, isGuest, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
+import { archiveConfig, sendToArchive, nickname } from './archive.js';
+import { instaConfig, postToInsta } from './instaPost.js';
+import { ICONS, iconOf } from './hexIcons.js';
+import { targetLayers } from './eventStage.js';
 import './ending.css';
 
 const STORY = PLANET.story;
@@ -340,6 +343,13 @@ function cue(name) {
 function clearScreen() {
   document.getElementById('fail')?.setAttribute('hidden', '');
   document.querySelectorAll('.crew-modal, .data-modal').forEach(el => { el.hidden = true; });
+  // 2026-12-12: 주가 넘어가는 순간 게이지가 0 이 되면(결말 1) 그 주 브리핑(ORI · 안내 문장)이 열린 채 엔딩이 시작돼 결말 화면과 겹쳤다 → 브리핑을 닫는다
+  const intro = document.getElementById('intro');
+  if (intro && !intro.hidden) {
+    if (intro.classList.contains('bs-wide')) document.dispatchEvent(new CustomEvent('brief:wide-end')); // 브리핑 때 물러난 시야를 되돌린다 (main.js)
+    intro.hidden = true; intro.classList.remove('bs-window', 'bs-wide', 'leaving');
+    document.body.classList.remove('bs-hold', 'bs-dim', 'bs-wide');
+  }
   document.body.classList.add('ending-mode');
   document.dispatchEvent(new Event('brief:wide-end'));   // 브리핑의 넓은 시야가 남아 있으면 끝낸다 (그대로면 장면 컷 카메라를 덮어쓴다, main.js briefWide)
   inBase = true;
@@ -503,6 +513,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   const hidden = !failed && isArmed();   // 히든 결말은 5주를 버티고 입주까지 갔을 때만
   story = { ...(hidden ? buildHiddenStory({ selection, start, move }) : buildStory({ selection, start, failed, move })), move, selection };
   const { j, code, key, beats, cause, final } = story;
+  window.bgm?.ending(code); // 엔딩 곡 (bgm.js, 2026-12-12): 플레이 곡이 줄어든 뒤 이 결말의 곡이 있으면 시작
   clearScreen();
   await wait(1600);
   await playSubtitles(beats, key);
@@ -547,7 +558,12 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
         <button type="button" class="ending-space ending-log-open" id="ending-log-open">되짚어 보기 ▸</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
         <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
-        ${INSTA_ENDPOINT ? '<button type="button" class="ending-space ending-share ending-insta" id="ending-insta">기록 남기기</button>' : ''}
+        <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 기록 남기기 ▸</button>
+        <div class="ending-insta" hidden>
+          <label class="ei-ok"><input type="checkbox" id="ending-insta-ok"> 인스타 공동 계정에 내 결과 올리기</label>
+          <button type="button" class="ending-space" id="ending-insta-post" disabled>올리기</button>
+          <small class="ei-hint"></small>
+        </div>
       </div>
     </div>`;
   // 되짚어 보기 (2026-12-01 사용자 요청): 단추를 누르면 코딩 창 같은 기록 창이 뜬다. 맨 위에 이번 판 기록, 아래에 날짜별 이야기
@@ -609,7 +625,50 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   });
   root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
   root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
-  root.querySelector('#ending-insta')?.addEventListener('click', event => leaveRecord(event.currentTarget, { code, final, values: story.report.values, lowest }));
+  // 인스타 공동 계정에 올리기 (2026-12-12 사용자 요청): 체크박스로 동의한 사람만, 단추를 누르면 바로 올린다. 주소가 없으면 상자를 숨긴다
+  const insta = root.querySelector('.ending-insta'), instaOk = insta.querySelector('#ending-insta-ok'), instaBtn = insta.querySelector('#ending-insta-post');
+  instaConfig().then(c => {
+    if (!c?.endpoint) return;
+    insta.querySelector('.ei-hint').textContent = `@${c.account} 에서 확인할 수 있어요!`;
+    insta.hidden = false;
+  });
+  instaOk.addEventListener('change', () => { if (!instaBtn.dataset.done) instaBtn.disabled = !instaOk.checked; });
+  instaBtn.addEventListener('click', async () => {
+    if (!instaOk.checked) return;
+    instaBtn.disabled = true; instaOk.disabled = true; instaBtn.textContent = '올리는 중…';
+    try {
+      // 인스타 카드에는 게임 주소 대신 접속 화면의 연구원 이름을 넣는다 (2026-12-13 사용자 요청: 주소는 안 떠도 된다)
+      const nick = nickname().trim().slice(0, 10);
+      const blob = await makeCard({ code, final, values: story.report.values, lowest }, { researcher: nick, url: '' });
+      if (!blob) throw new Error('card');
+      const { permalink } = await postToInsta(blob, { n: ENDINGS[code].n, name: ENDINGS[code].name, title: final.title, planet: PLANET.name ?? 'Teegarden', nick });
+      instaBtn.dataset.done = '1';
+      if (permalink) {
+        const link = document.createElement('a');
+        link.className = 'ending-space'; link.href = permalink; link.target = '_blank'; link.rel = 'noopener';
+        link.textContent = '인스타에서 보기 ▸';
+        instaBtn.replaceWith(link);
+      } else instaBtn.textContent = '올렸어요';
+    } catch (error) {
+      instaOk.disabled = false; instaBtn.disabled = false;
+      instaBtn.textContent = error?.message === 'daily-limit' ? '오늘은 더 올릴 수 없어요' : '올리지 못했어요 · 다시 올리기';
+    }
+  });
+  // 엔딩 아카이브 (2026-12-06 사용자 요청): 이번 판 기록을 공개 아카이브(우주의 결과 카드 은하)에 남긴다. 주소가 없으면 단추를 숨긴다
+  const archiveBtn = root.querySelector('#ending-archive');
+  archiveConfig().then(c => { if (c?.endpoint) archiveBtn.hidden = false; });
+  archiveBtn.addEventListener('click', async () => {
+    archiveBtn.disabled = true; archiveBtn.textContent = '기록 보내는 중…';
+    try {
+      const id = await sendToArchive({ selection, j });
+      const link = document.createElement('a');
+      link.className = 'ending-space ending-archive'; link.href = './archive/#' + id; link.target = '_blank'; link.rel = 'noopener';
+      link.textContent = '아카이브에서 내 카드 보기 ▸';
+      archiveBtn.replaceWith(link);
+    } catch {
+      archiveBtn.disabled = false; archiveBtn.textContent = '보내지 못했어요 · 다시 보내기';
+    }
+  });
   // 글이 다 뜨고 약 5초 뒤 단추가 나타난다
   const actions = root.querySelector('.ending-actions');
   setTimeout(() => {
@@ -620,13 +679,75 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
 
 // 결과 이미지 공유 (2026-12-01 사용자: 사람들끼리 결과를 공유할 수 있게, 사람이 나오게, 단순하게).
 // 카드는 src/shareCard.js 가 그린다 (결말 장면 사진 + 결말 · 제목 · 게이지). 휴대폰은 공유 창(카톡 · 인스타 등), 공유 창이 없으면 PNG 로 내려받는다
+// 카드에 짚어 줄 한 가지 (2026-12-13 사용자: 결말 카드가 다 비슷해 보인다): 1~4 는 원인이 된 선지. 5 는 한 줄 글에 기댄 것이 이미 있어 넣지 않는다
+function cardFocus(code) {
+  const cause = story?.cause;
+  if (code === 'E5' || !cause) return null;
+  return { icon: ICONS[iconOf(cause.id)], text: `원인 · ${cause.week}주차 「${cause.label}」` };
+}
+// 원인이 된 선지의 건물을 가까이서 찍은 사진 (2026-12-13 사용자: 기지에서 가장 특징이던 곳을 확대). 결말 5 · 원인이 없으면 지금 장면
+// 게이지가 바닥난 결말(1 · 3)은 그 게이지를 만들고 담는 건물을 찍는다 (2026-12-13 사용자: 3 이 전력 고갈 느낌이 안 든다).
+// 앞에 있는 단계부터 고른 선지에 건물이 있으면 그것 (b · c 행성 단계 이름을 함께 적는다)
+const EMPTY_SHOT = { power: ['storage', 'power'], water: ['keep', 'share', 'source'], food: ['balance', 'farm', 'crop'], air: ['oxygen'] };
+// 사진 속 대원 (2026-12-13 사용자: 사람을 활용해 더 재밌게). 건물 앞(카메라 쪽)에 결말마다 다른 장면을 세운다. 게임 속 대원과는 상관없는 임시 대원이다.
+//  f: 건물 앞쪽으로 얼마나 (건물 반지름에 더함) · s: 옆으로 · face: 'cam' 카메라를 봄 · 'bldg' 건물을 봄 · 'go' 카메라 쪽 오른편으로 걸어 나감 (왼쪽 아래는 '0%' 표시 자리) · 숫자면 그만큼 돈 방향
+const PHOTO_CREW = {
+  // 1 생존 실패: 한 사람이 쓰러지고, 곁에서 무릎 꿇고 살핀다. 뒤에서 한 사람이 주저앉아 있다
+  E1: [{ f: 0.5, s: 0.5, clip: 'Death01', t: 0.98, tone: 'down', face: 'cam' }, { f: 0.45, s: 0.92, clip: 'Fixing_Kneeling', t: 0.3, tone: 'tired', face: -1.9 },
+       { f: 0.1, s: 1.5, clip: 'Crouch_Idle_Loop', t: 0.5, tone: 'tired', face: 'cam' }],
+  // 2 수용 준비 미달 (2026-12-13 사용자: 뭘 보여 주는지 모르겠다): 비어 있는 집 앞에서 선발대 셋만 집을 바라본다. 한 사람은 장치를 만진다(이주선과 교신).
+  //   이주민은 궤도에서 내려오지 못하므로 땅에는 세우지 않는다. 무엇이 모자란지는 카드 위 '물 32 / 40' 표시가 알려 준다
+  E2: [{ f: 0.35, s: 0.55, clip: 'Interact', t: 0.45, tone: 'ok', face: 'bldg' }, { f: 0.7, s: 1.05, clip: 'Idle_Loop', t: 0.3, tone: 'tired', face: 'bldg' },
+       { f: 0.75, s: 1.5, clip: 'Idle_Loop', t: 0.7, tone: 'tired', face: 'bldg' }],
+  // 3 시한부 정착: 짐을 진 듯 줄지어 떠나고, 한 사람만 건물을 돌아본다
+  E3: [{ f: 0.3, s: 0.1, clip: 'Interact', t: 0.35, tone: 'ok', face: 'bldg' }, { f: 0.55, s: 0.7, clip: 'Walk_Loop', t: 0.1, tone: 'tired', face: 'go' },
+       { f: 0.8, s: 1.2, clip: 'Walk_Loop', t: 0.45, tone: 'tired', face: 'go' }, { f: 1.05, s: 1.7, clip: 'Walk_Loop', t: 0.75, tone: 'tired', face: 'go' }],
+  // 4 취약한 정착: 두 사람이 무릎 꿇고 고치고, 한 사람은 장치를 만지고, 한 사람은 지쳐 쉰다
+  E4: [{ f: 0.15, s: -0.35, clip: 'Fixing_Kneeling', t: 0.2, tone: 'ok', face: 'bldg' }, { f: 0.15, s: 0.35, clip: 'Fixing_Kneeling', t: 0.65, tone: 'tired', face: 'bldg' },
+       { f: 0.2, s: 0.9, clip: 'Interact', t: 0.5, tone: 'ok', face: 'bldg' }, { f: 0.8, s: -0.9, clip: 'Crouch_Idle_Loop', t: 0.3, tone: 'tired', face: 'cam' }],
+  // 5 안정적 이주: 집 앞에서 단체 사진
+  E5: [-1.2, -0.6, 0, 0.6, 1.2].map((s, i) => ({ f: 0.5, s, clip: i % 2 ? 'Idle_Talking_Loop' : 'Idle_Loop', t: 0.15 * i, tone: 'ok', face: 'cam' }))
+    .concat([-0.9, -0.3, 0.3, 0.9].map((s, i) => ({ f: 0.15, s, clip: 'Idle_Loop', t: 0.3 + 0.1 * i, tone: 'ok', face: 'cam' }))),
+};
+function crewStage(code) {
+  const list = PHOTO_CREW[code], crew = window.people?.photoCrew;
+  if (!list || !crew) return null;
+  return ({ center: [cx, cz], toward: [tx, tz], radius }) => {
+    const sx = tz, sz = -tx, unit = Math.max(0.6, Math.min(1.4, radius * 0.35));   // 건물이 크면 사람 사이도 조금 넓게
+    const cam = Math.atan2(tx, tz);
+    return crew(list.map(p => {
+      const x = cx + tx * (radius * 0.85 + p.f * unit) + sx * p.s * unit, z = cz + tz * (radius * 0.85 + p.f * unit) + sz * p.s * unit;
+      const heading = p.face === 'cam' ? cam : p.face === 'bldg' ? cam + Math.PI : p.face === 'go' ? Math.atan2(tx + sx * 0.9, tz + sz * 0.9) : cam + p.face;
+      return { x, z, heading, clip: p.clip, t: p.t, tone: p.tone };
+    }));
+  };
+}
+function causePhoto(code) {
+  const cause = story?.cause, selection = story?.selection, shot = window.terrainEnding?.shotOf, stage = crewStage(code);
+  if (!shot) return null;
+  if ((code === 'E1' || code === 'E3') && selection) {
+    for (const stepId of EMPTY_SHOT[story.key] ?? []) {
+      if (!selection[stepId]) continue;
+      const photo = shot(targetLayers(stepId, selection), stage);
+      if (photo) return photo;
+    }
+  }
+  if (code === 'E5' || code === 'E2' || !cause) return shot(['module'], stage) ?? shot([]) ?? null;   // 5: 집 앞 단체 사진 · 2: 비어 있는 집
+  const step = WEEKS.flatMap(w => w.steps).find(s => s.choices?.some(c => c.id === cause.id));
+  if (!step || !selection) return null;
+  return shot(targetLayers(step.id, selection), stage) ?? null;
+}
+function makeCard(r, { url = location.host + location.pathname, researcher = '' } = {}) {
+  return drawCard({ photo: causePhoto(r.code),
+    planetName: PLANET.name ?? 'Teegarden', code: endingInfo(r.code), title: r.final.title, line: r.final.line,
+    values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url, researcher, focus: cardFocus(r.code), empty: r.code === 'E1' || r.code === 'E3' ? story?.key : null,
+    short: r.code === 'E2' && story?.j ? { key: story.key, value: Math.max(0, Math.round(story.j.M)), need: ACCEPT } : null,
+  });
+}
 async function shareCard(button, r) {
   const old = button.textContent;
   button.textContent = '이미지 만드는 중…'; button.disabled = true;
-  const blob = await drawCard({
-    planetName: PLANET.name ?? 'Teegarden', code: endingInfo(r.code), title: r.final.title, line: r.final.line,
-    values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url: location.host + location.pathname,
-  });
+  const blob = await makeCard(r);
   button.disabled = false; button.textContent = old;
   if (!blob) return;
   const file = new File([blob], `teegarden-ending-${r.code === 'EX' ? 'x' : ENDINGS[r.code].n}.png`, { type: 'image/png' });
@@ -647,31 +768,6 @@ function cardInfo(r) {
     planetName: PLANET.name ?? 'Teegarden', code: endingInfo(r.code), title: r.final.title, line: r.final.line,
     values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url: location.host + location.pathname,
   };
-}
-async function leaveRecord(button, r) {
-  if (button.dataset.state === 'done' || button.dataset.state === 'busy') return;
-  if (button.dataset.state !== 'ready') {
-    button.dataset.state = 'ready';
-    button.textContent = '한 번 더 누르면 인스타에 공개로 올라가요';
-    setTimeout(() => { if (button.dataset.state === 'ready') { button.dataset.state = ''; button.textContent = '기록 남기기'; } }, 5000);
-    return;
-  }
-  button.dataset.state = 'busy'; button.disabled = true;
-  button.textContent = '올리는 중… (10초쯤 걸려요)';
-  try {
-    const blob = await drawCard(cardInfo(r));
-    if (!blob) throw new Error('이미지를 만들지 못했어요');
-    const imageBase64 = await toJpegBase64(blob);
-    const caption = makeCaption({ endingNo: endingInfo(r.code).n, endingName: endingInfo(r.code).name, title: r.final.title, line: r.final.line, url: location.origin + location.pathname });
-    const { permalink } = await postToInstagram({ imageBase64, caption, ending: { n: endingInfo(r.code).n, name: endingInfo(r.code).name, title: r.final.title, values: r.values } });
-    button.dataset.state = 'done';
-    button.textContent = '기록을 남겼어요 ✓';
-    if (permalink) { button.disabled = false; button.onclick = () => window.open(permalink, '_blank', 'noopener'); button.textContent = '기록을 남겼어요 ✓ 보러 가기'; }
-  } catch (error) {
-    console.warn('[기록 남기기]', error);
-    button.dataset.state = ''; button.disabled = false;
-    button.textContent = '실패했어요 · 다시 누르기';
-  }
 }
 
 // 5주차 마지막 단계(입주) 결정 버튼: 고른 입주 방식과 게이지를 읽고, 게이지가 다시 그려진 뒤 엔딩을 띄운다
@@ -695,4 +791,4 @@ if (failBox) new MutationObserver(() => {
   showEnding({ start, failed: { key, week } });
 }).observe(failBox, { attributes: true, attributeFilter: ['hidden'] });
 // 개발용: window.ending.show({ move: 'M2', start: { air: 60, water: 20, food: 50, power: 40 } }), window.ending.story({ selection, start })
-window.ending = { show: showEnding, story: buildStory, hiddenStory: buildHiddenStory, selection: readSelection };   // selection: 엔딩 미리보기(src/ending-preview.js)가 판정에 쓴다
+window.ending = { show: showEnding, story: buildStory, hiddenStory: buildHiddenStory, selection: readSelection, photo: (code, ids) => window.terrainEnding?.shotOf?.(ids, crewStage(code)) }; // selection: 엔딩 미리보기(src/ending-preview.js)가 판정에 쓴다 · photo: 확인용 (콘솔에서 결말 카드 사진만 찍어 본다)

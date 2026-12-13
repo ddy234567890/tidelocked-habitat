@@ -3,7 +3,7 @@
    - 행성 화면이 화면 전체를 채우고, 상태 칸들은 그 위에 떠 있는 반투명 창
    - 참고: 망점 사진 · 주사선 · 글리치 · 어둠에 먹히는 가장자리 (팀 레퍼런스 1번)
    겉모습만 바꾼다. 글·칸·순서와 main.js 는 그대로. 색은 CLAUDE.md 화면 토큰만 쓴다 */
-@font-face{font-family:"HBIOS-SYS";src:url("./assets/fonts/hbios-sys.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"HBIOS-SYS";src:url("./assets/fonts/hbios-sys.woff2") format("woff2");font-display:swap}
 :root{
   --font:"HBIOS-SYS","Terrarum Sans Bitmap","Apple SD Gothic Neo","Malgun Gothic",monospace;
   --v-bg:#02040C;--v-black:#000000;--v-card:#03081A;--v-pick:#0A1A44;--v-btn-line:#3D8BFF;--v-card-line:#1E4FB0;--v-btn:#1450D8;
