@@ -45,6 +45,8 @@ const ARRIVALS = { M1: 14, M2: 6, full: 14, elite: 8 };
 // 히든 결말은 결말 1~5 (ENDINGS, 판정·테스트가 쓰는 목록)에 넣지 않고 따로 둔다
 const HIDDEN_ENDING = { n: '?', name: HIDDEN?.name ?? '???' };
 const endingInfo = code => ENDINGS[code] ?? HIDDEN_ENDING;
+// 히든 결말 이름은 「초대받지 못한 ▒▒▒」 — 화면에서는 ▒▒▒ 가 아주 잠깐씩 진짜 말(hidden.reveal)로 비친다 (2026-12-13 사용자 요청, 모양은 hidden.css .hx-mask)
+const endingNameHtml = code => { const n = esc(endingInfo(code).name); return code === 'EX' && HIDDEN?.reveal ? n.replace('▒▒▒', `<span class="hx-mask" data-real="${esc(HIDDEN.reveal)}">▒▒▒</span>`) : n; };
 
 // 받침에 맞는 조사: 괄호 등 한글이 아닌 끝 글자는 건너뛰고 마지막 한글 글자로 정한다
 function particle(word, yes, no) {
@@ -531,7 +533,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
     : `<li class="locked" title="${esc(STORY.hint[c])}"><b>${e.n}</b>???<small>${esc(STORY.hint[c])}</small></li>`).join('')
     // 여섯 번째 칸: 본 적 있으면 이름이, 게스트면 깨진 칸이 보인다. 그 밖에는 칸 자체가 없다
     + (!HIDDEN ? '' : seen.includes('EX')
-      ? `<li class="got hx${code === 'EX' ? ' now' : ''}"><b>?</b>${esc(HIDDEN.name)}</li>`
+      ? `<li class="got hx${code === 'EX' ? ' now' : ''}"><b>?</b>${endingNameHtml('EX')}</li>`
       : isGuest() ? `<li class="locked hx" title="${esc(HIDDEN.hint)}"><b>?</b>▒▒▒<small>${esc(HIDDEN.hint)}</small></li>` : '');
   const seenCount = seen.filter(c => ENDINGS[c]).length;
   const root = document.createElement('div');
@@ -540,7 +542,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
     <div class="ending-frame">
       <div class="ending-text">
         <p class="ending-tag rv" style="--d:.3s">${esc(final.tag)}</p>
-        <p class="ending-code rv" style="--d:.7s">결말 ${endingInfo(code).n} · ${esc(endingInfo(code).name)}</p>
+        <p class="ending-code rv" style="--d:.7s">결말 ${endingInfo(code).n} · ${endingNameHtml(code)}</p>
         <h2 id="ending-title" class="rv" style="--d:1.1s">${esc(final.title)}</h2>
         <p class="ending-line rv" style="--d:1.7s">${esc(final.line)}</p>
         <p class="ending-cost rv" style="--d:2.3s">${esc(final.cost)}</p>
@@ -641,7 +643,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
       const nick = nickname().trim().slice(0, 10);
       const blob = await makeCard({ code, final, values: story.report.values, lowest }, { researcher: nick, url: '' });
       if (!blob) throw new Error('card');
-      const { permalink } = await postToInsta(blob, { n: ENDINGS[code].n, name: ENDINGS[code].name, title: final.title, planet: PLANET.name ?? 'Teegarden', nick });
+      const { permalink } = await postToInsta(blob, { n: endingInfo(code).n, name: endingInfo(code).name, title: final.title, planet: PLANET.name ?? 'Teegarden', nick });
       instaBtn.dataset.done = '1';
       if (permalink) {
         const link = document.createElement('a');

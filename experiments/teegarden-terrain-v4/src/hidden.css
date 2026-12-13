@@ -50,3 +50,17 @@ body.ending-mode.hx-final[data-ending-dim] #canvas-host { filter: brightness(.5)
 @media (prefers-reduced-motion: reduce) {
   .hx-whisper, .hx-signal, .hx-pattern, #intro-brief .bx-ori.hx-ori-glitch, body.hx-pulse #canvas-host, body.hx-stars #canvas-host, .ending-EX h2 { animation: none; }
 }
+
+/* 결말 이름 「초대받지 못한 ▒▒▒」: ▒▒▒ 가 몇 초에 한 번, 아주 잠깐 진짜 말로 비쳤다가 다시 가려진다 (2026-12-13) */
+.hx-mask { position: relative; display: inline-block; animation: hx-mask-hide 6.5s steps(1) infinite; }
+.hx-mask::after { content: attr(data-real); position: absolute; left: 0; top: 0; white-space: nowrap; color: #E8DFC8; opacity: 0; animation: hx-mask-show 6.5s steps(1) infinite; }
+@keyframes hx-mask-hide { 0%, 100% { color: inherit; } 58%, 60.5% { color: transparent; } 61% { color: inherit; } 86%, 87.5% { color: transparent; } 88% { color: inherit; } }
+@keyframes hx-mask-show { 0%, 100% { opacity: 0; } 58%, 60.5% { opacity: 1; } 61% { opacity: 0; } 86%, 87.5% { opacity: 1; } 88% { opacity: 0; } }
+
+/* 두 번째 수신 오류: ORI 얼굴이 일그러지는 동안(oriHolo.js signalError) 이름표 · 첫마디가 지직거린다 */
+#intro-brief .hx-err-text { color: #FF993D; animation: hx-err-text .5s steps(2) infinite; }
+@keyframes hx-err-text { 0% { transform: none; } 50% { transform: translateX(2px); opacity: .7; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-mask, .hx-mask::after, #intro-brief .hx-err-text { animation: none; }
+}
