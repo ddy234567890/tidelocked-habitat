@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head>
+<head><script>/* 2026-12-15 사용자 요청: 불특정 다수가 하는 게임이라 컴퓨터의 "움직임 줄이기(애니메이션 효과 끔)" 설정과 상관없이 모두 같은 연출을 본다 */(function(m){if(!m)return;window.matchMedia=function(q){return /prefers-reduced-motion/.test(q)?m.call(window,/:\s*reduce\s*\)/.test(q)?"not all":"all"):m.call(window,q)}})(window.matchMedia);</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>프롤로그 · 접속과 이주 경로</title>
@@ -99,7 +99,7 @@ body.storyLock #view,body.storyLock #marks{pointer-events:none!important} /* 첫
 #info .r{padding:5px 14px;font-size:13px;line-height:19px}
 #info .r .k small{font-size:12px}
 #info p.note{font-size:13px;line-height:20px;color:var(--dim)}
-@media (prefers-reduced-motion:reduce){#dragHint.on,#earthRing.on{animation:none}#earthRing.on{box-shadow:0 0 0 2px rgba(143,193,255,.7),0 0 18px 4px rgba(30,110,255,.45)}}
+@media not all {#dragHint.on,#earthRing.on{animation:none}#earthRing.on{box-shadow:0 0 0 2px rgba(143,193,255,.7),0 0 18px 4px rgba(30,110,255,.45)}}
 #warp{position:absolute;left:0;right:0;top:50%;margin-top:-12px;text-align:center;color:var(--hi);text-shadow:var(--glow);letter-spacing:1px;opacity:0;transition:opacity 1.8s ease}
 #warp.on{opacity:1}
 #warp{display:none} /* 2026-12-04 사용자 요청: 행성으로 이동할 때 화면 가운데 'A → B' 글자는 띄우지 않는다 */
@@ -195,7 +195,7 @@ body.floatInfo #info .hd{padding:10px 14px 10px}
 body.floatInfo #info .hd b{font-size:24px;line-height:30px}
 @keyframes ctaPulse{50%{box-shadow:0 0 4px rgba(242,184,75,.25)}}
 @keyframes stopPulse{0%{box-shadow:0 0 0 1px var(--acc),0 0 0 0 rgba(61,139,255,.85)}100%{box-shadow:0 0 0 1px var(--acc),0 0 0 14px rgba(61,139,255,0)}}
-@media (prefers-reduced-motion:reduce){.mk.goal i.pulse,.typing::after,.stop.next i,.mk.goal.edge span,#infoBtn.cta{animation:none}}
+@media not all {.mk.goal i.pulse,.typing::after,.stop.next i,.mk.goal.edge span,#infoBtn.cta{animation:none}}
 
 @media (max-width:900px){
   :root{--routeH:118px}
@@ -213,7 +213,7 @@ body.floatInfo #info .hd b{font-size:24px;line-height:30px}
   #nick{font-size:16px}
   .mk span{display:none}.mk.dest span,.mk.sel span,.mk.edge span{display:block}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media not all {*{transition:none!important}}
 /* ── 2026-11-29 홀로그램 버전 (팀 디자인 캔버스 「조종석 홀로그램 HUD 시안」): 타이틀 로고 · 목적지 확인 창 ── */
 #titleLogo{position:fixed;right:max(48px,6vw);top:50%;transform:translateY(-50%);z-index:19;width:min(640px,calc(100vw - max(48px,8vw) - 520px - 40px - max(48px,6vw))); /* 로그인 창과 겹치지 않게 (2026-12-01) */pointer-events:none;opacity:0;visibility:hidden;transition:opacity .9s .2s}
 body.loginOn #titleLogo{opacity:1;visibility:visible}
@@ -245,7 +245,7 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 #ask .rings{position:absolute;right:-60px;top:-60px;width:240px;height:240px;opacity:.55;pointer-events:none}
 @keyframes askSpin{to{transform:rotate(360deg)}}
 #ask .rings g{transform-origin:120px 120px;animation:askSpin var(--t,20s) linear infinite}
-@media (prefers-reduced-motion:reduce){#ask .card,#ask .rings g,#titleLogo .flick,#titleLogo .tlCaret{animation:none}}
+@media not all {#ask .card,#ask .rings g,#titleLogo .flick,#titleLogo .tlCaret{animation:none}}
 
 /* 화면 밖 목적지 빛 (2026-12-02): '티가든 별 방향 →' 글자 대신, 그 방향 화면 가장자리에서 엷은 푸른 빛이 서서히 번지고
    안쪽(지구 쪽)으로 빛줄기가 비친다. 별이 화면 안에 온전히 들어오면 빛은 사라지고 원래 표시가 나온다 */
@@ -269,7 +269,7 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 .dirglow .gl::after{content:"";position:absolute;inset:0;border-radius:50%;opacity:var(--k);
   background:radial-gradient(circle,rgba(209,230,255,.95) 0%,rgba(115,168,255,.7) 14%,rgba(61,139,255,.35) 30%,transparent 55%)}
 .dirglow .bm{scale:calc(1 - .65*var(--k));opacity:calc(1 - .55*var(--k))}
-@media (prefers-reduced-motion:reduce){.dirglow .gl,.dirglow .bm{animation:none}}
+@media not all {.dirglow .gl,.dirglow .bm{animation:none}}
 
 /* 힌트 카드 (티가든 별): 작게, 줄은 정해 둔 자리에서만 바꾼다 (2026-12-02) */
 body.floatInfo #info.hintCard{width:max-content}

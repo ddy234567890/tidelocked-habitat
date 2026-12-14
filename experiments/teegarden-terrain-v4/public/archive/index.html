@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head>
+<head><script>/* 2026-12-15 사용자 요청: 불특정 다수가 하는 게임이라 컴퓨터의 "움직임 줄이기(애니메이션 효과 끔)" 설정과 상관없이 모두 같은 연출을 본다 */(function(m){if(!m)return;window.matchMedia=function(q){return /prefers-reduced-motion/.test(q)?m.call(window,/:\s*reduce\s*\)/.test(q)?"not all":"all"):m.call(window,q)}})(window.matchMedia);</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>엔딩 아카이브 — 이제는 더 이상 물러날 곳이 없다!</title>
@@ -19,7 +19,7 @@
 html,body{height:100%;background:var(--bg0);color:var(--text);font:14px/1.55 var(--font);overflow:hidden;text-shadow:var(--glow)}
 canvas{display:block}
 button,input,select{font:inherit;color:inherit}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media not all {*,*::before,*::after{animation:none!important;transition:none!important}}
 button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
 </style>
 <link rel="stylesheet" href="cursor.css"><!-- src/cursor.css 복사본 (게임과 같은 포인터) -->

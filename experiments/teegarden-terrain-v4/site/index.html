@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head>
+<head><script>/* 2026-12-15 사용자 요청: 불특정 다수가 하는 게임이라 컴퓨터의 "움직임 줄이기(애니메이션 효과 끔)" 설정과 상관없이 모두 같은 연출을 본다 */(function(m){if(!m)return;window.matchMedia=function(q){return /prefers-reduced-motion/.test(q)?m.call(window,/:\s*reduce\s*\)/.test(q)?"not all":"all"):m.call(window,q)}})(window.matchMedia);</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>이제는 더 이상 물러날 곳이 없다!</title>
@@ -39,7 +39,7 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 /* 세계관부터 두 행성까지 이어지는 고정 배경: 잠긴 도시 → 물속 → 깊은 곳 → 별 */
 #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 section{position:relative;z-index:1}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media not all {*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>

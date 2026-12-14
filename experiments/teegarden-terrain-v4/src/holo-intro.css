@@ -130,7 +130,7 @@
 .guide-todo{border:0!important;border-left:2px solid #8FC1FF!important;background:linear-gradient(90deg,rgba(61,139,255,.18),transparent)!important}
 .guide-next{background:#F2EBDB!important;color:#02040C!important;border:0!important;text-shadow:none!important;min-height:40px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);box-shadow:0 0 18px rgba(242,235,219,.4)}
 
-@media (prefers-reduced-motion:reduce){.hw *,.hb-ori,.hb-ori *{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}.ck-guide-blur{display:none}}
+@media not all {.hw *,.hb-ori,.hb-ori *{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}.ck-guide-blur{display:none}}
 .guide-card,.guide-card p,.status-card,.crew-card,.data-card{word-break:keep-all}   /* 2026-11-29: 낱말이 줄 끝에서 쪼개지지 않게 */
 
 /* 2026-12-01 안내 카드: 이름표가 붙은 줄 (지난 선택 돌아보기의 읽는 법) */
@@ -188,7 +188,7 @@
 #intro-brief.bs-launch .cam-l,#intro-brief.bs-launch .cam-r,#intro-brief.bs-launch .foot-keys{opacity:0!important;transition:opacity .5s ease}
 #intro-brief.bs-launch .hb-ori{translate:-24vw -60vh;opacity:0!important;transition:translate 1.2s cubic-bezier(.5,0,.8,.4),opacity 1s ease .2s}
 #intro-brief.bs-launch .bs-stars{opacity:.5;transition:opacity 1.2s ease}
-@media (prefers-reduced-motion:reduce){.hb-ori .bs-jet,.bs-beam polygon{animation:none}}
+@media not all {.hb-ori .bs-jet,.bs-beam polygon{animation:none}}
 
 /* ══ 창밖 행성 (2026-12-02): 1주차 브리핑은 칸을 비워 그 뒤 게임의 3D 행성이 보이게 (main.js 가 카메라를 움직임) ══ */
 #intro.bs-window,#intro.bs-window #intro-brief,#intro.bs-window .brief-view{background:transparent!important}
@@ -209,7 +209,7 @@ body.bs-dim #canvas-host{opacity:.42;filter:blur(.3px)} /* 12-06 사용자: 행�
 /* 도착 스캔선: 아래에서 위로 */
 .bs-scanline{position:fixed;left:0;right:0;top:0;height:2px;z-index:60;pointer-events:none;background:linear-gradient(90deg,transparent,#8FC1FF 15%,#D1E6FF 50%,#8FC1FF 85%,transparent);
   box-shadow:0 0 14px 3px rgba(30,110,255,.6),0 0 40px 8px rgba(30,110,255,.25)}
-@media (prefers-reduced-motion:reduce){#canvas-host{transition:none}#intro-brief.bs-ori-out .hb-ori{transition:none}}
+@media not all {#canvas-host{transition:none}#intro-brief.bs-ori-out .hb-ori{transition:none}}
 
 /* ── 2026-12-02 (사용자 요청) 브리핑 정리: 위쪽 카메라 글·말풍선·떠 있는 ORI·아래 키 안내를 없애고,
    ORI 와 안내 멘트는 아래 칸 안에. 다음 주차 브리핑은 아래 칸 바로 위에 지금까지 고른 토큰 ── */
@@ -265,7 +265,7 @@ body.bs-wide #canvas-host{-webkit-mask-image:radial-gradient(ellipse 62% 68% at 
 #intro-brief .ori-point{width:fit-content;padding:0 8px;margin-left:-8px;box-shadow:inset 2px 0 0 #8FC1FF;
   background:linear-gradient(90deg,rgba(61,139,255,.34),rgba(61,139,255,.1)) no-repeat 0 0/0% 100%;animation:ori-point 1.1s cubic-bezier(.2,.7,.2,1) .15s forwards}
 @keyframes ori-point{to{background-size:100% 100%}}
-@media (prefers-reduced-motion:reduce){#intro-brief .ori-point{animation:none;background-size:100% 100%}#intro-brief .typing::after{animation:none}}
+@media not all {#intro-brief .ori-point{animation:none;background-size:100% 100%}#intro-brief .typing::after{animation:none}}
 
 /* ── 2026-12-10 사용자 요청: 대사 칸 가운데 정렬 — 시안 B(ORI 와 대사를 한 덩어리로 화면 가운데) ──
    · 대사 칸 너비를 글 길이와 상관없이 고정(680px, 좁으면 줄어듦) → 글자가 찍혀도 로봇이 밀리지 않는다. 로봇과 대사 사이는 띄운다
@@ -282,7 +282,7 @@ body.bs-wide #canvas-host{-webkit-mask-image:radial-gradient(ellipse 62% 68% at 
 @keyframes next-hint{0%,100%{opacity:.5}50%{opacity:.85}}
 #intro-brief:not([hidden]){cursor:var(--cur-pointer,pointer)}
 #intro-brief .tab{cursor:var(--cur-pointer,pointer)}
-@media (prefers-reduced-motion:reduce){#intro-brief .brief-body:has(.bx-ori.has-holo) .next{animation:none}}
+@media not all {#intro-brief .brief-body:has(.bx-ori.has-holo) .next{animation:none}}
 /* 브리핑 등장 (2026-12-10 사용자 요청, intro.js enter): --enter 만큼 텀 → ORI 가 왼쪽 아래에서 날아와 살짝 지나쳤다 떠올라 자리 잡음
    → WEEK 탭 · 대사 칸 · 쪽수 · 버튼이 오른쪽에서 차례로 샥샥 */
 #intro-brief.bs-enter .bx-ori{animation:ori-fly-in 1.15s cubic-bezier(.2,.75,.25,1) var(--enter,0ms) both}
@@ -368,7 +368,7 @@ body.bs-wide #canvas-host{-webkit-mask-image:radial-gradient(ellipse 62% 68% at 
 /* 판이 들어갈 자리가 없는 좁은 · 낮은 화면에서는 판을 숨긴다. 끝나 ORI 가 떠날 때도 함께 사라진다 */
 @media (max-width:760px),(max-height:560px){#intro-brief .brief-board{display:none!important}}
 #intro-brief.bs-launch .brief-board{opacity:0;transition:opacity .5s ease}
-@media (prefers-reduced-motion:reduce){#intro-brief .brief-board.bd-in{animation:none}#intro-brief .bd-part{transition:none}#intro-brief .bd-heat,#intro-brief .bd-gap,#intro-brief .bd-eye,#intro-brief .bd-orbit-spin{animation:none}}
+@media not all {#intro-brief .brief-board.bd-in{animation:none}#intro-brief .bd-part{transition:none}#intro-brief .bd-heat,#intro-brief .bd-gap,#intro-brief .bd-eye,#intro-brief .bd-orbit-spin{animation:none}}
 
 /* ── 2026-12-13 사용자 요청: 지난 주차 선택 줄이 ORI 와 겹침 ──
    5주차쯤 되면 고른 토큰이 많아 화면 가로 전체로 퍼져 왼쪽 것들이 ORI 몸 위에 겹쳤다.

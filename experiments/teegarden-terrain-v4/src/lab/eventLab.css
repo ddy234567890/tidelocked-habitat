@@ -45,4 +45,4 @@ body.alarm #lab-alert{animation:lab-pulse 1.2s ease-in-out infinite}
   #lab-card{right:12px;left:12px;width:auto;top:auto;bottom:12px;transform:none;max-height:56vh;padding:14px;gap:10px}
   .options button{padding:8px 10px}
 }
-@media (prefers-reduced-motion:reduce){body.alarm #lab-alert{animation:none;opacity:.8}#lab-card.urgent{animation:none}}
+@media not all {body.alarm #lab-alert{animation:none;opacity:.8}#lab-card.urgent{animation:none}}

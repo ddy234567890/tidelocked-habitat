@@ -115,7 +115,7 @@
 @keyframes ck-draw{0%{stroke-dashoffset:100;opacity:0}6%{opacity:1}35%{stroke-dashoffset:0}78%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-100;opacity:.15}}
 
 
-@media (prefers-reduced-motion:reduce){.ck-band,.ck-rings .r,.ck-rings .d,.p-left,.p-right{animation:none!important}.ck-rings .d{stroke-dasharray:none}}
+@media not all {.ck-band,.ck-rings .r,.ck-rings .d,.p-left,.p-right{animation:none!important}.ck-rings .d{stroke-dasharray:none}}
 
 /* ── 왼쪽 '탐사 상태' 칸 다듬기 (2026-12-01 사용자: 스크롤이 뜨는 게 별로, W1~W5 가 뭔지 모르겠다, 안내 테두리가 기울기와 안 맞는다) ── */
 @media (min-width:961px){

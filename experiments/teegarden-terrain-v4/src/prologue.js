@@ -206,6 +206,6 @@ function addStyle() {
 .pro-access.pro-open-now{clip-path:none}
 @keyframes pro-open{from{clip-path:inset(47% 0 47% 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes pro-blink{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.pro-gate-mark{animation:none}}`;
+@media not all {.pro-gate-mark{animation:none}}`;
   document.head.append(style);
 }

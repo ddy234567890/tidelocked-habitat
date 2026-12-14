@@ -23,7 +23,7 @@ body{background:var(--v-black)}
 .scanlines::after{content:"";position:absolute;left:0;right:0;height:3px;top:-10px;background:linear-gradient(90deg,transparent,rgba(61,139,255,.5) 18%,rgba(232,223,200,.65) 50%,rgba(61,139,255,.4) 70%,transparent);opacity:0;animation:v-tear 11s linear infinite}
 @keyframes v-grain{0%{background-position:0 0}33%{background-position:-60px 40px}66%{background-position:50px -70px}100%{background-position:0 0}}
 @keyframes v-tear{0%,86%{top:-10px;opacity:0}87%{top:22%;opacity:.9}88%{top:23%;opacity:0}93%{top:61%;opacity:0}93.5%{top:61%;opacity:.7}94.5%{top:62%;opacity:0}100%{top:110%;opacity:0}}
-@media (prefers-reduced-motion:reduce){.scanlines::before,.scanlines::after{animation:none}}
+@media not all {.scanlines::before,.scanlines::after{animation:none}}
 
 /* ── 창 공통: 장식 틀을 걷어내고 가는 한 줄 + 모서리 눈금 ── */
 .panel,.window{border:1px solid var(--v-edge)!important;border-image:none!important;background:var(--v-glass);background-image:var(--v-dots);box-shadow:none!important;position:relative}

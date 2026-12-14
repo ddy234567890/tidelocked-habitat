@@ -30,4 +30,4 @@
 @keyframes guide-nudge{50%{transform:scale(1.5)}}
 /* 큰 창을 보여 주는 장: 넓은 화면에서는 큰 창이 왼쪽으로 비켜 서서 안내 카드가 오른쪽 옆에 선다 */
 @media (min-width:1101px){.guide-modal .data-modal,.guide-modal .crew-modal{padding-right:384px}}
-@media (prefers-reduced-motion:reduce){.guide-pressing .guide-spot{animation:none}.guide-spot,.guide-card{transition:none}.guide-card.guide-in .guide-body{animation:none}}
+@media not all {.guide-pressing .guide-spot{animation:none}.guide-spot,.guide-card{transition:none}.guide-card.guide-in .guide-body{animation:none}}
