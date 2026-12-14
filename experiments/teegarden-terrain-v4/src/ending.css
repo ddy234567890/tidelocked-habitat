@@ -274,3 +274,22 @@ body[data-shot="balance"] .ec-gauge.key strong { color: #ffd787; }
   .ec-gauges { flex-wrap: wrap; justify-content: center; gap: 5px; }
   .ec-gauge i { width: 38px; }
 }
+
+.el-analysis { text-align: left; color: #DCE6FF; line-height: 1.6; word-break: keep-all; }
+.el-analysis h3 { color: #F2B84B; margin: 0 0 6px; font-size: 18px; }
+.el-analysis p { margin: 0 0 6px; font-size: 15px; }
+.el-analysis small { display: block; color: #94B7EB; font-size: 13px; }
+.el-analysis small + h3 { margin-top: 22px; }
+.el-analysis table { width: 100%; margin: 12px 0; border-collapse: collapse; text-align: right; font-size: 14px; }
+.el-analysis :is(th, td) { padding: 4px 6px; border-bottom: 1px solid #183363; }
+.el-analysis :is(th, td):first-child { text-align: left; }
+.el-analysis th { color: #8FC1FF; font-weight: normal; }
+.el-analysis .focus { color: #FFD787; background: #271F15; }
+.el-analysis select, .el-analysis output { display: block; box-sizing: border-box; width: 100%; padding: 9px; font: inherit; font-size: 14px; }
+.el-analysis select { margin-top: 10px; background: #081B44; color: #E8DFC8; border: 1px solid #548FFF; }
+.el-analysis output { white-space: pre-line; background: #06112B; color: #AFD3FF; }
+@media (max-width: 520px) {
+  .el-tab { padding: 7px 6px; letter-spacing: 0; }
+  .el-analysis { padding: 14px 12px; }
+  .el-analysis :is(th, td) { padding: 4px 2px; }
+}
