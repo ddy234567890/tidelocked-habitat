@@ -190,8 +190,8 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
   }
   function clear() { while (people.length) remove(people[0]); hideTip(); }
   // 무리: 원 안에 3~4명을 서로 조금 떨어뜨려 놓는다
-  function addGroup(cx, cz) {
-    const n = 3 + (rand() < 0.5 ? 1 : 0), spots = [];
+  function addGroup(cx, cz, limit = 4) {
+    const n = Math.min(limit, 3 + (rand() < 0.5 ? 1 : 0)), spots = [];
     for (let tries = 0; spots.length < n && tries < 60; tries++) {
       const a = rand() * Math.PI * 2, d = GROUP_R * 0.85 * Math.sqrt(rand());
       const s = { x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d };
