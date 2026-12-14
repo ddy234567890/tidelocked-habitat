@@ -2,10 +2,10 @@
    연출: 옆 창이 사라지고 가운데 3D 화면(내 기지)만 남는다 → 자막이 한 줄씩 뜨는 동안 기지에서 그 장면이 벌어진다
    → 행성까지 빠지며 결말 글. 그림은 없다 (이 장면 자체가 엔딩) */
 
-/* ① 옆 창 사라지기: 가운데 3D 화면(#canvas-host)과 대원 이름표(.pp-tag)만 남기고 모두 흐려져 사라진다 */
+/* ① 옆 창 사라지기: 가운데 3D 화면(#canvas-host)만 남기고 모두 흐려져 사라진다 */
 body.ending-mode .hud > :not(#stage),
 body.ending-mode #stage > .titlebar,
-body.ending-mode #stage .window-body > :not(#canvas-host):not(.pp-tag),
+body.ending-mode #stage .window-body > :not(#canvas-host),
 body.ending-mode .guide, body.ending-mode .k-radar, body.ending-mode .k-leads, body.ending-mode .k-title,
 body.ending-mode .k-corner, body.ending-mode .k-topline, body.ending-mode .scanlines, body.ending-mode .event-modal {
   opacity: 0 !important; visibility: hidden; pointer-events: none !important;
@@ -152,8 +152,8 @@ body.ending-bright #canvas-host { filter: brightness(1.15) saturate(1.1); transi
 }
 /* 엔딩이 시작되면 게임의 '기지 운영 실패' 창은 뜨지 않게 한다 (결말 글과 겹쳤다) */
 body.ending-mode #fail { display: none !important; }
-/* 마지막 장면에서는 대원 이름표를 숨긴다 */
-body.ending-final .pp-tag { display: none; }
+/* 엔딩 전 구간에서 고정·호버 이름표와 툴팁을 숨긴다 */
+body.ending-mode .pp-tag, body.ending-mode .pp-tip { display: none !important; }
 
 /* ── 2026-12-01 사용자 수정 요청 (인터페이스_수정사항.pdf 4쪽) ──
    결말 글을 더 잘 보이게 · 칭호를 보람 있게 · 이번 판 기록과 날짜별 이야기는 '되짚어 보기' 코딩 창으로 */

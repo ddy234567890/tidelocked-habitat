@@ -166,11 +166,13 @@ function ending(code) {
 }
 async function startEndingTrack() {
   if (endingTrack) return;
-  const info = TRACKS[endingCode];
-  if (!info) return fadeGameplay();
+  // 전용 EX 음원이 없어 Last Breath를 사용한다.
+  const info = TRACKS[endingCode] ?? TRACKS.E1;
   endingTrack = makeTrack(info);
   button.hidden = false;
   await endingTrack.load();
+  ctx?.addEventListener?.('statechange', show);
+  show();
   endingTrack.start(ENDING_IN);
   fadeGameplay();
 }
@@ -178,7 +180,9 @@ async function startEndingTrack() {
 // 막혔던 소리는 다음 클릭·키 입력 때 다시 튼다 (사용자 동작 안에서 resume/play 해야 풀린다)
 // 2026-12-02 수정: Safari 는 pointerdown 을 '사용자 동작'으로 치지 않아 소리가 계속 막혀 있었다 →
 //   Safari 가 인정하는 click·mousedown·touchend·keydown 에서도 풀고, BGM 을 꺼 둔 상태나 프롤로그 중에도 소리 장치(효과음용)는 늘 풀어 둔다
-function unlock() {
+function unlock(event) {
+  // 재생 버튼 자체는 click에서 처리한다. pointerdown에서 먼저 재개하면 click이 다시 음소거한다.
+  if (event?.target?.closest?.('.bgm-toggle')) return;
   if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
   if (muted || stage === 'before' || (stage === 'ended' && !endingTrack)) return;
   access.unlock(); play.unlock(); eventTrack?.unlock(); endingTrack?.unlock();
@@ -213,13 +217,22 @@ document.addEventListener('visibilitychange', () => { const s = document.hidden 
 // ── 소리 끄기 버튼 · M 키 ──
 const button = document.createElement('button');
 button.type = 'button'; button.className = 'bgm-toggle'; button.hidden = true;
+const needsGesture = () => endingTrack && !muted && (ctx?.state === 'suspended' || ctx?.state === 'interrupted');
 const show = () => {
+  if (needsGesture()) {
+    button.textContent = '▶ BGM 재생';
+    button.setAttribute('aria-pressed', 'false');
+    button.title = '배경음악 재생 (M)';
+    button.setAttribute('aria-label', button.title);
+    return;
+  }
   button.textContent = muted ? 'BGM 꺼짐' : 'BGM 켜짐';
   button.setAttribute('aria-pressed', String(!muted));
   button.setAttribute('aria-label', muted ? '배경음악 켜기 (M)' : '배경음악 끄기 (M)');
   button.title = muted ? '배경음악 켜기 (M)' : '배경음악 끄기 (M)';
 };
 function toggle() {
+  if (needsGesture()) { unlock(); return; }
   muted = !muted;
   try { sessionStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* 저장 안 됨 */ }
   show(); access.apply(0.6); play.apply(0.6); eventTrack?.apply(0.6); endingTrack?.apply(0.6);
@@ -414,5 +427,5 @@ listenClicks(window);
 window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenClicks(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
 
 // 확인용: 콘솔에서 bgm.stage, bgm.level, bgm.toggle()
-window.bgm = { toggle, eventStart, eventEnd, ending, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
+window.bgm = { toggle, eventStart, eventEnd, ending, get stage() { return stage; }, get playing() { return stage !== 'before' && (stage !== 'ended' || !!endingTrack) && !muted && !needsGesture(); },
   get level() { return 'access ' + access.level + ' / play ' + play.level + (eventTrack ? ' / event ' + eventTrack.level : '') + (endingTrack ? ' / ending ' + endingTrack.level : ''); } };

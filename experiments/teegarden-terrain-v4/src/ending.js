@@ -282,13 +282,13 @@ function lookAtCrew(distance = 3) {
   if (!list.length) return shots()?.release();
   shots()?.look(list.reduce((s, p) => s + p.x, 0) / list.length, list.reduce((s, p) => s + p.z, 0) / list.length, distance);
 }
-// 처음 쓰러진 사람에게 이름표를 띄우고 카메라가 그 사람 곁으로 간다
+// 첫 환자에게 카메라만 옮긴다. 대원 선택은 고정하지 않는다.
 let watchDown = null;
-function followFallen(camera = true) {
+function followFallen() {
   clearInterval(watchDown);
   watchDown = setInterval(() => {
     const fallen = window.people?.list.find(p => p.status === 'down');
-    if (fallen) { window.people.pin(fallen); if (camera) shots()?.look(fallen.x, fallen.z, 2.2); clearInterval(watchDown); }
+    if (fallen) { shots()?.look(fallen.x, fallen.z, 2.2); clearInterval(watchDown); }
   }, 300);
 }
 let story = null;   // 지금 틀고 있는 이야기 (cue 가 결말·이주 방식·고장 게이지를 본다)
@@ -297,6 +297,7 @@ function cue(name) {
   const flash = () => { stage.classList.remove('ending-flash'); void stage.offsetWidth; stage.classList.add('ending-flash'); };
   const spare = () => (window.people?.list ?? []).forEach((p, i) => { p.spared = i % 3 === 1; });
   const hurt = (k, level) => { spare(); hardship = HARDSHIP[k] ?? HARDSHIP.water; hardLevel = level; };
+  clearInterval(watchDown);
   if (name === 'arrive') arrive(ARRIVALS[story.move] ?? 8);
   if (name === 'symptom') { stage.dataset.endingDim = '1'; showCause(); }                             // 원인이 된 내 선택을 짚는다
   if (name === 'strain') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }             // 아끼며 버팀: 힘들어하지만 쓰러지지 않는다
@@ -308,10 +309,8 @@ function cue(name) {
     if (severe) hurt(story.j.B.worst.low, 1);
     stage.dataset.endingDim = severe ? '2' : '1';
     showShock();
-    if (severe) followFallen(false);
   }
   if (name === 'restore') {
-    clearInterval(watchDown);
     shots()?.heal(1);
     hardLevel = story.code === 'E4' ? 0.2 : 0;
     stage.dataset.endingDim = hardLevel ? '1' : '0';
@@ -341,6 +340,7 @@ function clearScreen() {
     document.body.classList.remove('bs-hold', 'bs-dim', 'bs-wide');
   }
   document.body.classList.add('ending-mode');
+  window.people?.pin(null);
   document.dispatchEvent(new Event('brief:wide-end'));   // 브리핑의 넓은 시야가 남아 있으면 끝낸다 (그대로면 장면 컷 카메라를 덮어쓴다, main.js briefWide)
   inBase = true;
   window.terrainEnding?.settleAll();   // 5주차 선지도 1~4주차처럼 면으로 (main.js)

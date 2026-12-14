@@ -109,6 +109,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     dispatchEvent(new CustomEvent('crew-pin', { detail: { person: p } }));
   }
   function focus(p, hover = false) {
+    if (!p) tag.hidden = true;
     if (p === focused) return; focused = p;
     if (p) tag.innerHTML = `<b>${p.name}</b>`;
     tag.classList.toggle('pp-pinned', Boolean(p) && p === pinned);
