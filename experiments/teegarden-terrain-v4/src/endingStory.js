@@ -7,6 +7,12 @@ import { PLANET } from './planets/index.js';
 const STORY = PLANET.story, HIDDEN = STORY.hidden;
 const DEFAULT_MOVE = PLANET.id === 'c' ? 'full' : 'M1';
 const { leaveScene: SCENE, leaveMove: MOVE } = STORY; // 철수 장면 글
+// 숫자형 미리보기와 이전 호출자의 입주 코드도 현재 행성의 선택지로 해석한다.
+function arrivalMode(requested, selected) {
+  if (Object.hasOwn(STORY.arrive, requested)) return requested;
+  if (Object.hasOwn(STORY.arrive, selected)) return selected;
+  return DEFAULT_MOVE;
+}
 const ARRIVALS = { M1: 14, M2: 7, full: 14, elite: 8 };
 // 받침에 맞는 조사: 괄호 등 한글이 아닌 끝 글자는 건너뛰고 마지막 한글 글자로 정한다
 function particle(word, yes, no) {
@@ -63,7 +69,9 @@ function valueAt(trace, key, d) {
  * 결말 판정 + 이야기 → { j, code, key, beats: [{ text, cue, day, value }], cause, final: { tag, title, line, cost } }
  * selection: 고른 선지, start: 입주 날(또는 실패한 날) 게이지, failed: { key, week } | null, move: 'M1' | 'M2'
  */
-export function planStory({ selection, start, ease = 0, failed = null, move = selection.arrive ?? DEFAULT_MOVE }) {
+export function planStory({ selection, start, ease = 0, failed = null, move: requested }) {
+  const move = arrivalMode(requested, selection.arrive);
+  if (!failed && selection.arrive !== move) selection = { ...selection, arrive: move };
   const j = judge(selection, start, failed, ease), key = j.key, g = GAUGE_LABELS[key] ?? '물';
   const label = id => choiceOf(id, selection)?.label ?? '';
   const beats = [];
@@ -152,7 +160,8 @@ export function planStory({ selection, start, ease = 0, failed = null, move = se
 }
 
 /** 히든 결말 이야기 (planets/<행성>/ending-story.json hidden). 게이지는 입주 날 값에서 한 번도 움직이지 않는다 (아무것도 쓰지 않은 것처럼) */
-export function buildHiddenStory({ selection, start, move = selection.arrive ?? DEFAULT_MOVE }) {
+export function buildHiddenStory({ selection, start, move: requested }) {
+  const move = arrivalMode(requested, selection.arrive);
   const key = GAUGE_KEYS.reduce((a, b) => start[a] <= start[b] ? a : b);
   const values = Object.fromEntries(GAUGE_KEYS.map(k => [k, Math.max(0, Math.round(start[k] ?? 0))]));
   const beats = HIDDEN.beats.map(beat => {

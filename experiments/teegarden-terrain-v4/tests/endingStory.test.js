@@ -68,3 +68,23 @@ for (let i = 0; i < 500; i++) {
 assert.equal(codes.size, 6);
 assert.equal(incidents.size, 2);
 console.log(planet, checked, 'stories', [...codes], [...stages], [...incidents]);
+
+// 숫자형 소리 미리보기는 M1/M2를 전달한다. 서로 다른 행성의 코드와
+// 오래된 선택 기록을 섞어도 입주 순서와 소비 판정이 같아야 한다.
+const rich = Object.fromEntries(GAUGE_KEYS.map(k => [k, 90]));
+const modes = planet === 'c' ? ['full','elite'] : ['M1','M2'];
+const foreign = planet === 'c' ? 'M2' : 'elite';
+for (const selected of [...modes, undefined, foreign]) {
+  for (const requested of [...modes, undefined, foreign]) {
+    const selection = { arrive: selected };
+    const mode = modes.includes(requested) ? requested : modes.includes(selected) ? selected : modes[0];
+    for (const plan of [planStory, buildHiddenStory]) {
+      const actual = plan({ selection, move: requested, start: rich });
+      const expected = plan({ selection: { arrive: mode }, start: rich });
+      assert.deepEqual(actual, expected);
+      assert.equal(actual.beats[0].cue, 'arrive');
+      assert.equal(actual.beats.filter(b => b.cue === 'landing').length, Number(mode === 'M2' && (actual.code === 'EX' || actual.j.H?.ok || actual.j.week > 2)));
+    }
+    assert.equal(selection.arrive, selected);
+  }
+}
