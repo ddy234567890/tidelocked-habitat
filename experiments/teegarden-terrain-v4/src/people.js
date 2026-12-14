@@ -395,6 +395,26 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     p.act = act; p.target = target; p.timer = 15; p.doorAt = null;
     play(p, MOVE_CLIP[act] ?? 'Walk_Loop', { speed: act === 'carry' ? 0.55 : act === 'walk' && p.status === 'tired' ? TIRED_PACE : 1 });
   }
+  // 이동과 수리는 기존 보행·회피·도착 처리를 따른다.
+  function dispatchCrew(ids, task, count) {
+    const device = devices.find(d => ids.includes(d.id));
+    const home = homes[0];
+    if (!device && !home) return;
+    const dest = device ?? { x: home.at[0], z: home.at[2], r: home.r };
+    const distance = p => Math.hypot(p.x - dest.x, p.z - dest.z);
+    const team = people.filter(p => !busy(p) && !p.scared && !p.helping)
+      .sort((a, b) => distance(a) - distance(b)).slice(0, count);
+    team.forEach((p, i) => {
+      p.device = device;
+      if (task === 'queue') {
+        go(p, { x: dest.x + dest.r + 0.35, z: dest.z + i * 0.38 }, 'walk');
+      } else if (device) {
+        go(p, besideDevice(p, device), task);
+      } else {
+        go(p, inside(home), 'walk');
+      }
+    });
+  }
   function settle(p, act, clip, seconds) { p.act = act; p.target = null; p.timer = seconds; play(p, clip); }
   // 힘들 때: 집이 있으면 뛰어서 피하고(위험이 클수록 전력 질주), 쓰러지기 직전이면 기어간다. 피할 곳이 없으면 웅크려 숨을 고른다
   function flee(p) {
@@ -640,7 +660,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     });
     return () => made.forEach(m => { group.remove(m.holder); m.geometry.dispose(); m.mixer.stopAllAction(); });
   }
-  window.people = { focused: () => focused, pinned: () => pinned, pin, add, addGroup, clear, evacuate, list: people, screenOf, advance, resumeClock, devices: () => devices, stage: { camera, parent }, photoCrew, clips: () => model?.clips.map(c => c.name) ?? [] };
+  window.people = { dispatchCrew, focused: () => focused, pinned: () => pinned, pin, add, addGroup, clear, evacuate, list: people, screenOf, advance, resumeClock, devices: () => devices, stage: { camera, parent }, photoCrew, clips: () => model?.clips.map(c => c.name) ?? [] };
   // stage: 엔딩(src/ending.js)이 마지막 장면에서 카메라를 사람들 쪽으로 옮길 때 쓴다 (2026-12-01)
   // 지금 서 있는 사람 자리 (지역 좌표). 돌발 사건 연출(eventStage.js)이 대원 위에 땀·숨을 띄울 때 쓴다
   const spots = () => people.filter(o => o.status !== 'down').map(o => ({ x: o.x, z: o.z }));
