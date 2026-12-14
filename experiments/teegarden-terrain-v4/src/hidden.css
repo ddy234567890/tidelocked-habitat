@@ -47,7 +47,7 @@ body.ending-mode.hx-final[data-ending-dim] #canvas-host { filter: brightness(.5)
 @keyframes hx-breathe { 0%, 100% { filter: brightness(.62); } 50% { filter: brightness(.8) sepia(.25); } }
 @keyframes hx-drift { 0%, 100% { transform: none; letter-spacing: normal; } 50% { transform: translateX(2px); letter-spacing: .02em; } }
 
-@media (prefers-reduced-motion: reduce) {
+@media not all {
   .hx-whisper, .hx-signal, .hx-pattern, #intro-brief .bx-ori.hx-ori-glitch, body.hx-pulse #canvas-host, body.hx-stars #canvas-host, .ending-EX h2 { animation: none; }
 }
 
@@ -61,6 +61,6 @@ body.ending-mode.hx-final[data-ending-dim] #canvas-host { filter: brightness(.5)
 #intro-brief .hx-err-text { color: #FF993D; animation: hx-err-text .5s steps(2) infinite; }
 @keyframes hx-err-text { 0% { transform: none; } 50% { transform: translateX(2px); opacity: .7; } }
 
-@media (prefers-reduced-motion: reduce) {
+@media not all {
   .hx-mask, .hx-mask::after, #intro-brief .hx-err-text { animation: none; }
 }

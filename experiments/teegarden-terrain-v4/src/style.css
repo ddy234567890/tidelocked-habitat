@@ -208,4 +208,4 @@ canvas{display:block;width:100%;height:100%;touch-action:none;mix-blend-mode:scr
  .route{flex-wrap:wrap}.track{flex-basis:100%;order:3}
  .report{font-size:16px}.brief-body{gap:12px;padding:0 12px}.avatar{width:56px;height:56px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media not all {*{transition:none!important;animation:none!important}}

@@ -96,7 +96,7 @@
 .hb-tip .t-row span:first-child{border:1px solid var(--hb-line);text-align:center;font-size:12px;color:var(--hb-hi)}
 .hb-tip .t-row.cost span:first-child{border-color:var(--hb-orange);color:var(--hb-orange)}
 .hb-tip .t-hint{font-size:12px;color:var(--hb-cream)}
-@media(prefers-reduced-motion:reduce){.hexboard *{animation:none!important;transition:none!important}}
+@media not all {.hexboard *{animation:none!important;transition:none!important}}
 
 /* '다음 주로': 고른 토큰이 앞 단계부터 한 번씩 커지며 번쩍, 그 사이 빛줄기도 차례로 밝아진다 (--o = 단계 순서) */
 .hb-cheer .s-chosen .body{animation:hb-cheer .75s cubic-bezier(.2,1.4,.4,1) calc(var(--o, 0) * .28s) both}

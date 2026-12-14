@@ -473,7 +473,7 @@ body{background-image:linear-gradient(rgba(61,139,255,.06) 1px,transparent 1px),
 .gauge-row.low .g-name,.gauge-row.low .g-val{color:#F2B84B}
 .gauge-row.low .g-bar{border-color:#F2B84B}.gauge-row.low .g-bar i{background:#F2B84B}
 .week-rows em.gauge-change{color:var(--c)}
-@media (prefers-reduced-motion:reduce){.gauge-row .g-bar i{transition:none}}
+@media not all {.gauge-row .g-bar i{transition:none}}
 
 /* 게이지가 0 이 되면 뜨는 실패 창 */
 .fail-modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(2,4,12,.82);padding:16px}

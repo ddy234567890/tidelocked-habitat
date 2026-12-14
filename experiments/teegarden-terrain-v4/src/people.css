@@ -29,7 +29,7 @@
 .crew-slot.crew-switch .face-stage { animation: crew-flicker .7s steps(6) forwards; }
 @keyframes crew-scan { from { background-position: 0 100%, 0 0; opacity: 1; } to { background-position: 0 -120%, 0 0; opacity: 0; } }
 @keyframes crew-flicker { 0% { opacity: .2; } 30% { opacity: .9; } 45% { opacity: .4; } 100% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .crew-link.on, .crew-slot.crew-switch::after, .crew-slot.crew-switch .face-stage { animation: none; } }
+@media not all { .crew-link.on, .crew-slot.crew-switch::after, .crew-slot.crew-switch .face-stage { animation: none; } }
 
 /* 마우스가 대원 위에 없을 때: 마지막 대원 얼굴이 어둡고 흐리게 남는다 (crew.js) */
 .crew-slot .face-stage { transition: filter .35s ease, opacity .35s ease; }

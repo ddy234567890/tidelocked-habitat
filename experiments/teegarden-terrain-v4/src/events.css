@@ -46,7 +46,7 @@
 @keyframes event-blink{50%{opacity:.25}}
 @keyframes event-edge{50%{border-color:#E8DFC8;box-shadow:0 0 0 2px #F2B84B}}
 .event-card.timeout h2{color:#F2B84B}
-@media (prefers-reduced-motion:reduce){
+@media not all {
   .event-card.timed,.event-card.timed .event-code,.event-timer.urgent b,.event-timer.urgent .event-timer-bar i,.event-card.timed:has(.event-timer.urgent){animation:none}
   .event-timer.urgent b{text-decoration:underline}
 }
@@ -67,7 +67,7 @@
 .event-veil::before{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 4px var(--veil),inset 0 0 90px var(--veil-glow);opacity:.45}
 .event-veil.flash::before{animation:veil-flash .5s ease-in-out 3}
 @keyframes veil-flash{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.event-veil.flash::before{animation:none;opacity:1}}
+@media not all {.event-veil.flash::before{animation:none;opacity:1}}
 /* 좋은 소식: 카드·표지도 민트 */
 .event-modal .event-card.good{box-shadow:inset 0 0 0 1px #6CF2DC!important}
 .event-modal .event-card.good h2{color:#6CF2DC}
@@ -80,11 +80,11 @@ body.event-alert .p-left{opacity:0;transform:translateX(-24px);pointer-events:no
 body.event-alert .p-right{opacity:0;transform:translateX(24px);pointer-events:none}
 body.event-alert .p-crew,body.event-alert .p-decision,body.event-alert #hex-board,body.event-alert .stage-bottom{opacity:0;transform:translateY(24px);pointer-events:none}
 body.event-alert .pp-tools,body.event-alert .guide,body.event-alert #past-tip,body.event-alert #landmark,body.event-alert .local-nav,body.event-alert .fn-open,body.event-alert #stage>.titlebar{opacity:0;pointer-events:none}
-@media (prefers-reduced-motion:reduce){body.event-alert .p-left,body.event-alert .p-right,body.event-alert .p-crew,body.event-alert .p-decision,body.event-alert #hex-board,body.event-alert .stage-bottom{transform:none}}
+@media not all {body.event-alert .p-left,body.event-alert .p-right,body.event-alert .p-crew,body.event-alert .p-decision,body.event-alert #hex-board,body.event-alert .stage-bottom{transform:none}}
 
 /* 2026-12-01 사용자 요청: 나쁜 돌발 상황 말풍선을 더 크게, 가장자리가 은은하게 빛나게 (좋은 소식은 그대로 민트) */
 .event-mark:not(.good) b{bottom:18px;font-size:20px;padding:7px 16px;letter-spacing:.02em;
   box-shadow:0 0 0 1px #FFD27A,0 0 14px rgba(242,184,75,.85),0 0 32px rgba(242,184,75,.45);animation:em-glow 1.6s ease-in-out infinite}
 .event-mark:not(.good) i{left:-10px;border-width:10px;border-top-width:18px;filter:drop-shadow(0 4px 6px rgba(242,184,75,.6))}
 @keyframes em-glow{50%{box-shadow:0 0 0 1px #FFE3A8,0 0 20px rgba(242,184,75,1),0 0 44px rgba(242,184,75,.6)}}
-@media (prefers-reduced-motion:reduce){.event-mark b{animation:none}}
+@media not all {.event-mark b{animation:none}}

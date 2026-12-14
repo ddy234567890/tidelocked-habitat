@@ -146,7 +146,7 @@ a.ending-space { text-decoration: none; display: inline-flex; align-items: cente
 body.ending-bright #canvas-host { filter: brightness(1.15) saturate(1.1); transition: filter 3s ease; }
 @keyframes ending-in { from { opacity: 0; } }
 @keyframes ending-line { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
+@media not all {
   .ending, .ending .rv, .ending-subs, .ending-sub.in, body.ending-flash #canvas-host, body.ending-flicker #canvas-host, .ending-clock, .ec-day.tick { animation: none; opacity: 1; }
   body.ending-mode * { transition: none !important; }
 }
@@ -213,7 +213,7 @@ body.ending-mode .pp-tag, body.ending-mode .pp-tip { display: none !important; }
 .el-caret { display: inline-block; width: 8px; height: 14px; margin-left: 6px; vertical-align: -2px; background: #8FC1FF; animation: el-blink 1s steps(1) infinite; }
 @keyframes el-blink { 50% { opacity: 0; } }
 @media (max-width: 760px) { .el-days li { grid-template-columns: 2em 1fr; } .el-days p { grid-column: 2; } .el-body .ending-gauges { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .ending-badges li::after, .el-caret, .el-win, .ending-log { animation: none; } }
+@media not all { .ending-badges li::after, .el-caret, .el-win, .ending-log { animation: none; } }
 /* 노트북 화면(높이 약 640px)에서도 단추까지 한 화면에 들어오게 */
 .ending-frame { gap: 2vh; }
 .ending-text { padding: 14px 32px 12px; }

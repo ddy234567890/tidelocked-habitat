@@ -211,7 +211,7 @@ kbd{border:1px solid var(--k-hair)!important;background:rgba(10,26,68,.6)!import
 .hud.k-boot .panel,.hud.k-boot .p-decision,.hud.k-boot .k-title{animation:k-unfold .7s cubic-bezier(.2,.7,.2,1) both}
 .hud.k-boot .k-title{animation-delay:0s}.hud.k-boot .p-left{animation-delay:.15s}.hud.k-boot .p-right{animation-delay:.3s}.hud.k-boot .p-crew{animation-delay:.45s}.hud.k-boot .p-decision{animation-delay:.6s}
 
-@media (prefers-reduced-motion:reduce){
+@media not all {
   .k-radar .sweep,.decide::after,.p-stage>.titlebar>span:first-child::after,.gauge-row.low .g-bar i{animation:none!important}
   .crew-card,.fail-card,.event-card,.hb-tip,.hud.k-boot .panel,.hud.k-boot .p-decision,.hud.k-boot .k-title{animation:none!important}
 }
