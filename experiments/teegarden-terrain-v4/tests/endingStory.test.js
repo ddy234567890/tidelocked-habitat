@@ -22,6 +22,11 @@ function check(r) {
     }
     for (const k of GAUGE_KEYS) assert.ok(Number.isFinite(b.values[k]) && b.values[k] >= 0);
   }
+  if (code === 'E4') {
+    const cuts = { low: ['allocation','queue','gather'], test: ['inspect','repair','watch'], end: ['inventory','reserve','balance'] };
+    assert.deepEqual(beats.slice(-3).filter(b => b.cue !== 'landing').map(b => b.cue), cuts[j.weakBy]);
+    assert.ok(beats.at(-1).status);
+  }
   const landings = beats.filter(b => b.arrivals);
   if (['E1','E2'].includes(code)) assert.equal(landings.length, 0);
   else {

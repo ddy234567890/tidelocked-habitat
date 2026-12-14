@@ -131,10 +131,12 @@ export function planStory({ selection, start, ease = 0, failed = null, move: req
     beats.at(-1).status = '복구 완료';
     add(dayLabel(3), at(3), [steady], 'calm', 3);
     if (j.code === 'E4') {
-      const low = j.weakBy !== 'test';
-      add(dayLabel(14), at(14), [fill(low ? E.weekLow : E.weekTest, testValues), low && sym.parts[1]], 'symptom', 14);
-      add(dayLabel(21), at(21), [fill(low ? E.rationLow : E.rationTest, testValues)], low ? 'strain' : 'calm', 21);
-      add(dayLabel(28), at(28), [fill(low ? E.endLow : E.endTest, testValues)], 'hold', 28);
+      const scenes = E.paths[j.weakBy];
+      for (const [i, scene] of scenes.entries()) {
+        const day = 14 + i * 7;
+        add(dayLabel(day), at(day), [fill(scene.text, testValues)], scene.cue, day);
+        beats.at(-1).status = scene.title;
+      }
       final = { tag: 'ORI · 입주 후 4주 · 정착 유지', title: STORY.final.E4.title[j.weakBy], line: fill(STORY.final.E4.line[j.weakBy], testValues), cost: STORY.final.E4.cost };
     } else {
       add(dayLabel(14), at(14), [fill(E.week, testValues)], 'calm', 14);

@@ -30,7 +30,11 @@ function findStart(code, selection) {
   for (let base = 30; base <= 100; base += 2) for (let low = 0; low < GAUGE_KEYS.length; low++) for (const dip of [0, 6, 12, 20]) {
     tries.push(Object.fromEntries(GAUGE_KEYS.map((k, i) => [k, Math.min(100, i === low ? base - dip : base)])));
   }
-  return tries.find(start => window.ending.story({ selection, start }).code === code);
+  const variant = code === 'E4' && params.get('weak');
+  return tries.find(start => {
+    const result = window.ending.story({ selection, start });
+    return result.code === code && (!variant || result.j.weakBy === variant);
+  });
 }
 
 async function start() {

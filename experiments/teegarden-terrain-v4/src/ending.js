@@ -147,7 +147,40 @@ function followFallen() {
   }, 300);
 }
 let story = null;   // 지금 틀고 있는 이야기 (cue 가 결말·이주 방식·고장 게이지를 본다)
+function stageOperations(name) {
+  const supply = { air: 'oxygen', food: 'crop', water: 'source', power: 'power' };
+  const maintenance = ['shock','shockSmall','inspect','repair','watch'].includes(name);
+  const step = maintenance ? story.incident.step : supply[story.key];
+  const ids = targetLayers(step, story.selection);
+  const dispatch = (task, count) => window.people?.dispatchCrew(ids, task, count);
+  const focus = () => {
+    if (!shots()?.spotlight({ step, selection: story.selection, good: true })) lookAtCrew(4);
+  };
+  const body = document.body;
+  body.dataset.shot = name;
+  window.bgm?.cue(name, story.incident?.step);
+  if (maintenance) {
+    dispatch(name === 'inspect' ? 'inspect' : 'tend', 2);
+    if (name === 'inspect' || name === 'watch') focus();
+    if (name === 'repair') lookAtCrew(4.5);
+  }
+  if (name === 'allocation' || name === 'inventory') {
+    dispatch('inspect', 3);
+    focus();
+  }
+  if (name === 'queue' || name === 'reserve') {
+    dispatch(name === 'queue' ? 'queue' : 'tend', name === 'queue' ? 5 : 3);
+    if (name === 'queue') lookAtCrew(4);
+    else focus();
+  }
+  if (name === 'gather') {
+    window.people?.dispatchCrew([], 'walk', 6);
+    lookAtCrew(3.5);
+  }
+  if (name === 'balance') shots()?.release();
+}
 function cue(name) {
+  stageOperations(name);
   const stage = document.body, key = story.key;
   const flash = () => { stage.classList.remove('ending-flash'); void stage.offsetWidth; stage.classList.add('ending-flash'); };
   const spare = () => (window.people?.list ?? []).forEach((p, i) => { p.spared = i % 3 === 1; });
@@ -205,6 +238,7 @@ function clearScreen() {
 //   5 안정적 이주: 모두 서 있고 기지가 밝다 · 4 취약한 정착: 사람들은 남고 조금 어둡다 · 2 수용 준비 미달: 선발대만 남는다
 //   3 시한부 정착: 불은 켜진 채 아무도 없다(모두 철수) · 1 생존 실패: 어둡고 아무도 없다
 async function finale(code) {
+  delete document.body.dataset.shot;
   clearInterval(watchDown); window.people?.pin(null);
   if (shots()?.release()) await wait(reducedMotion ? 0 : 1500);   // 장면 컷을 풀고 처음 자리로 돌아온 뒤 마지막 장면
   const body = document.body;
@@ -233,6 +267,7 @@ async function finale(code) {
   }
   if (code === 'E5') body.classList.add('ending-bright');
   body.classList.add('ending-final');
+  window.bgm?.ambience();
 }
 
 // 위 시계: 날짜 · 게이지 4개(공기·물·식량·전력, 이야기의 중심 게이지는 주황 테두리) · 기지 인원
