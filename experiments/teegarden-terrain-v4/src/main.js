@@ -403,6 +403,7 @@ try {
     }
   }
   window.terrainEnding = {
+    orbitTarget: () => controls.target.clone(),
     settleAll() { [moduleLayer, ...overlayLayers.values()].filter(Boolean).forEach(layer => showPast(layer, true)); },
     // 결과 카드 사진 (2026-12-13 사용자 허락으로 더함): 고른 레이어(ids, 'module' 이면 집)를 돌발 사건 때처럼 비스듬히 가까이서 본 한 장.
     // 화면 카메라는 그대로 두고 임시 카메라로 한 번 그려 복사한 뒤 바로 원래대로 다시 그린다 (한 작업 안이라 화면에 보이지 않는다)

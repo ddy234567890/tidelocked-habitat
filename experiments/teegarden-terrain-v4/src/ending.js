@@ -15,7 +15,7 @@ import { Person, INDOOR } from './peopleSim.js';
 import { judge, ENDINGS, strategy, ACCEPT } from './endingJudge.js';
 import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
-import { orbitCenter, closeUp } from './settlement.js';
+import { cameraTo, closeUp } from './settlement.js';
 import { snapshot, drawCard } from './shareCard.js';
 import { isArmed, isGuest, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
 import { archiveConfig, sendToArchive, nickname } from './archive.js';
@@ -251,15 +251,11 @@ function arrive(count) {
     added += (window.people.addGroup(cx + Math.cos(a) * r, cz + Math.sin(a) * r) ?? []).length;
   }
 }
-// 카메라를 조금 당기거나(-1) 민다(+1): 3D 화면에 휠 신호를 나눠 보낸다
-async function dolly(direction, total = 520, steps = 20) {
-  const canvas = document.querySelector('#canvas-host canvas');
-  if (!canvas) return;
-  for (let i = 0; i < (reducedMotion ? 1 : steps); i++) {
-    const rect = canvas.getBoundingClientRect();
-    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: direction * (reducedMotion ? total : total / steps), clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2, bubbles: true, cancelable: true }));
-    await wait(1800 / steps);
-  }
+// 철수할 때만 시선을 유지한 채 프레임마다 부드럽게 물러난다.
+async function pullBack() {
+  const center = window.terrainEnding?.orbitTarget?.(), camera = window.people?.stage?.camera;
+  if (!center || !camera || reducedMotion) return;
+  await cameraTo(camera.position.clone().sub(center).multiplyScalar(1.55).add(center), 1800);
 }
 // ── 장면 컷 (2026-12-13 사용자 요청: 엔딩을 줄글보다 화면으로) ──
 // 자막 한 줄마다 카메라가 다른 곳을 비춘다. 돌발 사건 연출(src/eventStage.js, main.js 가 window.terrainEnding.stage 로 건넴)을 빌린다:
@@ -301,7 +297,7 @@ function cue(name) {
   const flash = () => { stage.classList.remove('ending-flash'); void stage.offsetWidth; stage.classList.add('ending-flash'); };
   const spare = () => (window.people?.list ?? []).forEach((p, i) => { p.spared = i % 3 === 1; });
   const hurt = (k, level) => { spare(); hardship = HARDSHIP[k] ?? HARDSHIP.water; hardLevel = level; };
-  if (name === 'arrive') { arrive(ARRIVALS[story.move] ?? 8); dolly(-1); }
+  if (name === 'arrive') arrive(ARRIVALS[story.move] ?? 8);
   if (name === 'symptom') { stage.dataset.endingDim = '1'; showCause(); }                             // 원인이 된 내 선택을 짚는다
   if (name === 'strain') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }             // 아끼며 버팀: 힘들어하지만 쓰러지지 않는다
   if (name === 'ration') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }
@@ -311,13 +307,11 @@ function cue(name) {
     const severe = name === 'shock';
     if (severe) hurt(story.j.B.worst.low, 1);
     stage.dataset.endingDim = severe ? '2' : '1';
-    window.bgm?.endingHold?.(true);
     showShock();
     if (severe) followFallen(false);
   }
   if (name === 'restore') {
     clearInterval(watchDown);
-    window.bgm?.endingHold?.(false);
     shots()?.heal(1);
     hardLevel = story.code === 'E4' ? 0.2 : 0;
     stage.dataset.endingDim = hardLevel ? '1' : '0';
@@ -362,13 +356,13 @@ async function finale(code) {
   body.classList.remove('ending-flicker');
   if (code === 'E5' || code === 'E4' || code === 'E2') { hardship = null; hardLevel = 0; }   // 남은 사람들은 숨을 고르고 다시 일어난다
   if (code === 'EX') {   // 히든 결말: 불은 켜진 채 아무도 없고, 화면은 주황빛으로 가라앉아 있다
-    await dolly(1, 900, 18);
+    await pullBack();
     window.people?.evacuate();
     body.dataset.endingDim = '2';
     await wait(1600);
     await snapshot();
   } else if (code === 'E3' || code === 'E1') {   // 철수: 사람들이 모두 떠나 빈 기지만 남는다
-    await dolly(1, 900, 18);
+    await pullBack();
     await wait(800);
     window.people?.evacuate();
     body.dataset.endingDim = code === 'E1' ? '3' : '1';
@@ -377,7 +371,7 @@ async function finale(code) {
   } else {
     body.dataset.endingDim = code === 'E5' ? '0' : '1';
     // 결과창 뒤로 사람들이 크게 보이게 사람들 곁으로 다가간다 (2026-12-01). 정착지가 넓어지는 장면은 2026-12-02 사용자 요청으로 뺐다
-    const center = await orbitCenter();
+    const center = window.terrainEnding?.orbitTarget?.();
     if (center) await closeUp(center, 3000, reducedMotion);   // 결과창 뒤로 사람들이 크게 보인다
     await wait(600);
     await snapshot();   // 공유 카드 위쪽 큰 사진
@@ -449,8 +443,7 @@ function playSubtitles(beats, key) {
     const finish = () => {
       if (done) return; done = true; clearTimeout(timer);
       clearInterval(watchDown);
-      window.bgm?.endingHold?.(false);
-      shots()?.release(); clock.show(beats[beats.length - 1]); box.classList.add('out'); clock.root.classList.add('out');
+      clock.show(beats[beats.length - 1]); box.classList.add('out'); clock.root.classList.add('out');
       setTimeout(() => { clock.stop(); box.remove(); clock.root.remove(); }, 2400); resolve();
     };
     const next = () => {

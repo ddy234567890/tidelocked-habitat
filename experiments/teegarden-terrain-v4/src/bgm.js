@@ -30,9 +30,8 @@ const TRACKS = {
   E4: { src: 'web/bgm-ending-4.mp3', volume: 0.26, loop: false },
   E5: { src: 'web/bgm-ending-5.mp3', volume: 0.21, loop: false },
 };
-// 엔딩: 화면이 비워지면(body.ending-mode) 플레이 곡이 3초 동안 줄어 멈추고, 그 결말의 곡이 있으면 다 줄어든 뒤(ENDING_DELAY)
-//   처음부터 서서히(ENDING_IN) 시작한다. 곡이 끝나면 그대로 조용해진다. ending.js 가 bgm.ending(결말 번호) 를 알려 준다
-const ENDING_DELAY = 3, ENDING_IN = 2;
+// 엔딩 곡을 준비한 뒤 기존 곡과 겹쳐 전환한다.
+const ENDING_IN = 2;
 // 돌발 상황 곡(좋은 소식 ③ · 나쁜 사건 ④): 사건 카드가 뜰 때 플레이 곡을 빨리 줄이고(EVENT_IN) 사건 곡을 처음부터 튼다.
 // 대응을 고르면 사건 곡은 서서히 줄고 플레이 곡이 서서히 돌아온다(EVENT_BACK). 플레이 곡은 멈추지 않고 소리만 줄여 두어 하던 자리에서 이어진다.
 // 제한 시간이 있든 없든 대응을 고를 때(시간 초과 포함)까지만. 곡이 20초라 제한 시간과 맞지만, 카드를 오래 두면(기록장을 보는 동안 등) 끊기지 않게 반복한다.
@@ -150,24 +149,30 @@ function eventEnd() {
 function toEnding() {
   if (stage === 'ended') return;
   stage = 'ended'; button.hidden = true;
-  access.kill(); play.stop(FADE_OUT); eventTrack?.stop(FADE_OUT); eventTrack = null;
+  access.kill();
   if (endingCode) startEndingTrack();
+  else fadeGameplay();
 }
-// 엔딩 곡: ending.js 의 showEnding 이 결말이 정해지자마자 bgm.ending('E1') 을 부른다 (화면 비우기 바로 앞)
-let endingCode = null, endingTrack = null, endingTimer = 0;
+function fadeGameplay() {
+  play.stop(FADE_OUT);
+  eventTrack?.stop(FADE_OUT);
+  eventTrack = null;
+}
+let endingCode = null, endingTrack = null;
 function ending(code) {
   if (endingCode) return;
   endingCode = code;
-  if (TRACKS[code]) makeTrack(TRACKS[code]).load(); // 플레이 곡이 줄어드는 동안 미리 받아 둔다
   if (stage === 'ended') startEndingTrack();
 }
-function startEndingTrack() {
+async function startEndingTrack() {
+  if (endingTrack) return;
   const info = TRACKS[endingCode];
-  if (!info || endingTrack || endingTimer) return;
-  endingTimer = setTimeout(() => {
-    endingTrack = makeTrack(info); endingTrack.start(ENDING_IN);
-    button.hidden = false; // 엔딩 곡이 나오는 동안은 끄기 버튼을 다시 보인다
-  }, ENDING_DELAY * 1000);
+  if (!info) return fadeGameplay();
+  endingTrack = makeTrack(info);
+  button.hidden = false;
+  await endingTrack.load();
+  endingTrack.start(ENDING_IN);
+  fadeGameplay();
 }
 
 // 막혔던 소리는 다음 클릭·키 입력 때 다시 튼다 (사용자 동작 안에서 resume/play 해야 풀린다)
@@ -409,5 +414,5 @@ listenClicks(window);
 window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenClicks(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
 
 // 확인용: 콘솔에서 bgm.stage, bgm.level, bgm.toggle()
-window.bgm = { endingHold(on) { endingTrack?.hold(on, on ? 0.25 : 1.6); }, toggle, eventStart, eventEnd, ending, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
+window.bgm = { toggle, eventStart, eventEnd, ending, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
   get level() { return 'access ' + access.level + ' / play ' + play.level + (eventTrack ? ' / event ' + eventTrack.level : '') + (endingTrack ? ' / ending ' + endingTrack.level : ''); } };
