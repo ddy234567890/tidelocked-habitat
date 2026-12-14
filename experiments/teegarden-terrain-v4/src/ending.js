@@ -7,7 +7,7 @@
 //   아래에는 그날 장면이 자막으로 뜨고 기지에서 그 장면이 벌어진다(이주민 도착, 힘들어함·쓰러짐·부축, 고장, 깜빡임 등).
 //   마지막에는 카메라가 기지에서 조금 물러나고, 기지가 그 결말의 모습(밝음·빈 기지 등)으로 남은 채 오른쪽에 결말 칸이 뜬다. 그림은 없다.
 // 지난 선택은 '몇 주차에 골랐다'고 말하지 않고 결과로만 보여 준다(사용자: 브리핑 느낌은 재미없다). 말투는 담담한 기록체.
-// 이야기 문구는 src/planets/<행성>/ending-story.json. main.js 는 건드리지 않는다: 화면(DOM)에서 고른 선지·게이지를 읽고,
+// 이야기 문구는 src/planets/<행성>/ending-story.json. 선택 상태와 화면의 게이지를 읽고,
 //   사람은 window.people 과 peopleSim.js 의 Person.step 에 끼워 넣은 환경 덮어쓰기로만 움직인다 (엔딩 때만 켜진다).
 import { WEEKS } from './choices.js';
 import { GAUGE_KEYS, GAUGE_LABELS } from './gauges.js';
@@ -24,6 +24,7 @@ import { archiveConfig, sendToArchive, nickname } from './archive.js';
 import { instaConfig, postToInsta } from './instaPost.js';
 import { ICONS, iconOf } from './hexIcons.js';
 import { targetLayers } from './eventStage.js';
+import { renderAnalysis, previousRun } from './designReport.js';
 import './ending.css';
 
 const STORY = PLANET.story;
@@ -413,7 +414,7 @@ function countUp(root, delay = 2200) {
 }
 
 let shown = false;
-async function showEnding({ start, failed = null, selection = readSelection(), move = selection.arrive ?? (PLANET.id === 'c' ? 'full' : 'M1'), preview = false }) {
+async function showEnding({ start, failed = null, selection = window.gameEvents?.selection?.() ?? readSelection(), move = selection.arrive ?? (PLANET.id === 'c' ? 'full' : 'M1'), preview = false }) {
   if (shown) return; shown = true;
   const hidden = !failed && isArmed();   // 히든 결말은 5주를 버티고 입주까지 갔을 때만
   story = { ...(hidden ? buildHiddenStory({ selection, start, move }) : buildStory({ selection, start, failed, move })), move, selection, preview };
@@ -460,7 +461,7 @@ async function showEnding({ start, failed = null, selection = readSelection(), m
       </div>
       <div class="ending-actions" hidden>
         <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
-        <button type="button" class="ending-space ending-log-open" id="ending-log-open">설계 기록 보기 ▸</button>
+        <button type="button" class="ending-space ending-log-open" id="ending-log-open">설계 리포트 ▸</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
         <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
         <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 기록 남기기 ▸</button>
@@ -479,9 +480,11 @@ async function showEnding({ start, failed = null, selection = readSelection(), m
     <div class="el-win">
       <div class="el-bar"><i></i><i></i><i></i><span id="ending-log-title">ORI://LOG · 되짚어 보기 · 결말 ${endingInfo(code).n}</span><button type="button" class="el-close" aria-label="닫기">×</button></div>
       <div class="el-tabs" role="tablist" aria-label="되짚어 보기">
+        <button type="button" role="tab" class="el-tab" data-tab="analysis" aria-selected="false">설계 분석</button>
         <button type="button" role="tab" class="el-tab on" data-tab="log" aria-selected="true">날짜별 기록</button>
         <button type="button" role="tab" class="el-tab" data-tab="map" aria-selected="false">선택 지도</button>
       </div>
+      <div class="el-body el-analysis" hidden></div>
       <div class="el-map" hidden></div>
       <div class="el-body">
         <div class="ending-report" aria-label="이번 판 기록">
@@ -505,18 +508,24 @@ async function showEnding({ start, failed = null, selection = readSelection(), m
   root.append(log);
   const logOpen = root.querySelector('#ending-log-open');
   // 선택 지도 (2026-12-02 사용자 요청): 게임 중 '노드 보기'를 여기로 옮겼다. 고른 선택들이 서로 준 영향을 전개도로 (src/fieldNotes.js)
-  const notes = window.fieldNotes, mapBox = log.querySelector('.el-map'), logBody = log.querySelector('.el-body'), win = log.querySelector('.el-win');
+  const notes = window.fieldNotes, mapBox = log.querySelector('.el-map'), logBody = log.querySelector('.el-body:not(.el-analysis)'), win = log.querySelector('.el-win');
   const tabs = [...log.querySelectorAll('.el-tab')];
-  if (!notes?.hasData()) log.querySelector('.el-tabs').hidden = true;   // 기록이 없으면 (개발용으로 바로 띄운 엔딩 등) 탭 없이 기록만
+  const analysis = log.querySelector('.el-analysis');
+  log.querySelector('[data-tab="map"]').hidden = !notes?.hasData();
+  log.querySelector('[data-tab="analysis"]').hidden = hidden;
+  if (!hidden) {
+    const previous = previousRun(SEEN_KEY + '.previous.v1', code, rv, preview);
+    renderAnalysis(analysis, story, previous);
+  }
   const showTab = name => {
     tabs.forEach(tab => { const on = tab.dataset.tab === name; tab.classList.toggle('on', on); tab.setAttribute('aria-selected', String(on)); });
     const map = name === 'map';
-    mapBox.hidden = !map; logBody.hidden = map; win.classList.toggle('el-wide', map);
+    mapBox.hidden = !map; logBody.hidden = name !== 'log'; analysis.hidden = name !== 'analysis'; win.classList.toggle('el-wide', map);
     if (map) notes?.mount(mapBox); else notes?.unmount();
   };
   tabs.forEach(tab => tab.addEventListener('click', () => showTab(tab.dataset.tab)));
   const closeLog = () => { notes?.unmount(); log.hidden = true; logOpen.focus({ preventScroll: true }); };
-  logOpen.addEventListener('click', () => { log.hidden = false; showTab('log'); countUp(log, 0); log.querySelector('.el-close').focus(); });
+  logOpen.addEventListener('click', () => { log.hidden = false; showTab(hidden ? 'log' : 'analysis'); countUp(log, 0); log.querySelector('.el-close').focus(); });
   log.querySelector('.el-close').addEventListener('click', closeLog);
   log.addEventListener('click', event => { if (event.target === log) closeLog(); });
   log.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeLog(); } });
