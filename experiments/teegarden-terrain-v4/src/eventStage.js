@@ -110,7 +110,7 @@ export function createEventStage(hooks) {
   function begin() {
     Object.assign(show, { t0: performance.now(), last: performance.now(), heal: 0, healTo: 0 });
     hooks.focus(show.focus, show.dist, show.centered); moved = true;
-    mark.querySelector('b').textContent = show.tag; mark.classList.toggle('good', show.good); mark.hidden = false; mark.style.visibility = 'hidden';
+    mark.querySelector('b').textContent = show.tag; mark.classList.toggle('good', show.good); mark.hidden = show.event.id === 'ending' && !show.tag; mark.style.visibility = 'hidden';
     document.body.classList.add('event-staged');
   }
 

@@ -117,8 +117,8 @@ function symptomText(key, selection, g) {
   return { cause, parts };
 }
 
-// 날짜 글: 0 → 입주 D+0, 7의 배수 → N주째, 그 밖 → N일째
-const dayLabel = d => d === 0 ? '입주 D+0' : d % 7 === 0 ? `입주 ${d / 7}주째` : `입주 ${d}일째`;
+// 날짜 글: 0 → 입주 첫날, 7의 배수 → N주째, 그 밖 → N일째
+const dayLabel = d => d === 0 ? '입주 D+0' : d % 7 === 0 ? `입주 ${d / 7}주 차` : `입주 ${d}일째`;
 // 검증 기록(trace: 입주 날, 1주, 2주 …)에서 d 일째 그 게이지 값 (주 사이는 곧게 잇는다)
 function valueAt(trace, key, d) {
   const w = d / 7, i = Math.min(Math.floor(w), trace.length - 1), j = Math.min(i + 1, trace.length - 1);
@@ -150,6 +150,7 @@ export function buildStory({ selection, start, failed = null, move = selection.a
   const week1 = j.H?.trace ? valueAt(j.H.trace, test?.low ?? key, 7) : start[key];
   const bmin = test ? Math.max(0, Math.round(week1 - (start[test.low] - test.min))) : 0;
   const testValues = { g, value: start[key], end: Math.max(0, Math.round(j.H?.trace?.at(-1)?.[key] ?? 0)), test: test?.name ?? '', tg, bmin, strategy: strategy(selection), week: j.week };
+  const incident = STORY.incidents[test?.name] ?? { step: 'module', resource: key, open: '설비가 멈춘다. 대원들이 점검에 나선다.', restore: '대원들이 수리를 마친다.' };
   let final;
 
   if (j.code === 'E1') {   // 준비 중 바닥: 이주민은 오지 않는다
@@ -175,7 +176,7 @@ export function buildStory({ selection, start, failed = null, move = selection.a
     add(dayLabel(days[2]), at(2), [...sym.parts, STORY.symptom.tail], 'symptom', days[2]);
     const picks = new Set(Object.values(selection));
     const detail = Object.entries(STORY.detail).find(([k]) => { const [gauge, id] = k.split(':'); return gauge === key && picks.has(id) && id !== sym.cause?.id; });
-    add(dayLabel(days[3]), at(3), [STORY.ration[key], detail?.[1], move === 'M2' && STORY.ration.M2], 'ration', days[3]);
+    add(dayLabel(days[3]), at(3), [STORY.ration[key], detail?.[1], move === 'M2' && days[3] >= 14 && STORY.ration.M2], 'ration', days[3]);
     add(dayLabel(days[4]), at(4), [STORY.crisis[key], STORY.crisis[selection.pool]], 'crisis', days[4]);
     add(dayLabel(days[5]), 0, [STORY.end.lead, STORY.end[selection.fix], STORY.end.call], 'end', days[5]);
     const text = MOVE[move] ?? MOVE.M1;
@@ -185,15 +186,20 @@ export function buildStory({ selection, start, failed = null, move = selection.a
     const shocked = test ? { [test.low]: bmin } : {};
     add(dayLabel(0), start[key], [STORY.arrive[move], STORY.place[selection.module]], 'arrive', 0);
     add(dayLabel(3), at(3), [steady], 'calm', 3);
-    if (j.code === 'E4') {
-      const low = j.weakBy !== 'test';   // 'low' 입주 날 빠듯 · 'end' 4주 뒤 바닥 근처 (같은 '아끼며 버팀' 장면)
-      add(dayLabel(7), test && test.low === key ? bmin : at(7), [fill(E.shock, testValues)], 'shock', 7, shocked);
+    const severe = j.code === 'E4';
+    const shockValue = test.low === key ? bmin : at(7);
+    add(dayLabel(7), shockValue, [incident.open], severe ? 'shock' : 'shockSmall', 7, shocked);
+    Object.assign(beats.at(-1), { focus: test.low, status: test.name });
+    // 복구 시점에는 새 측정치가 없다. 마지막 관측값은 기록에만 남긴다.
+    add('몇 시간 뒤', shockValue, [severe ? incident.restore : E.shock], 'restore', 7, shocked);
+    beats.at(-1).status = '복구 완료';
+    if (severe) {
+      const low = j.weakBy !== 'test';
       add(dayLabel(14), at(14), [fill(low ? E.weekLow : E.weekTest, testValues), low && sym.parts[1]], 'symptom', 14);
       add(dayLabel(21), at(21), [fill(low ? E.rationLow : E.rationTest, testValues), move === 'M2' && STORY.ration.M2], low ? 'strain' : 'calm', 21);
       add(dayLabel(28), at(28), [fill(low ? E.endLow : E.endTest, testValues)], 'hold', 28);
       final = { tag: 'ORI · 입주 후 4주 · 정착 유지', title: STORY.final.E4.title[j.weakBy], line: fill(STORY.final.E4.line[j.weakBy], testValues), cost: STORY.final.E4.cost };
     } else {
-      add(dayLabel(7), test && test.low === key ? bmin : at(7), [fill(E.shock, testValues)], 'shockSmall', 7, shocked);
       add(dayLabel(14), at(14), [fill(E.week, testValues)], 'calm', 14);
       add(dayLabel(21), at(21), [E.drill], 'calm', 21);
       add(dayLabel(28), at(28), [E.harvest[selection.crop], move === 'M2' && E.M2, E.end], 'thrive', 28);
@@ -205,7 +211,7 @@ export function buildStory({ selection, start, failed = null, move = selection.a
   const values = (j.code === 'E3' || j.code === 'E4' || j.code === 'E5') && lastTrace ? lastTrace : start;
   const span = { E1: `준비 ${j.week}주차`, E2: '착륙 보류', E3: `${(j.week ?? 4) * 7}일`, E4: '28일', E5: '28일' }[j.code];
   const report = { values: Object.fromEntries(GAUGE_KEYS.map(k => [k, Math.max(0, Math.round(values[k] ?? 0))])), span };
-  return { j, code: j.code, key, beats, cause: sym.cause, final, report };
+  return { j, code: j.code, key, beats, incident, cause: sym.cause, final, report };
 }
 
 /** 히든 결말 이야기 (planets/<행성>/ending-story.json hidden). 게이지는 입주 날 값에서 한 번도 움직이지 않는다 (아무것도 쓰지 않은 것처럼) */
@@ -257,7 +263,7 @@ async function dolly(direction, total = 520, steps = 20) {
 }
 // ── 장면 컷 (2026-12-13 사용자 요청: 엔딩을 줄글보다 화면으로) ──
 // 자막 한 줄마다 카메라가 다른 곳을 비춘다. 돌발 사건 연출(src/eventStage.js, main.js 가 window.terrainEnding.stage 로 건넴)을 빌린다:
-//   증상(symptom) → 원인이 된 내 선택의 장치로 다가가 그 장치만 주황, 위에 「N주차 선지 → 게이지 부족」 표지
+//   증상(symptom) → 원인이 된 내 선택의 장치로 다가가 그 장치만 주황
 //   아끼며 버팀(strain · ration) → 사람들 곁 · 바닥(crisis) → 사람들, 누가 쓰러지면 그 사람
 //   고장(shock · shockSmall) → 고장 난 장치 (사건과 같은 연출), 복구되면 원래 색으로
 //   평온 · 버팀 · 끝(calm · hold · thrive · end) → 처음 자리로 물러남
@@ -265,33 +271,15 @@ const shots = () => window.terrainEnding?.stage;
 const FLOW_OF = { air: ['oxygen'], water: ['water'], power: ['power'], food: [] };   // 그 게이지가 모자라면 함께 끊기는 흐름
 const FX_OF = { air: 'powerdown', water: 'pipeBurst', power: 'powerdown', food: 'powerdown' };   // 고장 시험 연출 (eventFx.js)
 const stepOf = id => WEEKS.flatMap(w => w.steps).find(s => s.choices?.some(c => c.id === id))?.id;
-// 장면 제목 카드 (2026-12-13 사용자: 끝까지 봐도 달라진 걸 모르겠다 → 장면마다 큰 제목으로 무엇을 보는지 알려 준다)
-let sceneEl = null;
-const josa = (word, withBatchim, without) => { const c = word.charCodeAt(word.length - 1) - 0xAC00; return word + (c >= 0 && c < 11172 && c % 28 ? withBatchim : without); };
-function sceneCard(kicker, title, sub = '', tone = 'warn') {
-  sceneEl?.remove();
-  const el = sceneEl = document.createElement('div');
-  el.className = `ending-scene ${tone}`; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = '<span class="es-kicker"></span><strong class="es-title"></strong><span class="es-sub"></span>';
-  el.querySelector('.es-kicker').textContent = kicker;
-  el.querySelector('.es-title').textContent = title;
-  el.querySelector('.es-sub').textContent = sub;
-  document.body.append(el);
-}
-function clearScene() { if (!sceneEl) return; const el = sceneEl; sceneEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 700); }
 function showCause() {
-  const c = story.cause, step = c && stepOf(c.id), gauge = GAUGE_LABELS[story.key] ?? '물';
-  if (c) sceneCard('문제의 시작', `「${c.label}」 때문에 ${josa(gauge, '이', '가')} 조금씩 줄어들었어요`, `아무도 몰랐지만, ${c.week}주차에 고른 이 선택이 시작이었어요`);
+  const step = story.cause && stepOf(story.cause.id);
   if (!step) return lookAtCrew(3.4);
-  shots()?.spotlight({ step, selection: story.selection, tag: `여기서 ${josa(GAUGE_LABELS[story.key] ?? '물', '이', '가')} 줄고 있어요`, flows: FLOW_OF[story.key] ?? [] });
+  shots()?.spotlight({ step, selection: story.selection, flows: FLOW_OF[story.key] ?? [] });
 }
-function showShock(fixAfter) {
-  const test = story.j.B?.worst;
-  if (!test) return;
-  sceneCard('예상 못한 고장', `어느 날 갑자기, ${test.name}`, '고칠 때까지 기지가 버텨 줄까요?');
-  const step = story.selection[MAKER[test.low]] ? MAKER[test.low] : 'module';   // 그 게이지를 만드는 장치 (없으면 집)
-  shots()?.spotlight({ step, selection: story.selection, tag: `여기가 멈췄어요`, fx: FX_OF[test.low], flows: FLOW_OF[test.low] ?? [] });
-  setTimeout(() => shots()?.heal(1), reducedMotion ? 0 : fixAfter);
+function showShock() {
+  const { step, resource } = story.incident;
+  shots()?.spotlight({ step: story.selection[step] ? step : 'module', selection: story.selection,
+    fx: FX_OF[resource], flows: FLOW_OF[resource] ?? [] });
 }
 function lookAtCrew(distance = 3) {
   const list = window.people?.list ?? [];
@@ -313,21 +301,27 @@ function cue(name) {
   const flash = () => { stage.classList.remove('ending-flash'); void stage.offsetWidth; stage.classList.add('ending-flash'); };
   const spare = () => (window.people?.list ?? []).forEach((p, i) => { p.spared = i % 3 === 1; });
   const hurt = (k, level) => { spare(); hardship = HARDSHIP[k] ?? HARDSHIP.water; hardLevel = level; };
-  const gaugeName = GAUGE_LABELS[key] ?? '물';
-  if (name === 'strain' || name === 'ration') sceneCard('아껴 쓰는 날들', `모두가 ${josa(gaugeName, '을', '를')} 아끼며 버티고 있어요`, '지쳐 가지만, 아직 쓰러진 사람은 없어요');
-  if (name === 'crisis') sceneCard('한계', `결국 ${josa(gaugeName, '이', '가')} 바닥나고 말았어요`, '하나둘, 사람들이 쓰러지기 시작해요');
-  if (['end', 'hold', 'calm', 'thrive'].includes(name) || name.startsWith('hx-')) clearScene();
   if (name === 'arrive') { arrive(ARRIVALS[story.move] ?? 8); dolly(-1); }
   if (name === 'symptom') { stage.dataset.endingDim = '1'; showCause(); }                             // 원인이 된 내 선택을 짚는다
   if (name === 'strain') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }             // 아끼며 버팀: 힘들어하지만 쓰러지지 않는다
   if (name === 'ration') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }
   if (name === 'crisis') { hurt(key, 1); flash(); lookAtCrew(2.6); followFallen(); }                  // 바닥: 하나둘 쓰러지고, 버티는 사람이 돕는다
   if (name === 'end') { stage.dataset.endingDim = '3'; stage.classList.add('ending-flicker'); shots()?.release(); }
-  if (name === 'shock') {                                                                              // 고장: 잠깐 쓰러지는 사람이 생기고, 복구되면 다시 일어난다
-    hurt(story.j.B?.worst.low ?? key, 1); flash(); stage.dataset.endingDim = '2'; showShock(6500); followFallen(false);
-    setTimeout(() => { hardLevel = 0.2; stage.dataset.endingDim = '1'; }, reducedMotion ? 0 : 6500);   // 6.5초면 몇 사람이 쓰러졌다가 복구 뒤 일어난다
+  if (name === 'shock' || name === 'shockSmall') {
+    const severe = name === 'shock';
+    if (severe) hurt(story.j.B.worst.low, 1);
+    stage.dataset.endingDim = severe ? '2' : '1';
+    window.bgm?.endingHold?.(true);
+    showShock();
+    if (severe) followFallen(false);
   }
-  if (name === 'shockSmall') { flash(); stage.dataset.endingDim = '1'; showShock(2500); setTimeout(() => { stage.dataset.endingDim = '0'; }, reducedMotion ? 0 : 2500); }
+  if (name === 'restore') {
+    clearInterval(watchDown);
+    window.bgm?.endingHold?.(false);
+    shots()?.heal(1);
+    hardLevel = story.code === 'E4' ? 0.2 : 0;
+    stage.dataset.endingDim = hardLevel ? '1' : '0';
+  }
   if (name === 'hold') { hardLevel = 0; stage.dataset.endingDim = '2'; shots()?.release(); }
   if (name === 'calm') shots()?.release();
   if (name === 'calm' && story.code === 'E5') { hardLevel = 0; stage.dataset.endingDim = '0'; }
@@ -417,6 +411,9 @@ function makeClock(key) {
     root,
     stop: () => clearInterval(people),
     show(beat) {
+      root.classList.toggle('incident', !!beat.focus);
+      root.classList.toggle('restored', beat.cue === 'restore');
+      for (const g of GAUGE_KEYS) slots[g].el.classList.toggle('key', g === (beat.focus ?? key));
       day.textContent = beat.day;
       day.classList.remove('tick'); void day.offsetWidth; day.classList.add('tick');
       const from = shown ?? beat.values, to = beat.values, t0 = performance.now();
@@ -438,12 +435,12 @@ function makeClock(key) {
 
 // 이야기를 자막처럼 한 줄씩 보여 주고, 줄마다 기지에서 그 장면을 벌인다. 글 길이에 맞춰 오래 머문다
 // 글을 누르면 다음 줄로, '건너뛰기'는 바로 마지막으로 간다
-const EXTRA_HOLD = { symptom: 3000, crisis: 5000, shock: 5000, ration: 1500, strain: 1500 };
+const EXTRA_HOLD = { symptom: 3000, crisis: 5000, shock: 1100, ration: 1500, strain: 1500 };
 function playSubtitles(beats, key) {
   return new Promise(resolve => {
     const box = document.createElement('div');
     box.className = 'ending-subs'; box.setAttribute('aria-live', 'polite');
-    box.innerHTML = '<p class="ending-sub"></p><div class="ending-subs-bar"><span class="ending-subs-dots"></span><button type="button" class="ending-skip">건너뛰기 ▶▶</button></div>';
+    box.innerHTML = '<div class="ending-status"></div><p class="ending-sub"></p><div class="ending-subs-bar"><span class="ending-subs-dots"></span><button type="button" class="ending-skip">결과 바로 보기 ▸</button></div>';
     document.body.append(box);
     const clock = makeClock(key);
     const line = box.querySelector('.ending-sub'), dots = box.querySelector('.ending-subs-dots');
@@ -451,22 +448,43 @@ function playSubtitles(beats, key) {
     let index = -1, timer = null, done = false;
     const finish = () => {
       if (done) return; done = true; clearTimeout(timer);
-      clearScene(); clock.show(beats[beats.length - 1]); box.classList.add('out'); clock.root.classList.add('out');
+      clearInterval(watchDown);
+      window.bgm?.endingHold?.(false);
+      shots()?.release(); clock.show(beats[beats.length - 1]); box.classList.add('out'); clock.root.classList.add('out');
       setTimeout(() => { clock.stop(); box.remove(); clock.root.remove(); }, 2400); resolve();
     };
     const next = () => {
+      if (done) return;
       index += 1;
       if (index >= beats.length) return finish();
       const beat = beats[index];
       line.classList.remove('in'); void line.offsetWidth;
-      line.textContent = beat.text; line.classList.add('in');
+      box.querySelector('.ending-status').textContent = beat.status ?? '';
+      box.classList.toggle('restored', beat.cue === 'restore');
+      // 긴 기록은 문장 사이에서 나누되 카메라와 사건은 한 번만 실행한다.
+      const limit = matchMedia('(max-width: 580px)').matches ? 42 : 74;
+      const pages = [];
+      for (const sentence of beat.text.split(/(?<=[.!?]) +/)) {
+        if (!pages.length || pages.at(-1).length + sentence.length >= limit) pages.push(sentence);
+        else pages[pages.length - 1] += ' ' + sentence;
+      }
+      line.textContent = pages[0]; line.classList.add('in');
       dots.querySelectorAll('i').forEach((dot, i) => dot.classList.toggle('on', i <= index));
       cue(beat.cue); clock.show(beat);
       const hold = Math.max(4600, beat.text.length * 85) + (EXTRA_HOLD[beat.cue] ?? 0);
-      timer = setTimeout(next, reducedMotion ? 6000 : hold);
+      let page = 0;
+      const advance = () => {
+        if (done) return;
+        if (++page >= pages.length) return next();
+        line.textContent = pages[page];
+        timer = setTimeout(advance, interval);
+      };
+      const interval = Math.max(3400, (reducedMotion ? 6000 : hold) / pages.length);
+      line.onclick = () => { clearTimeout(timer); advance(); };
+      timer = setTimeout(advance, interval);
     };
     box.querySelector('.ending-skip').addEventListener('click', finish);
-    line.addEventListener('click', () => { clearTimeout(timer); next(); });
+
     box.querySelector('.ending-skip').focus({ preventScroll: true });
     next();
   });
@@ -557,7 +575,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
       </div>
       <div class="ending-actions" hidden>
         <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
-        <button type="button" class="ending-space ending-log-open" id="ending-log-open">되짚어 보기 ▸</button>
+        <button type="button" class="ending-space ending-log-open" id="ending-log-open">설계 기록 보기 ▸</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
         <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
         <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 기록 남기기 ▸</button>
@@ -592,9 +610,9 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
         </div>
         <div class="el-code">
           <p class="el-c">// ${esc(endingInfo(code).name)} — ${esc(final.title)}</p>
-          ${cause && code !== 'E5' ? `<p class="el-c">// 원인: ${cause.week}주차 「${esc(cause.label)}」에서 ${esc(particle(name, '이', '가'))} 부족해지기 시작했다.</p>` : ''}
+          ${cause && code !== 'E5' ? `<p class="el-c">// 설계 검토 · ${cause.week}주 차 「${esc(cause.label)}」의 ${esc(name)} 수지를 다시 확인하세요.</p>` : ''}
           ${verdict ? `<p class="el-c el-dim">// ${esc(verdict)}</p>` : ''}
-          <ol class="el-days">${beats.map((b, n) => `<li><span class="el-n">${String(n + 1).padStart(2, '0')}</span><b class="el-day">${esc(b.day)}</b><p>${esc(b.text)}</p></li>`).join('')}</ol>
+          <ol class="el-days">${beats.map((b, n) => `<li><span class="el-n">${String(n + 1).padStart(2, '0')}</span><b class="el-day">${esc(b.day)}</b><p>${esc([b.status, b.text].filter(Boolean).join(" · "))}</p></li>`).join('')}</ol>
           <p class="el-c el-end">// 기록 끝<span class="el-caret"></span></p>
         </div>
       </div>

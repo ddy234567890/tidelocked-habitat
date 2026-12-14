@@ -409,5 +409,5 @@ listenClicks(window);
 window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenClicks(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
 
 // 확인용: 콘솔에서 bgm.stage, bgm.level, bgm.toggle()
-window.bgm = { toggle, eventStart, eventEnd, ending, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
+window.bgm = { endingHold(on) { endingTrack?.hold(on, on ? 0.25 : 1.6); }, toggle, eventStart, eventEnd, ending, get stage() { return stage; }, get playing() { return stage !== 'before' && stage !== 'ended' && !muted; },
   get level() { return 'access ' + access.level + ' / play ' + play.level + (eventTrack ? ' / event ' + eventTrack.level : '') + (endingTrack ? ' / ending ' + endingTrack.level : ''); } };

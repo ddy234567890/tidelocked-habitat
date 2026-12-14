@@ -62,7 +62,7 @@ function play(code) {
   const selection = window.ending.selection();   // 화면에서 고른 칸 (엔딩이 읽는 것과 같다)
   const start = findStart(code === 'EX' ? 'E5' : code, selection) ?? (code === 'EX' ? findStart('E4', selection) : null);
   if (!start) return note(`이 선택으로는 「${NAMES[code]}」이 나오는 시작값을 못 찾았어요`);
-  window.ending.show({ move: 'M1', start, selection });
+  window.ending.show({ move: selection.arrive ?? (params.get('planet') === 'c' ? 'full' : 'M1'), start, selection });
 }
 
 function note(text) {
