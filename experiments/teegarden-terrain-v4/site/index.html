@@ -179,7 +179,7 @@ section{position:relative;z-index:1}
 /* 실제 데이터 출처 (2026-12-13 사용자 요청): '어디서 가져왔는지'가 가장 먼저 보이게. 출처 카드는 항상 보이고, 자세한 값만 토글로 펼친다.
    숫자는 NASA 외계행성 아카이브 · 논문 값만 (데이터 담당 정리) */
 /* 2026-12-15: 물속 구간(플레이 방법 → 두 행성 사이)으로 옮김. 배경에는 잠긴 고층 건물이 깔리고, 카드는 점 무늬로 하나씩 맺히며 드러난다 */
-#sunk{position:relative;z-index:1;padding:55vh 0 110vh}
+#sunk{position:relative;z-index:1;padding:115vh 0 130vh} /* 위: 플레이 방법 뒤 잠긴 도시만 보이며 내려가는 구간 · 아래: 우주로 넘어가기 전 여유 */
 .truth{max-width:1080px;margin:0 auto;padding:0 max(6vw,24px);position:relative;z-index:2}
 .truth .lead h2{flex-basis:100%;font-weight:normal;font-size:clamp(26px,3.1vw,40px);line-height:1.3;color:var(--t1);text-wrap:balance;margin-top:6px}
 .truth .lead p{font-size:clamp(15px,1.4vw,17px)!important;color:var(--t2)!important}
@@ -535,7 +535,7 @@ function reveal_(vh){let prevTop=null,idx=0;
 const sunk=document.getElementById('sunk');
 function onScroll(){const Y=scrollY,vh=innerHeight,sTop=story.offsetTop,sEnd=sTop+story.offsetHeight-vh,pTop=planets.offsetTop-vh*.15,
   uTop=sunk.offsetTop,uEnd=uTop+sunk.offsetHeight,mid=uTop-vh*.5,dStart=uEnd-vh*1.4; // mid: 물이 다 차는 곳 · dStart: 우주로 어두워지기 시작
-  sunkP=cl((Y-(uTop-vh))/Math.max(1,sunk.offsetHeight));sunkV=cl((Y-(uTop-vh*1.4))/(vh*.9));
+  sunkP=cl((Y-(uTop-vh))/Math.max(1,sunk.offsetHeight));sunkV=cl((Y-(uTop-vh*.8))/vh); // 플레이 방법이 화면 위로 빠져나갈 즈음부터 건물이 안개 속에서 나타난다
   // 세계관(붙박이): 0.07 → 0.59 · 플레이 방법 앞부분: 수면이 화면 위로 넘어감 · 그 뒤: 물속 깊이 0 → 1 (두 행성 화면에 닿을 때 우주)
   const L0=tall(innerWidth,vh)?.37:.07,L1=tall(innerWidth,vh)?.62:.59; // 휴대폰은 자막 판 바로 위(도시 발밑)에서 시작
   level=Y<sEnd?L0+(L1-L0)*cl((Y-sTop)/Math.max(1,sEnd-sTop)):L1+(1.09-L1)*cl((Y-sEnd)/Math.max(1,mid-sEnd));
