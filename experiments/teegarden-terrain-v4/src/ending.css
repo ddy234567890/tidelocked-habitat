@@ -323,10 +323,48 @@ body[data-shot="balance"] .ec-gauge.key strong { color: #ffd787; }
 .ending-book p {margin:14px 16px;font-size:14px;color:#99c8ff}
 .ending-book .el-tabs {flex-wrap:wrap}
 .book-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:9px;padding:0 14px 16px;overflow:auto}
-.book-card {display:flex;align-items:center;gap:14px;background:linear-gradient(105deg,#0a1c40,#040b1c);border:1px solid #224986;min-height:88px;padding:12px;font-size:16px;line-height:1.5;word-break:keep-all}
-.book-card small {display:block;color:#a8ccff;margin-top:4px;font-size:14px}
-.book-card i {flex:none;display:grid;place-items:center;width:36px;height:41px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#ffc358;color:#171324;font: bold 20px sans-serif}
-.book-card.locked {background:#090e18;border-color:#252e3d;justify-content:center}
-.book-card.locked i {background:#515968}
+/* 도감 칸 (2026-12-16 사용자 요청): '얻은 칭호'와 같은 금빛 훈장 칸. 평소엔 제목만, 올리거나 누르면 설명이 펴진다.
+   칸 높이는 설명 세 줄까지 들어가게 잡아 두어, 펴져도 옆 칸이 밀리지 않는다 */
+.book-card {display:grid;grid-template-columns:40px 1fr;align-items:center;gap:14px;min-height:88px;padding:4px 14px 4px 12px;font:inherit;text-align:left;word-break:keep-all;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.book-card.earned {border:1px solid rgba(var(--slot-rgb),.55);color:#E8DFC8;cursor:var(--cur-pointer);
+  background:linear-gradient(100deg,rgba(var(--slot-rgb),.26),rgba(20,52,124,.62) 52%,rgba(8,20,52,.6));
+  box-shadow:inset 0 0 18px rgba(var(--slot-rgb),.14);transition:border-color .2s,box-shadow .2s}
+.book-text b {display:block;font-weight:normal;font-size:16px;line-height:22px;letter-spacing:.03em}
+.book-why {display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .22s ease-out,opacity .22s}
+.book-why small {min-height:0;overflow:hidden;color:#8FC1FF;font-size:13px;line-height:18px}
+.book-card.open .book-why,.book-card:focus-visible .book-why {grid-template-rows:1fr;opacity:1}
+.book-card.earned.open,.book-card.earned:focus-visible {outline:none;border-color:var(--slot);box-shadow:inset 0 0 26px rgba(var(--slot-rgb),.32)}
+@media (hover:hover) {
+  .book-card:hover .book-why {grid-template-rows:1fr;opacity:1}
+  .book-card.earned:hover {border-color:var(--slot);box-shadow:inset 0 0 26px rgba(var(--slot-rgb),.32)}
+}
+.book-card.locked {grid-template-columns:40px;justify-content:center;border:1px solid rgba(30,79,176,.4);background:rgba(3,8,26,.7)}
+@media (prefers-reduced-motion:reduce) {.book-why {transition:none}}
+/* 이벤트 칸: 좋은 소식은 발생 때 테두리(events.css .event-veil)와 같은 민트. 나쁜 사건은 테두리 색(#F2B84B)이 업적 금색과 같아 붉은 주황으로 (2026-12-16 사용자 요청).
+   업적 칸과 구분되게 테두리와 안쪽 빛을 그 덮개처럼 진하게 한다 */
+.book-card {--slot:#F2B84B;--slot-rgb:242,184,75}
+.book-card.book-bad {--slot:#FF6A3D;--slot-rgb:255,106,61}
+.book-card.book-good {--slot:#6CF2DC;--slot-rgb:108,242,220}
+.book-card:is(.book-bad,.book-good) {border-color:var(--slot);background:linear-gradient(100deg,rgba(var(--slot-rgb),.3),rgba(var(--slot-rgb),.07) 60%,rgba(var(--slot-rgb),.12)),#050D24;box-shadow:inset 0 0 26px rgba(var(--slot-rgb),.3)}
+.book-card:is(.book-bad,.book-good):is(:hover,:focus-visible,.open) {box-shadow:inset 0 0 0 1px var(--slot),inset 0 0 34px rgba(var(--slot-rgb),.42)}
+.book-card .eb-medal path:nth-child(1) {fill:rgba(var(--slot-rgb),.18);stroke:var(--slot)}
+.book-card .eb-medal path:nth-child(2) {stroke:var(--slot)}
+.book-card .eb-medal svg {filter:drop-shadow(0 0 6px rgba(var(--slot-rgb),.7))}
+.book-card.locked .eb-medal svg {filter:none;opacity:.5}
+.book-card.locked .eb-medal path:nth-child(n) {stroke:#6A8CC8;fill:rgba(106,140,200,.1)}
+/* 단추 위계: 다시 하기 · 우주로 돌아가기가 먼저, 아카이브 · 인스타는 아랫줄 오른쪽에 작은 테두리 단추로 */
+.ending-actions {width:100%;max-width:900px}
+.ending-more {flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.ending-more > .ending-space,.ending-insta > .ending-space {font-size:13px;line-height:20px;padding:6px 13px;background:rgba(3,8,26,.55);border-color:#1E4FB0;color:#8FC1FF;box-shadow:none}
+.ending-more > .ending-space:is(:hover,:focus-visible),.ending-insta > .ending-space:is(:hover,:focus-visible) {background:#1450D8;color:#DCE6FF}
+/* 좁은 창에서는 오른쪽 아래 BGM 단추에 가리지 않게 가운데로 */
+@media (max-width:1180px) {.ending-more {justify-content:center}}
+/* 아카이브 보기는 옅은 하늘색 채움, 바로 공개는 그 옆에 작은 밑줄 글자만 (2026-12-16 사용자 요청) */
+.ending-more {align-items:center}
+.ending-more > #archive-view {background:#7bb2e9;border-color:#7bb2e9;color:#041638;text-shadow:none}
+.ending-more > #archive-view:is(:hover,:focus-visible) {background:#A9D0F7;border-color:#A9D0F7;color:#041638}
+.ending-more > #ending-archive {padding:6px 4px;margin-right:6px;border:0;background:none;font-size:12px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.ending-more > #ending-archive:is(:hover,:focus-visible) {background:none;box-shadow:none;color:#DCE6FF}
 #archive-state,.retry-choice {flex-basis:100%;color:#b9d7ff;font-size:14px;text-align:center;line-height:1.45}
 #archive-state:empty {display:none}
