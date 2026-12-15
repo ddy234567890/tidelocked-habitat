@@ -245,6 +245,7 @@
       "choices": [
         {
           "id": "mine",
+          "stats": {"activityMET":1.2},
           "label": "표면 얼음 채굴",
           "line": "여기저기서 얼음을 캐요",
           "gain": "물 공급 많음",
@@ -256,6 +257,7 @@
         },
         {
           "id": "hydro",
+          "stats": {"activityMET":0.5},
           "label": "열수 시추",
           "line": "땅속 따뜻한 물을 퍼 올려요",
           "gain": "물 공급 가장 많음",
@@ -274,6 +276,7 @@
         },
         {
           "id": "closed",
+          "stats": {"activityMET":0.2},
           "label": "기지 안 완전 순환",
           "line": "가져온 물을 돌려 써요",
           "gain": "바깥 사건에 강함",
@@ -321,6 +324,7 @@
       "choices": [
         {
           "id": "ice",
+          "stats": {"activityMET":0.4},
           "label": "얼음 상태 비축",
           "line": "필요할 때만 녹여요",
           "gain": "동결 사고에 강함",
@@ -331,6 +335,7 @@
         },
         {
           "id": "warm",
+          "stats": {"tempC":1},
           "label": "따뜻한 물탱크",
           "line": "물이 난방도 도와요",
           "gain": "정전 때 버팀",

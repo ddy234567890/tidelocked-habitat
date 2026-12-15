@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>행성 C · 실내 표정 비교</title>
+<style>
+body{background:#040b19;color:#e3edff;font:15px system-ui;max-width:690px;margin:auto;padding:16px}
+header,nav,section{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:20px}a,small{color:#9ac6ff}#face{height:clamp(210px,49dvh,540px);position:relative;background:radial-gradient(#122847,#040b19)}
+canvas{width:100%;height:100%}button{background:#102344;border:1px solid #335687;color:inherit;font:inherit;padding:9px 12px;cursor:pointer;border-radius:4px;flex:1}
+button[aria-pressed=true]{color:#ffda8e;border-color:#ffc66d}section{color:#b4d4ff;padding:10px 0}p{line-height:1.6;font-size:14px}small{font-size:11px}
+</style>
+<header><h1>행성 C · 실내 표정 비교</h1><a href="./crew-lab.html">몸짓 9종 보기</a></header>
+<div id="face"></div>
+<section></section><nav></nav>
+<p id="detail"></p><small></small>
+<script type="module">
+import { createFacePanel } from './src/face/facePanel.js';
+import { createCabinExpression } from './src/face/cabinExpression.js';
+import { faceFor, creditLine } from './src/crewFaces.js';
+import { PLANETS } from './src/planets/index.js';
+import { Person, envFor } from './src/peopleSim.js';
+const crew = new Person(0,0);
+crew.place='home';
+const options = PLANETS.c.weeks.flatMap(w=>w.steps.flatMap(s=>s.choices));
+const scenarios=[
+ ['난방 전',['C','stilt','stdp'],'얼음 해안 · 고상 거치형. 추위로 눈을 찡그리고 입술에 힘을 줍니다.'],
+ ['난방 후',['C','stilt','stdp','resist'],'같은 기지에서 전기 히터를 켰습니다. 눈과 입 주변의 긴장이 풀리는지 살펴보세요.'],
+ ['얼음 채굴',['C','stilt','stdp','resist','mine'],'표면 얼음 채굴로 작업량이 늘어납니다. 입이 벌어지는 정도와 호흡을 비교해 보세요.'],
+ ['물 순환',['C','stilt','stdp','resist','closed'],'같은 난방 조건에서 기지 안 완전 순환으로 바꿉니다. 작업량이 줄고 호흡이 가라앉습니다.']
+];
+let env;
+const buttons=scenarios.map(([label,ids,detail])=>{
+ const b=document.createElement('button');b.textContent=label;
+ document.querySelector('nav').append(b);
+ b.onclick=()=>{
+  const stats={};
+  for(const id of ids) for(const [k,v] of Object.entries(options.find(c=>c.id===id).stats??{}))stats[k]=(stats[k]??0)+v;
+  env=envFor({site:'shore',place:'home',stats,decided:{oxygen:true}});
+  for(const item of buttons)item.setAttribute('aria-pressed',String(item===b));
+  document.querySelector('#detail').textContent=detail;
+ };
+ return b;
+});
+buttons[0].click();
+function step(){
+ crew.step(env,.1);
+ document.querySelector('section').textContent='실내 '+env.tempC+' °C　 활동량 '+env.activityMET.toFixed(1)+' MET　 호흡 '+crew.state.breathsPerMin.toFixed(1)+'회/분';
+}
+step();setInterval(step,100);
+const face=faceFor(null), expression=createCabinExpression();
+let last=0;
+createFacePanel({container:document.querySelector('#face'),modelUrl:face.url,modelOptions:face.options,style:'surface',
+ getBody:()=>crew.state,onModel:info=>document.querySelector('small').textContent=creditLine(info.credit),
+ getBias:()=>{
+  const now=performance.now()/1000, out={weights:{},fx:{}};
+  expression(crew,out,now,Math.min(.1,now-last));last=now;
+  return out;
+ }});
+</script>
+</html>
