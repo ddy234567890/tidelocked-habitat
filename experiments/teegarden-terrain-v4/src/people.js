@@ -42,7 +42,9 @@ const SUIT_RECHARGE = 2;
 // 대원마다 기본 표정 (얼굴 모델은 하나라서 눈썹·눈·입꼬리 기본값으로 사람을 구별한다)
 // 2026-12-05 사용자: 얼굴이 전부 같아 아쉬움 → 표정 버릇(weights)에 더해 생김새(shape…)도 대원마다 다르게 · skin: 피부색 배율 [R, G, B] (선형, 1 = 원래 모델의 밝은 피부). 밝은 피부부터 아주 짙은 피부까지 고르게
 const FACES = [
-  { weights: { browDownLeft: 0.25, browDownRight: 0.25, mouthPressLeft: 0.3, mouthPressRight: 0.3, shapeJawWide: 0.55, shapeBrowHeavy: 0.7, shapeChinForward: 0.4 }, skin: [0.62, 0.5, 0.42] },
+  // 대원 01 (2026-12-16 사용자: 얼굴이 이상해 보인다): 생김새 변형은 합성 표정을 쓰는 이 얼굴에만 먹어서 턱이 네모나게 부풀었다 → 뺐다.
+  // 이제 대원마다 모델이 달라 구별용 변형이 필요 없다. 늘 화난 듯 보이던 미간 · 다문 입도 은은하게
+  { weights: { browDownLeft: 0.08, browDownRight: 0.08, mouthPressLeft: 0.1, mouthPressRight: 0.1 }, skin: [0.62, 0.5, 0.42] },
   { weights: { browOuterUpLeft: 0.35, eyeSquintRight: 0.2, mouthSmileLeft: 0.15, shapeFaceNarrow: 0.8, shapeFaceLong: 0.45, shapeNoseBig: 0.4 }, skin: [1.05, 1.0, 0.97] },
   { weights: { mouthSmileLeft: 0.35, mouthSmileRight: 0.35, cheekSquintLeft: 0.2, cheekSquintRight: 0.2, shapeFaceWide: 0.7, shapeCheekFull: 0.8, shapeFaceShort: 0.3, shapeNoseSmall: 0.4 }, skin: [0.85, 0.74, 0.58] },
   { weights: { browInnerUp: 0.3, eyeWideLeft: 0.15, eyeWideRight: 0.15, shapeJawNarrow: 0.7, shapeNoseSmall: 0.7, shapeLipsFull: 0.6, shapeChinBack: 0.4 }, skin: [0.32, 0.23, 0.18] },

@@ -13,7 +13,7 @@ const WINCE = { eyeBlinkLeft: 0.2, eyeBlinkRight: 0.16, eyeSquintLeft: 0.4, eyeS
   noseSneerLeft: 0.45, noseSneerRight: 0.45, mouthUpperUpLeft: 0.4, mouthUpperUpRight: 0.4, mouthStretchLeft: 0.35, mouthStretchRight: 0.35, jawOpen: -0.1 };
 const TIRED = { browDownLeft: 0.3, browDownRight: 0.3, eyeSquintLeft: 0.35, eyeSquintRight: 0.35, jawOpen: 0.15, browInnerUp: 0.2 };
 const FACES = [   // people.js FACES (대원별 표정 버릇)
-  { browDownLeft: 0.25, browDownRight: 0.25, mouthPressLeft: 0.3, mouthPressRight: 0.3 },
+  { browDownLeft: 0.08, browDownRight: 0.08, mouthPressLeft: 0.1, mouthPressRight: 0.1 },
   { browOuterUpLeft: 0.35, eyeSquintRight: 0.2, mouthSmileLeft: 0.15 },
   { mouthSmileLeft: 0.35, mouthSmileRight: 0.35, cheekSquintLeft: 0.2, cheekSquintRight: 0.2 },
   { browInnerUp: 0.3, eyeWideLeft: 0.15, eyeWideRight: 0.15 },
