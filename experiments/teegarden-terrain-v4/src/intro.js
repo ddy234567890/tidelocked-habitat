@@ -129,7 +129,7 @@ function typeLines(items, onDone, startAt = 0) {
     });
     chars.forEach((char, i) => {
       at += SAY_MS * (char === ' ' ? 1.4 : /[.,!?·]/.test(char) ? 3 : 1);
-      later(at, () => { el.textContent = chars.slice(0, i + 1).join(''); window.sfx?.chirp?.(char); });
+      later(at, () => { el.textContent = chars.slice(0, i + 1).join(''); if (!brief.classList.contains('hx-offline')) window.sfx?.chirp?.(char); });
     });
     at += n === 0 ? 320 : 220;
     later(at, () => el.classList.remove('typing'));
@@ -252,6 +252,8 @@ function showPicks(picks = []) {
 
 /** 브리핑 글과 주차 탭을 채운다. 탭은 지금까지 온 주차(reached)까지만 만든다 */
 function fillBrief(week, texts, reached, onTab, picks) {
+  const offline = week.week === 5 && document.body.classList.contains('hx-armed');
+  brief.classList.toggle('hx-offline', offline);
   showPicks(picks);
   if (week.week === 1) {
     pages = lecture.pages; page = 0;
@@ -259,7 +261,8 @@ function fillBrief(week, texts, reached, onTab, picks) {
     if (!brief.hidden) showPage(0);
   } else {
     pages = null; stopMotion(); hideBoard();
-    $('#brief-bubble').textContent = week.brief;
+    const message = offline ? '발신자 · 게스트\n' + week.brief.split('\n').at(-1) : week.brief;
+    $('#brief-bubble').textContent = message;
     // 2026-12-03 사용자 요청: 말이 너무 많다 → 목표(goal)는 첫마디(brief)와 겹쳐 빼고, 상황 문장은 두 줄까지
     // (넘치면 첫 상황 문장 + 마지막 줄 = 관측 메모가 있으면 그것)
     const shown = texts.filter(Boolean), lines = shown.length > 2 ? [shown[0], shown.at(-1)] : shown;
@@ -268,7 +271,7 @@ function fillBrief(week, texts, reached, onTab, picks) {
     $('#brief-report').replaceChildren();
     if (!reduced && !brief.hidden) { // 2026-12-10: 2주차부터도 타자로 찍는다
       lineEls.forEach(line => line.classList.add('wait')); $('#brief-bubble').textContent = '';
-      typeLines([{ el: $('#brief-bubble'), text: week.brief }, ...lineEls.map((el, i) => ({ el, text: lines[i] }))], null, typeDelay);
+      typeLines([{ el: $('#brief-bubble'), text: message }, ...lineEls.map((el, i) => ({ el, text: lines[i] }))], null, typeDelay);
       typeDelay = 0;
     }
     showPlanetMarks($('#brief-art'), undefined); $('#brief-page').hidden = true;

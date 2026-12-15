@@ -25,6 +25,22 @@ export const isGuest = () => Boolean(window.prologue?.guest) || params.get('gues
 // 판 시작 때 고정해 이번 결말이나 다른 탭에서 생긴 기록은 다음 판부터 반영한다.
 const unlocked = hasCompletedRun();
 let armed = false;
+let responseWeek = 0;
+const currentWeek = () => Number($('#brief-tabs .tab.on')?.textContent.replace(/\D/g, '') || 0);
+
+// 응답한 주엔 화면 잡음만, 다음 주부터 송신자가 바뀐다. 이미 지난 주의 기록은 그대로 둔다.
+function updateEcho() {
+  if (!armed) return;
+  const week = currentWeek(), depth = week - responseWeek;
+  const slot = $('#intro-brief .bx-ori');
+  if (!slot) return;
+  delete slot.dataset.echo;
+  if (depth < 0) return;
+  const level = week >= 5 ? 3 : Math.min(2, depth + 1);
+  document.body.dataset.signalDepth = Math.max(level, Number(document.body.dataset.signalDepth || 0));
+  if (depth > 0) slot.dataset.echo = level === 3 ? 'ORI-07 · 연결 끊김' : '얼굴 대조 · 2명 일치';
+}
+
 export const isArmed = () => Boolean(H) && unlocked && armed;
 export const HIDDEN = H;
 
@@ -83,7 +99,7 @@ export function showSignal() {
       document.removeEventListener('keydown', guard, true);
       resolve({ responded });
     };
-    q('.hx-respond').addEventListener('click', () => { armed = true; document.body.classList.add('hx-armed'); close([S.sent, S.reply], true); });
+    q('.hx-respond').addEventListener('click', () => { armed = true; responseWeek = currentWeek(); updateEcho(); document.body.classList.add('hx-armed'); close([S.sent, S.reply], true); });
     q('.hx-ignore').addEventListener('click', () => close([S.erased], false));
     (async () => {
       await typeInto(q('.hx-tag'), S.tag, 18);
@@ -173,12 +189,16 @@ export async function glitchOri() {
 // 2주차부터는 브리핑 칸(#intro-brief)은 열린 채이고 바깥 화면(#intro)만 숨겼다 보였다 한다 (intro.js openBriefing) → 둘 다 지켜본다
 const introEl = $('#intro'), briefEl = $('#intro-brief');
 if (briefEl && H) {
+  const tabs = $('#brief-tabs');
+  if (tabs) new MutationObserver(updateEcho).observe(tabs, {childList:true});
   const watch = new MutationObserver(onBriefing);
   for (const el of [introEl, briefEl]) if (el) watch.observe(el, { attributes: true, attributeFilter: ['hidden'] });
 }
 function onBriefing() {
-  if (introEl?.hidden || briefEl.hidden || !isGuest() || running) return;
-  const week = Number($('#brief-tabs .tab.on')?.textContent.replace(/\D/g, '') || 0);
+  if (introEl?.hidden || briefEl.hidden || !isGuest()) return;
+  if (armed) { updateEcho(); return; }
+  if (running) return;
+  const week = currentWeek();
   if (week < 2 || handledWeeks.has(week)) return;
   handledWeeks.add(week);
   if (signalDue()) { vanished = true; vanishOri({ withSignal: true }); }

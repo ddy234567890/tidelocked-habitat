@@ -275,7 +275,7 @@ function cue(name) {
   // 사람들이 모두 걸어 나가고(hx-walk), 주황빛으로 가라앉는다(hx-end)
   if (name === 'hx-pulse') { stage.classList.add('hx-pulse'); stage.dataset.endingDim = '1'; }
   if (name === 'hx-count') stage.dataset.endingDim = '2';
-  if (name === 'hx-stars') { stage.classList.remove('hx-pulse'); stage.classList.add('hx-stars'); }
+  if (name === 'hx-stars') { window.sfx?.granted?.(false, .3); stage.classList.remove('hx-pulse'); stage.classList.add('hx-stars'); }
   if (name === 'hx-walk') { stage.dataset.endingDim = '3'; window.people?.order?.('leave', { at: offsetFrom(SKY) }); setTimeout(() => window.people?.evacuate(), reducedMotion ? 0 : 5200); }   // 밤 쪽으로 걸어가다 사라진다
   if (name === 'hx-end') { stage.classList.remove('hx-stars'); stage.classList.add('hx-final'); }
 }
