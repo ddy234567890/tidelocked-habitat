@@ -22,7 +22,7 @@
     label.textContent = playing ? 'BGM ON' : 'BGM OFF';
   }
   function sync() {
-    if (!enabled || document.hidden || document.documentElement.classList.contains('arc-lock')) {
+    if (!enabled || document.hidden) {
       audio.pause();
     } else if (audio.paused) {
       audio.play().catch(() => { if (audio.paused) display(false); });
@@ -50,11 +50,6 @@
     if (event.persisted) { restore(); sync(); }
   });
   document.addEventListener('visibilitychange', sync);
-  let inArchive = false;
-  new MutationObserver(() => {
-    const locked = document.documentElement.classList.contains('arc-lock');
-    if (locked !== inArchive) { inArchive = locked; sync(); }
-  }).observe(document.documentElement, { attributes:true, attributeFilter:['class'] });
   restore();
   sync();
 })();

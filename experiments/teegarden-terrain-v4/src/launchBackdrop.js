@@ -29,32 +29,62 @@ function drawStars(canvas) {
   }
 }
 
-function drawPlanet(canvas) {
-  const context = canvas.getContext('2d');
+const SURFACE_COLORS = [
+  [3, 4, 14], [9, 10, 35], [15, 18, 60], [24, 30, 100],
+  [36, 43, 153], [61, 76, 216], [117, 143, 246], [187, 204, 254],
+];
+
+// 월드 좌표계에 작은 분화구를 배치해 원근에 따라 서로 다른 크기로 보이게 한다.
+const CRATERS = [
+  [-.36, 1.07, .088], [.25, 1.33, .09], [.64, 1.72, .10],
+  [-.95, 1.85, .14], [.1, 2.03, .10], [-.70, 2.5, .18],
+  [1.16, 2.68, .15], [-1.3, 3.3, .21], [.88, 3.7, .18],
+];
+
+function heightAt(x, z) {
+  let height = .4 * Math.sin(x * 4 + Math.sin(z * 3)) * Math.sin(z * 5)
+    + .18 * Math.sin(x * 15 - z * 12) + .07 * Math.sin(x * 46 + z * 39);
+  for (const [cx, cz, radius] of CRATERS) {
+    if (Math.abs(z - cz) > radius * 1.3 || Math.abs(x - cx) > radius * 1.3) continue;
+    const d = Math.hypot(x - cx, z - cz) / radius;
+    height += .36 * Math.max(0, 1 - Math.abs(d - .94) * 4)
+      - .51 * Math.max(0, 1 - d * d);
+  }
+  return height;
+}
+
+function drawSurface(canvas) {
+  const ctx = canvas.getContext('2d');
   const { width, height } = canvas;
-  const image = context.createImageData(width, height);
-  const radius = width * .475;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const nx = (x - width / 2) / radius;
-      const ny = (y - height / 2) / radius;
-      const distance = nx * nx + ny * ny;
-      if (distance > 1) continue;
-      const nz = Math.sqrt(1 - distance);
-      const light = Math.max(0, -.7 * nx - .48 * ny + .28 * nz);
-      const terrain = Math.sin(12 * ny + 2 * Math.sin(9 * nx) + 3 * nz) * .08
-        + Math.sin(32 * nx + 17 * ny) * .03;
+  const image = ctx.createImageData(width, height);
+  for (let x = 0; x < width; x++) {
+    const u = (x / width - .5) * 2;
+    const horizon = height * (.17 + .055 * u * u)
+      + 2.8 * Math.sin(u * 19) + 1.2 * Math.sin(u * 48) + .6 * Math.sin(u * 110);
+    for (let y = 0; y < height; y++) {
+      const depth = (y - horizon) / height;
+      if (depth < -.036) continue;
       const dither = BAYER[(y % 4) * 4 + x % 4] / 16;
-      const shade = Math.max(0, Math.floor((light * (.67 + terrain) + dither * .12) * 8));
-      const rim = Math.max(0, 1 - nz * 8) * light;
+      let brightness;
+      if (depth < 0) {
+        brightness = 5.5 + depth * 145 + dither;
+      } else {
+        const z = .62 / (depth + .11);
+        const wx = u * z * .85;
+        const altitude = heightAt(wx, z);
+        const slope = (altitude - heightAt(wx - .014, z + .018)) * 8;
+        const haze = Math.exp(-depth * 12);
+        brightness = 1.75 + 2.1 * haze + (slope * 2 + altitude * .9) * (1 - haze * .65) + dither;
+      }
+      const [r, g, b] = SURFACE_COLORS[Math.min(7, Math.max(0, Math.floor(brightness)))];
       const i = (y * width + x) * 4;
-      image.data[i] = 5 + shade * 6 + rim * 30;
-      image.data[i + 1] = 7 + shade * 8 + rim * 39;
-      image.data[i + 2] = 19 + shade * 16 + rim * 66;
-      image.data[i + 3] = 255;
+      image.data[i] = r;
+      image.data[i + 1] = g;
+      image.data[i + 2] = b;
+      image.data[i + 3] = depth >= 0 ? 255 : Math.round(155 * (1 + depth / .036));
     }
   }
-  context.putImageData(image, 0, 0);
+  ctx.putImageData(image, 0, 0);
 }
 
 export function mountLaunchBackdrop() {
@@ -63,10 +93,10 @@ export function mountLaunchBackdrop() {
   backdrop.setAttribute('aria-hidden', 'true');
 
   const stars = pixelCanvas(840, 480, 'launch-stars');
-  const planet = pixelCanvas(272, 272, 'launch-planet');
+  const surface = pixelCanvas(640, 230, 'launch-surface');
   drawStars(stars);
-  drawPlanet(planet);
-  backdrop.append(stars, planet);
+  drawSurface(surface);
+  backdrop.append(stars, surface);
   document.body.append(backdrop);
   return backdrop;
 }

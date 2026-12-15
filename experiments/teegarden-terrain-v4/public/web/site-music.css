@@ -14,6 +14,7 @@
 #site-music i:nth-child(3){animation-delay:-.23s}
 #site-music i:nth-child(4){animation-delay:-.6s}
 @keyframes site-level{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
-.arc-lock #site-music{display:none}
+.arc-lock #site-music{top:max(70px,calc(env(safe-area-inset-top) + 56px));right:28px}
+@media(max-width:820px){.arc-lock #site-music{top:max(58px,calc(env(safe-area-inset-top) + 48px));right:12px}}
 @media(max-width:820px){#site-music{top:max(14px,env(safe-area-inset-top));right:14px;min-width:94px;padding:7px 8px}}
 @media(max-width:360px){.ftabs a{padding-left:9px;padding-right:17px}}
