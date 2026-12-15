@@ -268,8 +268,11 @@ main :is(h1,h2,p,td,dd,.what,.cred li,.log li span,.log .src){text-wrap:balance}
 </style>
 <link rel="stylesheet" href="./web/site-music.css">
 <script defer src="./web/site-music.js"></script>
+<link rel="stylesheet" href="./web/use-guide.css">
+<script type="module" src="./web/use-guide.js"></script>
 </head>
 <body>
+<button class="use-link" type="button" data-use-guide aria-haspopup="dialog">이용 안내</button>
 <audio id="site-track" src="./web/Distant_Light_Clean_Surf.mp3" loop preload="none"></audio>
 <button type="button" id="site-music" aria-label="배경음악" aria-pressed="false">
   <span class="levels" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>BGM OFF</span>
@@ -286,7 +289,7 @@ main :is(h1,h2,p,td,dd,.what,.cred li,.log li span,.log .src){text-wrap:balance}
 
   <section class="blk" id="data">
     <h2>행성 자료</h2>
-    <p class="lead">공전 주기는 관측 자료에서, 낮과&nbsp;밤의&nbsp;기온은 기후&nbsp;모델에서 가져왔다.<br>기지 운영 규칙은 팀이 정했다.</p>
+    <p class="lead">공전 주기는 관측 자료에서, 낮과&nbsp;밤의&nbsp;기온은 기후&nbsp;모델에서 가져왔다.<br>기지 운영과 대원 상태, 생존 판정은 게임용 설정이다.</p>
     <div class="tbl hud"><div class="sc"><table>
       <thead><tr><th>자료</th><th>반영 항목</th><th>보기</th></tr></thead>
       <tbody>

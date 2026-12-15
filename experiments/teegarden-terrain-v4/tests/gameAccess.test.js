@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { nickError } from '../public/web/nick-filter.js';
 import { canPlay } from '../src/gameAccess.js';
 
 const home = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
@@ -18,3 +19,7 @@ for (const device of [
 assert.equal(canPlay(pc, () => false), false);
 assert.equal(canPlay(pc, () => true), false);
 console.log('PASS PC-only game entry');
+
+for (const name of ['홍길동', '주여원', 'ORI7777', '게스트']) assert.equal(nickError(name), '');
+for (const name of ['01012345678','0101234','2000년0101','name@abc','010가1234','씨1발','f1uck','sh1t']) assert.ok(nickError(name));
+console.log('PASS public name checks');

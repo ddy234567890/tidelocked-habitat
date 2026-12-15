@@ -1,7 +1,4 @@
-// 엔딩 → 인스타 공동 계정에 결과 카드 올리기 (2026-12-12 사용자 요청: 매번 바로 · 체크박스로 동의 · 임시 카드)
-// 보낼 곳은 public/insta/config.json 의 endpoint (Cloudflare Worker, insta-server/README.md). 비어 있으면 상자를 숨긴다.
-// 인스타 열쇠는 서버에만 있다. 여기서는 카드 이미지(JPEG)와 결말 번호 · 이름 · 제목 · 행성만 보낸다 (닉네임 같은 개인정보는 보내지 않는다).
-
+// 미리보기에서 게시를 확인하면 이름이 들어간 카드와 게시물 정보를 전송한다.
 const CONFIG_URL = './insta/config.json';
 let config;
 

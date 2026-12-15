@@ -551,11 +551,17 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
         <button type="button" class="ending-space ending-log-open" id="ending-log-open">설계 리포트 ▸</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
         <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
-        <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 기록 남기기 ▸</button>
+        <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 바로 공개 ▸</button>
         <div class="ending-insta" hidden>
-          <label class="ei-ok"><input type="checkbox" id="ending-insta-ok"> 인스타 공동 계정에 내 결과 올리기</label>
-          <button type="button" class="ending-space" id="ending-insta-post" disabled>올리기</button>
-          <small class="ei-hint"></small>
+          <button type="button" class="ending-space" id="ending-insta-preview">인스타 게시 미리보기 ▸</button>
+          <dialog aria-labelledby="ei-title" class="ei-dialog">
+            <small class="signal-bar">ORI-07　/　TRANSMISSION</small>
+            <h3 id="ei-title">인스타그램 공개 확인</h3>
+            <img alt="게시할 탐사 결과 카드">
+            <p class="ei-hint"></p>
+            <button class="ending-space" type="button" id="ei-cancel" autofocus>취소</button>
+            <button class="ending-space" type="button" id="ending-insta-post">공개 게시</button>
+          </dialog>
         </div>
       </div>
     </div>`;
@@ -634,38 +640,65 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
     root.querySelector('.ending-insta').remove();
   } else {
     root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
-    // 인스타 공동 계정에 올리기 (2026-12-12 사용자 요청): 체크박스로 동의한 사람만, 단추를 누르면 바로 올린다. 주소가 없으면 상자를 숨긴다
-    const insta = root.querySelector('.ending-insta'), instaOk = insta.querySelector('#ending-insta-ok'), instaBtn = insta.querySelector('#ending-insta-post');
+    const nick = nickname().trim().slice(0, 10);
+    const insta = root.querySelector('.ending-insta');
+    const previewBtn = insta.querySelector('#ending-insta-preview');
+    const dialog = insta.querySelector('dialog');
+    const image = dialog.querySelector('img');
+    const post = dialog.querySelector('#ending-insta-post');
+    const cancel = dialog.querySelector('#ei-cancel');
+    let cardBlob;
     instaConfig().then(c => {
       if (!c?.endpoint) return;
-      insta.querySelector('.ei-hint').textContent = `@${c.account} 에서 확인할 수 있어요!`;
+      dialog.querySelector('.ei-hint').textContent = `@${c.account}\n${nick ? '‘' + nick + '’ 이름으로' : '이름 없이'} 이 카드를 공개합니다.`;
       insta.hidden = false;
     });
-    instaOk.addEventListener('change', () => { if (!instaBtn.dataset.done) instaBtn.disabled = !instaOk.checked; });
-    instaBtn.addEventListener('click', async () => {
-      if (!instaOk.checked) return;
-      instaBtn.disabled = true; instaOk.disabled = true; instaBtn.textContent = '올리는 중…';
+    cancel.onclick = () => dialog.close();
+    dialog.onclose = () => {
+      URL.revokeObjectURL(image.src);
+      image.removeAttribute('src');
+      cardBlob = null;
+    };
+    previewBtn.onclick = async () => {
+      previewBtn.disabled = true;
       try {
-        // 인스타 카드에는 게임 주소 대신 접속 화면의 연구원 이름을 넣는다 (2026-12-13 사용자 요청: 주소는 안 떠도 된다)
-        const nick = nickname().trim().slice(0, 10);
-        const blob = await makeCard({ code, final, values: story.report.values, lowest }, { researcher: nick, url: '' });
-        if (!blob) throw new Error('card');
-        const { permalink } = await postToInsta(blob, { n: endingInfo(code).n, name: endingInfo(code).name, title: final.title, planet: PLANET.name ?? 'Teegarden', nick });
-        instaBtn.dataset.done = '1';
+        cardBlob = await makeCard({ code, final, values: story.report.values, lowest }, { researcher: nick, url: '' });
+        if (!cardBlob) throw new Error('card');
+        image.src = URL.createObjectURL(cardBlob);
+        await image.decode();
+        post.textContent = '공개 게시';
+        dialog.showModal();
+      } catch {
+        if (image.src) URL.revokeObjectURL(image.src);
+        previewBtn.textContent = '카드 미리보기 재시도';
+      } finally { previewBtn.disabled = false; }
+    };
+    post.onclick = async () => {
+      if (!dialog.open || !cardBlob || post.disabled) return;
+      post.disabled = cancel.disabled = previewBtn.disabled = true;
+      post.textContent = '게시 중…';
+      try {
+        const { permalink } = await postToInsta(cardBlob, { n: endingInfo(code).n, name: endingInfo(code).name, title: final.title, planet: PLANET.name ?? 'Teegarden', nick });
+        dialog.close();
         if (permalink) {
           const link = document.createElement('a');
           link.className = 'ending-space'; link.href = permalink; link.target = '_blank'; link.rel = 'noopener';
           link.textContent = '인스타에서 보기 ▸';
-          instaBtn.replaceWith(link);
-        } else instaBtn.textContent = '올렸어요';
+          previewBtn.replaceWith(link);
+        } else previewBtn.textContent = '게시 완료';
       } catch (error) {
-        instaOk.disabled = false; instaBtn.disabled = false;
-        instaBtn.textContent = error?.message === 'daily-limit' ? '오늘은 더 올릴 수 없어요' : '올리지 못했어요 · 다시 올리기';
+        post.disabled = cancel.disabled = previewBtn.disabled = false;
+        post.textContent = error?.message === 'daily-limit' ? '오늘 게시 한도 초과' : '다시 게시';
+        if (!dialog.open) previewBtn.textContent = '게시 실패 · 미리보기';
       }
-    });
+    };
     // 엔딩 아카이브 (2026-12-06 사용자 요청): 이번 판 기록을 공개 아카이브(우주의 결과 카드 은하)에 남긴다. 주소가 없으면 단추를 숨긴다
     const archiveBtn = root.querySelector('#ending-archive');
-    archiveConfig().then(c => { if (c?.endpoint) archiveBtn.hidden = false; });
+    archiveConfig().then(c => {
+      if (!c?.endpoint) return;
+      archiveBtn.textContent = `아카이브에 바로 공개 · ${nick || '익명'} ▸`;
+      archiveBtn.hidden = false;
+    });
     archiveBtn.addEventListener('click', async () => {
       archiveBtn.disabled = true; archiveBtn.textContent = '기록 보내는 중…';
       try {
@@ -783,8 +816,6 @@ async function shareCard(button, r) {
   button.textContent = '이미지를 저장했어요'; setTimeout(() => { button.textContent = old; }, 2400);
 }
 
-// 기록 남기기 (2026-12-09): 결과 카드를 팀 인스타그램에 올린다 (src/instaPost.js → 구글 Apps Script → 인스타 API).
-// 실수로 올라가지 않게 두 번 누르게 한다: 처음 누르면 안내, 한 번 더 누르면 업로드. 한 판에 한 번만 올릴 수 있다.
 function cardInfo(r) {
   return {
     planetName: PLANET.name ?? 'Teegarden', code: endingInfo(r.code), title: r.final.title, line: r.final.line,

@@ -1,0 +1,53 @@
+/* 조종석 창의 잘린 모서리와 신호 표시줄을 시작·게시 화면에서 공유한다. */
+#launch-check,.ei-dialog{
+  --cut:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);
+  margin:auto;padding:0;clip-path:var(--cut);isolation:isolate;
+  border:1px solid transparent;
+  background:repeating-linear-gradient(0deg,#4987ff08 0 1px,transparent 1px 4px) padding-box,
+    linear-gradient(145deg,#0a1b42,#03091b 65%) padding-box,
+    linear-gradient(130deg,#9bcaff,#326bd0 24%,#143369 60%,#79bcff) border-box;
+  box-shadow:inset 0 0 40px #3d8bff1f;
+  color:var(--k-text);font:16px/1.6 var(--font);word-break:keep-all;text-shadow:none;
+  max-height:92vh;overflow:auto;scrollbar-color:#295692 #02040c;
+}
+#launch-check::before,.ei-dialog::before,#launch-check::after,.ei-dialog::after{
+  content:"";width:32px;height:1px;position:absolute;background:#83bdff;transform:rotate(-45deg);pointer-events:none;
+}
+#launch-check::before,.ei-dialog::before{top:10px;left:-6px;z-index:1}
+#launch-check::after,.ei-dialog::after{bottom:10px;right:-6px}
+.signal-bar{
+  display:flex;align-items:center;gap:12px;padding:10px 24px 10px 32px;
+  background:linear-gradient(90deg,#2362b975,#17377633);color:#b7daff;
+  font:13px/1.4 var(--ck-mono);letter-spacing:.13em;
+}
+.signal-bar::before{content:"";width:6px;height:6px;background:var(--k-hi);box-shadow:0 0 8px #549fff}
+.signal-bar::after{content:"";width:44px;height:9px;margin-left:auto;transform:skewX(-24deg);background:repeating-linear-gradient(90deg,#8fc1ff99 0 5px,transparent 5px 9px)}
+#launch-check{width:min(740px,92vw)}
+#launch-check::backdrop{
+  background:radial-gradient(ellipse 92vw 78vh at 50% 160%,#020612 0 94%,#061431 99.7%,#23549e 100%,#0f2a5e66 100.6%,transparent 106%),
+    radial-gradient(circle,#83b6fa85 .8px,transparent 1px) 15px 8px/137px 151px,
+    radial-gradient(circle,#5683ef80 .7px,transparent 1px) 40px 30px/89px 61px,
+    radial-gradient(ellipse at center,#0a214b,#02040c 75%);
+}
+.launch-body{position:relative;display:grid;grid-template-columns:36% 1fr;align-items:center;gap:clamp(22px,3vw,44px);padding:clamp(24px,4vw,44px)}
+.ori-scope{position:relative;display:grid;place-items:center;aspect-ratio:1;border:1px dashed #457be1a6;border-radius:50%;background:radial-gradient(circle,#19459085,transparent 70%)}
+.ori-scope::before,.ori-scope::after{content:"";position:absolute;border-radius:50%}
+.ori-scope::before{inset:7%;border:1px solid #3263ac;border-right-color:#8fc1ff;border-left-color:#8fc1ff}
+.ori-scope::after{inset:-5%;background:repeating-conic-gradient(#5186d9 0 1deg,transparent 1deg 6deg);mask:radial-gradient(closest-side,transparent 96%,black 97%)}
+.ori-scope img{width:60%;filter:drop-shadow(0 0 16px #307aff77);opacity:.88;mask:repeating-linear-gradient(0deg,#000b 0 1px,black 1px 3px)}
+#launch-check h1{margin:0 0 18px;color:#f2ebdb;font:normal 30px/1.25 var(--font)}
+#launch-check p{margin:0;padding:14px 0;border-top:1px solid #25416e;color:#afc5e8;text-wrap:pretty}
+#launch-check b{display:block;margin-bottom:4px;font-weight:400;color:var(--k-hi);border-left:2px solid currentColor;padding-left:9px}
+#launch-check #launch-safety b{color:#ffb875}
+#launch-check button,#ending-insta-post{
+  font:inherit;cursor:var(--cur-pointer,pointer);border:1px solid #689fee;color:#edf5ff;
+  background:linear-gradient(100deg,#103477,#194eac);clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
+}
+#launch-check button{width:100%;margin-top:10px;padding:11px}
+#launch-check button:is(:focus-visible,:hover),#ending-insta-post:is(:focus-visible,:hover){background:#245fc3;box-shadow:inset 0 0 0 2px #96ceff}
+@media(max-width:720px){
+  .launch-body{grid-template-columns:1fr;padding:24px}
+  .ori-scope{display:none}
+  #launch-check{width:min(448px,94vw)}
+  .signal-bar{font-size:11px;padding-inline:24px}
+}

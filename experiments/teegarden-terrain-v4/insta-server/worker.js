@@ -7,7 +7,7 @@
 //
 // 장난 방지: 허용한 사이트(ALLOWED_ORIGINS)에서 온 요청만 받는다 · JPEG 3MB 이하만 · 하루 DAILY_CAP 개까지 ·
 // 게시 글은 서버가 정해진 틀로 만든다 (보낸 글자에서 @ # 주소는 지운다)
-import { isBadNick } from '../public/web/nick-filter.js'; // 접속 화면과 같은 금칙어 목록: 걸리면 이름 없이 올린다
+import { nickError } from '../public/web/nick-filter.js'; // 접속 화면과 같은 금칙어 목록: 카드 이미지에도 이름이 있어 게시 자체를 막는다
 
 const MAX_BYTES = 3_000_000;
 
@@ -85,7 +85,8 @@ function readCard(header) {
   try { raw = JSON.parse(decodeURIComponent(header || '')); } catch { throw new Error('card'); }
   const n = Number(raw.n);
   if (!Number.isInteger(n) || n < 1 || n > 5) throw new Error('card');
-  return { n, name: clean(raw.name, 20), title: clean(raw.title, 60), planet: clean(raw.planet, 30), nick: isBadNick(raw.nick) ? '' : clean(raw.nick, 10) };
+  if (raw.nick && nickError(raw.nick)) throw new Error('nick');
+  return { n, name: clean(raw.name, 20), title: clean(raw.title, 60), planet: clean(raw.planet, 30), nick: clean(raw.nick, 10) };
 }
 
 function caption(card, env) {

@@ -22,5 +22,15 @@ export function isBadNick(name) {
   const raw = String(name ?? '').toLowerCase().replace(/\s+/g, '');
   const ko = raw.replace(/[^가-힣]/g, '');                         // 숫자 · 영문을 빼고 한글만 이어 붙여 본다
   const en = raw.replace(/[0-9]/g, d => LEET[d] ?? '').replace(/[^a-z]/g, '');
-  return KO.some(w => ko.includes(w)) || EN.some(w => en.includes(w));
+  const letters = raw.replace(/[^a-z]/g, '');
+  return KO.some(w => ko.includes(w)) || EN.some(w => en.includes(w) || letters.includes(w));
+}
+
+// 실명과 짧은 호출 번호는 허용한다. 연락처·생년월일·학번 형태의 긴 숫자는 분리 입력도 차단한다.
+export function nickError(name) {
+  const value = String(name ?? '').trim();
+  if (value.replace(/\D/g, '').length >= 6 || /[@+]|https?:|www\./i.test(value)) return '연락처·생년월일 입력은 자제해 주세요. 숫자는 5개까지 가능해요.';
+  if (!/^[가-힣A-Za-z0-9]{2,10}$/.test(value)) return '한글·영문·숫자 2~10자로 입력하세요.';
+  if (isBadNick(value)) return '욕설이나 비하 표현은 사용할 수 없습니다.';
+  return '';
 }

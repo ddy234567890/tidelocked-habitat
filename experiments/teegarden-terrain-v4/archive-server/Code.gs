@@ -29,9 +29,9 @@ function json_(obj) {
 }
 function cleanNick_(s) {
   s = String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 10);
-  if (!s) return '익명';
+  if (!/^[가-힣A-Za-z0-9]{2,10}$/.test(s) || s.replace(/\D/g, '').length >= 6) return '익명';
   const low = s.toLowerCase();
-  return BANNED.some(w => low.includes(w)) ? '익명' : s;
+  return BANNED.some(w => low.includes(w) || low.replace(/[0-9]/g, '').includes(w)) ? '익명' : s;
 }
 
 function doPost(e) {

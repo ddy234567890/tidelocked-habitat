@@ -1,8 +1,6 @@
-// 엔딩 → 엔딩 아카이브로 이번 판 기록 보내기 (2026-12-06 사용자 요청)
-// 보낼 곳은 public/archive/config.json 의 endpoint (구글 시트 Apps Script 웹 앱, archive-server/README.md).
-// 비어 있으면 단추를 숨긴다. 개인정보는 보내지 않는다: 접속 화면의 닉네임 · 행성 · 고른 선지 · 결말 판정만.
 import { archiveRecord } from './archiveRecord.js';
 
+// 공개 버튼을 누르면 이름, 선택, 판정, 자원과 게임 장면을 전송한다.
 const CONFIG_URL = './archive/config.json';
 let config;
 

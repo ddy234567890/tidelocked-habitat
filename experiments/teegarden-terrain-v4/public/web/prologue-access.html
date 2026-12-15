@@ -52,6 +52,8 @@ body.loginOn #login{opacity:1;visibility:visible}
 #nick:focus{outline:none;border-color:var(--hi);box-shadow:var(--glow)}
 #nick::placeholder{color:#1A2E66}
 #go{height:48px}
+#login{max-height:90vh;overflow:auto}
+#name-help{color:#869dc4;text-shadow:none;font:14px/1.65 "NeoDunggeunmo","UniPix",monospace;margin:10px 0 0;word-break:keep-all;text-wrap:balance}
 #err{min-height:24px;margin-top:4px}
 #err:not(:empty)::before{content:"! ";color:var(--acc)}
 #guest{margin-top:6px;width:100%}
@@ -282,7 +284,7 @@ html:active,html :active{cursor:var(--cur-click)}
 button:disabled:active{cursor:var(--cur-not-allowed)}
 </style>
 <script src="cursor-glow.js" defer></script>
-<script type="module">import { isBadNick } from './nick-filter.js'; window.isBadNick = isBadNick;</script>
+<script type="module">import { nickError } from './nick-filter.js'; window.nickError = nickError;</script>
 </head>
 <body>
 <canvas id="gl" aria-label="관측 영상. 드래그로 시점을 돌릴 수 있다. 같은 정보는 기록 창과 천체 표시에 글로 제공된다."></canvas>
@@ -305,11 +307,12 @@ button:disabled:active{cursor:var(--cur-not-allowed)}
     <form id="form" autocomplete="off" novalidate>
       <label for="nick"><span class="en">OBSERVER ID</span> · 연구원 이름</label>
       <div class="inrow">
-        <input id="nick" maxlength="10" spellcheck="false" placeholder="이름 입력" aria-describedby="err">
+        <input id="nick" spellcheck="false" placeholder="이름 또는 별명" aria-describedby="name-help err">
         <button id="go" class="main" type="submit">접속</button>
       </div>
+      <p id="name-help">실명도 가능해요. 연락처·생년월일·욕설은 자제해 주세요.<br>아카이브나 인스타에 공개하면 이 이름이 함께 올라가요.</p>
       <div id="err" role="alert"></div>
-      <button id="guest" type="button">게스트 열람</button>
+      <button id="guest" type="button">게스트 접속</button>
     </form>
     <div id="seq" aria-live="polite" hidden></div>
   </div>
@@ -707,14 +710,15 @@ async function enterLogin(){ // 프롤로그 종료·건너뛰기·접속 종료
 window.PrologueLogin={start:enterLogin};
 addEventListener('prologue:ended',enterLogin);addEventListener('prologue:skip',enterLogin);
 
-const NICK=/^[가-힣A-Za-z0-9]{2,10}$/;
+
 let composing=false;$('#nick').addEventListener('compositionstart',()=>composing=true);$('#nick').addEventListener('compositionend',()=>composing=false);
 $('#nick').addEventListener('input',()=>{$('#err').textContent='';});
 $('#form').addEventListener('submit',e=>{e.preventDefault();if(composing||st.phase!=='login')return;
   const v=$('#nick').value.trim(),fail=m=>{$('#err').textContent=m;$('#nick').focus();};
-  if(!v)return fail('이름이 입력되지 않았다. 열람만 하려면 게스트 접속을 선택하라.');
-  if(!NICK.test(v))return fail(v.length<2?'이름은 2자 이상이어야 한다.':'한글, 영문, 숫자 10자 이내로 입력하라.');
-  if(window.isBadNick?.(v))return fail('사용할 수 없는 단어가 들어 있다. 다른 이름을 입력하라.'); // nick-filter.js (2026-12-13)
+  if(!v)return fail('이름을 입력하거나 게스트로 접속하세요.');
+  if(!window.nickError)return fail('이름 확인 중입니다. 잠시 후 다시 시도하세요.');
+  const reason=window.nickError(v);
+  if(reason)return fail(reason);
   connect(v);});
 $('#guest').addEventListener('click',()=>connect('게스트',true));
 async function connect(name,guest=false){

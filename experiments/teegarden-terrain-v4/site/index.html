@@ -85,8 +85,11 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
 </script>
 <link rel="stylesheet" href="./web/site-music.css">
 <script defer src="./web/site-music.js"></script>
+<link rel="stylesheet" href="./web/use-guide.css">
+<script type="module" src="./web/use-guide.js"></script>
 </head>
 <body>
+<button class="use-link" type="button" data-use-guide aria-haspopup="dialog">이용 안내</button>
 <audio id="site-track" src="./web/Distant_Light_Clean_Surf.mp3" loop preload="none"></audio>
 <button type="button" id="site-music" aria-label="배경음악" aria-pressed="false">
   <span class="levels" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>BGM OFF</span>
@@ -139,6 +142,7 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
         </g>
        </svg></h1>
       <div class="acts"><a class="btn go" data-game role="link" tabindex="0" aria-disabled="true">게임 시작</a><a class="btn" href="#archive">결과 아카이브</a></div>
+      <small class="pc-note">PC 전용 · 마우스와 키보드 권장</small>
     </div>
   </div>
   <p class="cap" data-type><span class="t">바다에 잠긴 지구를 떠나 새 행성으로 갑니다. 이주민보다 5주 먼저 도착한 연구원이 되어, 모두가 살 수 있는 기지를 마련하세요.</span></p>
@@ -271,7 +275,7 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
 </style>
 <section id="sunk" aria-label="실제 데이터">
   <div class="truth" aria-labelledby="truthLead">
-    <div class="lead rv"><span class="badge">실제 데이터 기반</span><h2 id="truthLead">이제 만날 두 행성은 실제로 관측된 행성이에요</h2><p>게임 속 숫자는 아래 자료에서 가져왔어요.</p></div>
+    <div class="lead rv"><span class="badge">실제 데이터 기반</span><h2 id="truthLead">이제 만날 두 행성은 실제로 관측된 행성이에요</h2><p>행성 정보는 관측 자료와 기후 모델을 참고했어요.<br>기지 운영과 생존 판정은 게임용 설정이에요.</p></div>
     <div class="srcs">
       <a class="rv" href="https://exoplanetarchive.ipac.caltech.edu/overview/Teegarden" target="_blank" rel="noopener">
         <small>NASA · 미국 항공우주국</small><h3>NASA 외계행성 아카이브</h3>
@@ -373,6 +377,7 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
     </dl>
     <p class="made">팀이 디자인한 로봇 · 3D 모델 Meshy AI · 게임 속 홀로그램 그대로</p>
     <a class="btn go" data-game role="link" tabindex="0" aria-disabled="true">게임 시작</a>
+    <small class="pc-note">PC 전용 · 마우스와 키보드 권장</small>
   </div>
 </section>
 
