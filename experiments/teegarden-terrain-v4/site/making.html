@@ -90,33 +90,80 @@ main>header p{margin-top:16px;max-width:42em;color:var(--t2)}
 .tbl thead th{font-size:12px;letter-spacing:.08em;color:var(--t3);border-bottom-color:var(--k2)}
 .tbl td{color:var(--t2)}.tbl td:first-child{color:var(--t1)}.tbl td small{display:block;color:var(--t3);font-size:12px}
 .tbl a{color:var(--t2);text-underline-offset:3px}.tbl a:hover{color:var(--t1)}
-.cred{margin-top:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.cred section{border:1px solid var(--k2);background:rgba(0,0,8,.88);padding:18px 20px}
-.cred h3{font-weight:normal;font-size:13px;letter-spacing:.1em;color:var(--t3);margin-bottom:10px}
-.cred ul{list-style:none;font-size:14px;line-height:1.75}.cred li{color:var(--t1)}.cred li span{color:var(--t3);font-size:12px;margin-left:6px}
+/* ===== 홀로그램 정보 상자 (2026-12-16 사용자 레퍼런스): 모서리 두 곳을 깎은 유리판 + 빛나는 테두리 + 꺾쇠. 소개 페이지 색 · 글꼴 그대로 ===== */
+.hud,.idc{--c0:14px;position:relative;isolation:isolate}
+.hud{border:0!important;background:none!important;filter:drop-shadow(0 0 8px rgba(63,85,242,.3))}
+.hud::before,.hud::after,.idc::before,.idc::after,.idc .sh{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;--c:var(--c0);
+  clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+.hud::before{background:linear-gradient(135deg,var(--k4),var(--k3) 12%,var(--k2) 40%,#141C62 70%,var(--k3))}
+.hud::after,.idc::after{inset:1px;--c:calc(var(--c0) - .59px)}
+.hud::after{background:repeating-linear-gradient(0deg,rgba(127,162,250,.035) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(9,14,54,.93),rgba(1,3,16,.95) 40%)}
+.hb{position:absolute;inset:-4px;pointer-events:none;z-index:2;
+  background:linear-gradient(var(--k4),var(--k4)) right top/18px 2px no-repeat,linear-gradient(var(--k4),var(--k4)) right top/2px 18px no-repeat,
+    linear-gradient(var(--k4),var(--k4)) left bottom/18px 2px no-repeat,linear-gradient(var(--k4),var(--k4)) left bottom/2px 18px no-repeat}
+.tbl{overflow:visible!important}.tbl .sc{overflow-x:auto}
+.cred{margin-top:26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.cred section{padding:18px 22px 20px}
+.cred h3{display:flex;align-items:center;gap:10px;font-weight:normal;font-size:13px;letter-spacing:.1em;color:var(--t2);margin-bottom:12px}
+.cred h3::before{content:attr(data-k);font-size:11px;letter-spacing:.08em;color:var(--k4);border:1px solid var(--k2);background:rgba(35,40,168,.25);padding:2px 7px}
+.cred h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--k2),transparent)}
+.cred ul{list-style:none;font-size:14px;line-height:1.75}.cred li{position:relative;padding-left:16px;color:var(--t1)}
+.cred li::before{content:"";position:absolute;left:0;top:.72em;width:5px;height:5px;border:1px solid var(--k3)}
+.cred li span{color:var(--t3);font-size:12px;margin-left:6px}
 .cred a{color:inherit;text-underline-offset:3px}
-.cred .team{grid-column:1 / -1}
-/* 연구원 출입증 (2026-12-16): 목걸이 줄 · 소속 띠 · 픽셀 사진 칸 · 이름 · 담당 · 번호 · 바코드. 연구소장은 주황 띠 */
-.ids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:40px}
-.idc{position:relative;background:linear-gradient(180deg,#05082A,#02040F);border:1px solid var(--k2);padding:26px 16px 14px;box-shadow:0 10px 24px -14px rgba(63,85,242,.6);
-  transform-origin:50% -34px;animation:sway 7s ease-in-out infinite}
+.cred .team{grid-column:1 / -1;padding:0}
+.cred .team>h3{margin-bottom:0}
+
+/* 연구원 출입증: 목걸이 고리 · 소속 띠(행성 표시) · 둥근 사진 칸(도는 고리) · 이름 · 담당 · 번호 · 등급 · 출입 허가. 연구소장은 주황 */
+.ids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:52px}
+.idc{--c0:16px;--ac:var(--k4);padding:0 0 14px;color:var(--t2);transform-origin:50% -44px;animation:sway 8s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(63,85,242,.35));transition:filter .3s}
+.idc.dir{--ac:var(--or)}
 .idc:nth-child(2){animation-delay:-2.3s}.idc:nth-child(3){animation-delay:-4.1s}.idc:nth-child(4){animation-delay:-5.6s}
+.idc:hover{filter:drop-shadow(0 0 16px rgba(127,162,250,.55));animation-play-state:paused}
 @keyframes sway{0%,100%{rotate:0deg}50%{rotate:.6deg}}
-.idc::before{content:"";position:absolute;left:50%;top:-34px;height:34px;border-left:1px dashed var(--k3)}
-.idc .hole{position:absolute;left:50%;top:8px;width:30px;height:6px;margin-left:-15px;border:1px solid var(--k3);background:var(--k0)}
-.idc header{display:flex;flex-direction:column;gap:2px;margin:4px -16px 12px;padding:6px 16px;background:var(--k2);color:var(--k5);font-size:10px;letter-spacing:.12em}
-.idc header b{font-weight:normal;font-size:12px;letter-spacing:.2em}.idc.dir header{background:var(--or);color:var(--k0)}
-.idc .ph{position:relative;width:64%;aspect-ratio:24/28;margin:0 auto;border:1px solid var(--k3);background:var(--k1);overflow:hidden}
-.idc .ph::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(127,162,250,.12) 0 1px,transparent 1px 3px);animation:scanA 3.4s linear infinite}
+.idc::before{background:linear-gradient(160deg,var(--k4),var(--k3) 20%,var(--k2) 52%,var(--k3))}
+.idc.dir::before{background:linear-gradient(160deg,var(--or),var(--k3) 24%,var(--k2) 52%,var(--k3))}
+.idc::after{background:radial-gradient(120% 60% at 50% 30%,rgba(63,85,242,.2),transparent 70%),repeating-linear-gradient(0deg,rgba(127,162,250,.04) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(10,16,62,.95),rgba(2,4,20,.97) 60%)}
+.idc .sh{inset:1px;z-index:3;--c:calc(var(--c0) - .59px);background:linear-gradient(115deg,transparent 42%,rgba(127,162,250,.13) 50%,transparent 58%) 0 0/260% 100% no-repeat;animation:shine 7s ease-in-out infinite;mix-blend-mode:screen}
+.idc:nth-child(2) .sh{animation-delay:-1.7s}.idc:nth-child(3) .sh{animation-delay:-3.4s}.idc:nth-child(4) .sh{animation-delay:-5.1s}
+@keyframes shine{0%,55%{background-position:120% 0}85%,100%{background-position:-30% 0}}
+.idc .clip{position:absolute;left:50%;top:-9px;width:34px;height:13px;margin-left:-17px;border:1px solid var(--k3);background:var(--k1);z-index:4}
+.idc .clip::before{content:"";position:absolute;left:50%;bottom:100%;height:40px;border-left:1px dashed var(--k3)}
+.idc .clip::after{content:"";position:absolute;left:50%;top:3px;width:14px;height:3px;margin-left:-7px;background:var(--k0);border:1px solid var(--k2)}
+.idc header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:1px 1px 0;padding:16px 16px 9px;font-size:10px;line-height:1.5;letter-spacing:.14em;color:var(--k5);
+  background:linear-gradient(90deg,rgba(35,40,168,.95),rgba(63,85,242,.55));clip-path:polygon(15px 0,100% 0,100% 100%,0 100%,0 15px)}
+.idc.dir header{background:linear-gradient(90deg,rgba(245,148,71,.95),rgba(245,148,71,.45));color:var(--k0)}
+.idc .emb{flex:none;width:18px;height:18px;border-radius:50%;border:1px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%);box-shadow:0 0 0 3px rgba(0,0,8,.25)}  /* 한쪽만 밝은 행성 = 조석 고정 */
+.idc .kind{display:flex;align-items:center;gap:8px;margin:10px 16px 0;font-size:10px;letter-spacing:.16em;color:var(--ac)}
+.idc .kind::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--ac),transparent);opacity:.6}
+.idc .ph{position:relative;width:68%;aspect-ratio:1;margin:12px auto 0}
+.idc .ph svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.idc .ph circle,.idc .ph path{fill:none;transform-box:view-box;transform-origin:50% 50%}
+.idc .ph .r1{stroke:var(--k2);stroke-width:1;stroke-dasharray:2 3;animation:spin 26s linear infinite}
+.idc .ph .r2{stroke:var(--ac);stroke-width:2.2;stroke-dasharray:150 400;animation:spin 9s linear infinite reverse;filter:drop-shadow(0 0 2px var(--ac))}
+.idc .ph .r3{stroke:var(--k3);stroke-width:.8}
+.idc .ph .tk{stroke:var(--k4);stroke-width:1.4}
+@keyframes spin{to{rotate:360deg}}
+.idc .av{position:absolute;inset:14%;width:72%;height:72%;border-radius:50%;background:var(--k1)}
+.idc .ph::after{content:"";position:absolute;inset:14%;border-radius:50%;background:repeating-linear-gradient(0deg,rgba(127,162,250,.14) 0 1px,transparent 1px 3px);animation:scanA 3.4s linear infinite;pointer-events:none}
 @keyframes scanA{from{background-position:0 0}to{background-position:0 30px}}
-.idc .av{width:100%;height:100%}
-.idc .lv{position:absolute;right:4px;bottom:3px;font-size:10px;color:var(--k5);background:rgba(0,0,8,.7);padding:0 4px}.idc.dir .lv{color:var(--or)}
-.idc .nm{margin-top:12px;text-align:center}.idc .nm b{display:block;font-weight:normal;font-size:24px;color:var(--t1);letter-spacing:.1em;text-shadow:0 0 10px rgba(127,162,250,.45)}
-.idc .nm span{font-size:13px;color:var(--t3)}.idc.dir .nm span{color:var(--or)}
-.idc dl{margin-top:12px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px;border-top:1px solid var(--line);padding-top:10px}
-.idc dt{color:var(--t3)}.idc dd{color:var(--t2)}
-.idc .code{margin-top:12px;height:22px;background:repeating-linear-gradient(90deg,var(--t2) 0 1px,transparent 1px 3px,var(--t2) 3px 5px,transparent 5px 6px,var(--t2) 6px 7px,transparent 7px 10px);opacity:.55}
-@media(max-width:820px){.ids{grid-template-columns:repeat(2,minmax(0,1fr));gap:52px 12px}.idc .nm b{font-size:20px}}
+.idc .nm{margin-top:10px;text-align:center}
+.idc .nm b{display:block;font-weight:normal;font-size:26px;color:var(--t1);letter-spacing:.12em;text-shadow:0 0 12px rgba(127,162,250,.5)}
+.idc .nm span{font-size:13px;color:var(--ac)}
+.idc .fld{margin:12px 16px 0;font-size:12px}
+.idc .fld div{display:grid;grid-template-columns:3.2em 1fr;gap:8px;padding:6px 0;border-top:1px dashed var(--line)}
+.idc .fld dt{color:var(--t3);letter-spacing:.08em}.idc .fld dd{color:var(--t1);line-height:1.55}
+.idc .lvl{display:inline-block;vertical-align:middle;width:54px;height:6px;margin-right:8px;
+  background:repeating-linear-gradient(90deg,transparent 0 9px,var(--k0) 9px 11px),linear-gradient(90deg,var(--ac) calc(var(--n)*20%),var(--k1) 0)}
+.idc footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 16px 0;padding-top:10px;border-top:1px solid var(--k2)}
+.idc .ok{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.08em;color:var(--k4);white-space:nowrap}
+.idc .ok i{width:6px;height:6px;background:var(--ac);box-shadow:0 0 6px var(--ac);animation:sigDot 1.6s steps(2) infinite}
+.idc .code{flex:1;max-width:96px;height:18px;opacity:.6;background:repeating-linear-gradient(90deg,var(--t2) 0 1px,transparent 1px 3px,var(--t2) 3px 5px,transparent 5px 6px,var(--t2) 6px 7px,transparent 7px 10px)}
+@keyframes sigDot{50%{opacity:.25}}
+@media(max-width:820px){.cred{grid-template-columns:minmax(0,1fr)}.ids{grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 12px}
+  .idc header{padding:14px 10px 8px;font-size:9px;letter-spacing:.1em}.idc .kind,.idc .fld,.idc footer{margin-left:10px;margin-right:10px}.idc .kind{font-size:9px;letter-spacing:.1em}
+  .idc .nm b{font-size:20px}.idc .fld{font-size:11px}.idc .fld div{grid-template-columns:minmax(0,1fr);gap:2px}.idc .code{display:none}}
+@media(prefers-reduced-motion:reduce){.idc,.idc .sh,.idc .ph .r1,.idc .ph .r2,.idc .ph::after,.idc .ok i{animation:none}}
 .log{margin-top:22px;border:1px solid var(--k2);background:rgba(0,0,8,.9)}
 .log .bar{display:flex;align-items:center;gap:6px;padding:9px 14px;border-bottom:1px solid var(--k2);font-size:12px;letter-spacing:.12em;color:var(--t3)}
 .log .bar i{width:7px;height:7px;border:1px solid var(--t3)}.log .bar span{margin-left:8px}.log .bar b{margin-left:auto;font-weight:normal;letter-spacing:.04em}
@@ -132,8 +179,12 @@ main>header p{margin-top:16px;max-width:42em;color:var(--t2)}
 .log .src{padding:10px 20px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--t3)}
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 /* 실험실 배경 위에 글이 잘 읽히도록 가운데를 살짝 어둡게 */
-body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 60% 70% at 50% 55%,rgba(0,0,8,.8),rgba(0,0,8,.4) 70%,rgba(0,0,8,.15))}
-@media(max-width:820px){.cred{grid-template-columns:minmax(0,1fr)}.log .sum{grid-template-columns:repeat(2,minmax(0,1fr))}.log .sum div:nth-child(2){border-right:0}.log .sum div:nth-child(-n+2){border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 50% 72% at 50% 46%,rgba(0,0,8,.8),rgba(0,0,8,.42) 70%,rgba(0,0,8,.1))}
+@media(max-width:820px){body::before{background:linear-gradient(rgba(0,0,8,.6),rgba(0,0,8,.6))}}
+/* 배경 위 글자: 어두운 테두리 빛으로 또렷하게 */
+main>header p,.blk>.lead,.blk>h2,.tag,.cred .team>h3{text-shadow:0 0 3px #000008,0 0 10px #000008,0 0 18px #000008}
+main>header h1{text-shadow:0 0 3px #000008,0 0 12px #000008,0 0 14px rgba(127,162,250,.35)}.toc a{background:rgba(0,0,8,.78)}
+@media(max-width:820px){.log .sum{grid-template-columns:repeat(2,minmax(0,1fr))}.log .sum div:nth-child(2){border-right:0}.log .sum div:nth-child(-n+2){border-bottom:1px solid var(--line)}
   .tbl th,.tbl td{padding:10px 12px}.log ol{padding:4px 14px 14px;font-size:12px}.log li.e,.log li.p{grid-template-columns:3.6em 1fr}.ftabs{top:14px}main{padding-top:96px}}
 </style>
 </head>
@@ -151,7 +202,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;bac
   <section class="blk" id="data">
     <h2>사용한 데이터</h2>
     <p class="lead">행성의 숫자는 지어내지 않고 아래 자료에서 가져왔어요. 계산으로 얻은 값은 "모델", 팀이 정한 값은 "설정"으로 나눠 썼어요.</p>
-    <div class="tbl"><table>
+    <div class="tbl hud"><div class="sc"><table>
       <thead><tr><th>자료</th><th>어디에 썼나</th><th>보기</th></tr></thead>
       <tbody>
         <tr><td>NASA 외계행성 아카이브<small>NASA · 관측 자료 모음</small></td><td>두 행성의 받는 빛 · 1년 길이 · 평형 온도 · 별까지 거리</td><td><a href="https://exoplanetarchive.ipac.caltech.edu/overview/Teegarden" target="_blank" rel="noopener">자료 ↗</a></td></tr>
@@ -161,13 +212,13 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;bac
         <tr><td>NASA 생명 유지 기준값 (BVAD)<small>NASA · 우주 생활 설계 기준</small></td><td>한 사람이 하루에 쓰는 산소</td><td>—</td></tr>
         <tr><td>외계행성 후보 70개 표<small>팀이 받은 자료 · 지구형 29 · 슈퍼지구형 41</small></td><td>이주 후보 고르기, 난이도 기준(지구와 닮은 정도)</td><td>—</td></tr>
       </tbody>
-    </table></div>
+    </table></div></div>
   </section>
 
   <section class="blk" id="ai">
     <h2>역할과 AI</h2>
     <p class="lead">역할마다 AI와 함께 일했어요. AI가 낸 결과는 팀이 확인한 뒤에만 넣었고, 무엇을 넣고 뺄지는 모두 팀이 정했어요.</p>
-    <div class="mk-term">
+    <div class="mk-term hud">
       <div class="bar"><i></i><i></i><i></i><span>MAKING://ROLES · 역할과 AI</span></div>
       <div class="mk-flow" id="mkFlow">
       <div><span class="r">스토리 · 플레이</span><span class="wire"></span><span class="tool">Claude<small>Anthropic</small></span><span class="what">세계관과 5주 · 15개 결정 구조, 선지끼리 겹치지 않는지 검사</span></div>
@@ -185,57 +236,61 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;bac
     <h2>크레딧</h2>
     <p class="lead">함께 만든 사람들과, 빌려 쓴 모델 · 글꼴 · 도구예요. 자세한 출처와 라이선스는 저장소의 <a href="https://github.com/ddy234567890/tidelocked-habitat/blob/main/ASSETS.md" target="_blank" rel="noopener" style="color:var(--t1)">ASSETS.md</a>에 파일마다 적어 두었어요.</p>
     <div class="cred">
-      <section class="team"><h3>연구진 · 출입증</h3><div class="ids">
-        <article class="idc dir" aria-label="민세희 연구소장">
-          <i class="hole" aria-hidden="true"></i>
-          <header><span>TIDELOCKED HABITAT LAB</span><b>DIRECTOR</b></header>
-          <div class="ph"><canvas class="px av" width="24" height="28" data-seed="3" aria-hidden="true"></canvas><span class="lv">등급 A</span></div>
+      <section class="team"><h3 data-k="CR-01">연구진 · 출입증</h3><div class="ids">
+        <article class="idc dir" aria-label="민세희 연구소장 출입증">
+          <i class="clip" aria-hidden="true"></i><i class="sh" aria-hidden="true"></i>
+          <header><span>TIDELOCKED<br>HABITAT LAB</span><i class="emb" aria-hidden="true"></i></header>
+          <p class="kind">DIRECTOR · 연구소장</p>
+          <div class="ph"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="49"/><circle class="r2" cx="50" cy="50" r="45"/><circle class="r3" cx="50" cy="50" r="40"/><path class="tk" d="M50 -2v6M50 96v6M-2 50h6M96 50h6"/></svg><canvas class="px av" width="32" height="32" data-seed="3" aria-hidden="true"></canvas></div>
           <div class="nm"><b>민세희</b><span>연구소장</span></div>
-          <dl><dt>담당</dt><dd>지도 교수</dd><dt>번호</dt><dd>TH-7777-00</dd></dl>
-          <div class="code" aria-hidden="true"></div>
+          <dl class="fld"><div><dt>담당</dt><dd>지도 교수</dd></div><div><dt>번호</dt><dd>TH-7777-00</dd></div><div><dt>등급</dt><dd><i class="lvl" style="--n:5" aria-hidden="true"></i>A</dd></div></dl>
+          <footer><span class="ok"><i aria-hidden="true"></i>출입 허가</span><span class="code" aria-hidden="true"></span></footer>
         </article>
-        <article class="idc" aria-label="김다윤 연구원">
-          <i class="hole" aria-hidden="true"></i>
-          <header><span>TIDELOCKED HABITAT LAB</span><b>RESEARCHER</b></header>
-          <div class="ph"><canvas class="px av" width="24" height="28" data-seed="4" aria-hidden="true"></canvas><span class="lv">등급 B</span></div>
+        <article class="idc" aria-label="김다윤 연구원 출입증">
+          <i class="clip" aria-hidden="true"></i><i class="sh" aria-hidden="true"></i>
+          <header><span>TIDELOCKED<br>HABITAT LAB</span><i class="emb" aria-hidden="true"></i></header>
+          <p class="kind">RESEARCHER · 연구원</p>
+          <div class="ph"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="49"/><circle class="r2" cx="50" cy="50" r="45"/><circle class="r3" cx="50" cy="50" r="40"/><path class="tk" d="M50 -2v6M50 96v6M-2 50h6M96 50h6"/></svg><canvas class="px av" width="32" height="32" data-seed="4" aria-hidden="true"></canvas></div>
           <div class="nm"><b>김다윤</b><span>연구원</span></div>
-          <dl><dt>담당</dt><dd>서버 관리 · 데이터 정리</dd><dt>번호</dt><dd>TH-7777-01</dd></dl>
-          <div class="code" aria-hidden="true"></div>
+          <dl class="fld"><div><dt>담당</dt><dd>서버 관리 · 데이터 정리</dd></div><div><dt>번호</dt><dd>TH-7777-01</dd></div><div><dt>등급</dt><dd><i class="lvl" style="--n:4" aria-hidden="true"></i>B</dd></div></dl>
+          <footer><span class="ok"><i aria-hidden="true"></i>출입 허가</span><span class="code" aria-hidden="true"></span></footer>
         </article>
-        <article class="idc" aria-label="차유빈 연구원">
-          <i class="hole" aria-hidden="true"></i>
-          <header><span>TIDELOCKED HABITAT LAB</span><b>RESEARCHER</b></header>
-          <div class="ph"><canvas class="px av" width="24" height="28" data-seed="5" aria-hidden="true"></canvas><span class="lv">등급 B</span></div>
+        <article class="idc" aria-label="차유빈 연구원 출입증">
+          <i class="clip" aria-hidden="true"></i><i class="sh" aria-hidden="true"></i>
+          <header><span>TIDELOCKED<br>HABITAT LAB</span><i class="emb" aria-hidden="true"></i></header>
+          <p class="kind">RESEARCHER · 연구원</p>
+          <div class="ph"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="49"/><circle class="r2" cx="50" cy="50" r="45"/><circle class="r3" cx="50" cy="50" r="40"/><path class="tk" d="M50 -2v6M50 96v6M-2 50h6M96 50h6"/></svg><canvas class="px av" width="32" height="32" data-seed="5" aria-hidden="true"></canvas></div>
           <div class="nm"><b>차유빈</b><span>연구원</span></div>
-          <dl><dt>담당</dt><dd>스토리 점검 · 선지와 데이터 사이 확인</dd><dt>번호</dt><dd>TH-7777-02</dd></dl>
-          <div class="code" aria-hidden="true"></div>
+          <dl class="fld"><div><dt>담당</dt><dd>스토리 점검 · 선지와 데이터 사이 확인</dd></div><div><dt>번호</dt><dd>TH-7777-02</dd></div><div><dt>등급</dt><dd><i class="lvl" style="--n:4" aria-hidden="true"></i>B</dd></div></dl>
+          <footer><span class="ok"><i aria-hidden="true"></i>출입 허가</span><span class="code" aria-hidden="true"></span></footer>
         </article>
-        <article class="idc" aria-label="주여원 연구원">
-          <i class="hole" aria-hidden="true"></i>
-          <header><span>TIDELOCKED HABITAT LAB</span><b>RESEARCHER</b></header>
-          <div class="ph"><canvas class="px av" width="24" height="28" data-seed="6" aria-hidden="true"></canvas><span class="lv">등급 B</span></div>
+        <article class="idc" aria-label="주여원 연구원 출입증">
+          <i class="clip" aria-hidden="true"></i><i class="sh" aria-hidden="true"></i>
+          <header><span>TIDELOCKED<br>HABITAT LAB</span><i class="emb" aria-hidden="true"></i></header>
+          <p class="kind">RESEARCHER · 연구원</p>
+          <div class="ph"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="49"/><circle class="r2" cx="50" cy="50" r="45"/><circle class="r3" cx="50" cy="50" r="40"/><path class="tk" d="M50 -2v6M50 96v6M-2 50h6M96 50h6"/></svg><canvas class="px av" width="32" height="32" data-seed="6" aria-hidden="true"></canvas></div>
           <div class="nm"><b>주여원</b><span>연구원</span></div>
-          <dl><dt>담당</dt><dd>인터페이스 디자인 · 배경 음악 제작</dd><dt>번호</dt><dd>TH-7777-03</dd></dl>
-          <div class="code" aria-hidden="true"></div>
+          <dl class="fld"><div><dt>담당</dt><dd>인터페이스 디자인 · 배경 음악 제작</dd></div><div><dt>번호</dt><dd>TH-7777-03</dd></div><div><dt>등급</dt><dd><i class="lvl" style="--n:4" aria-hidden="true"></i>B</dd></div></dl>
+          <footer><span class="ok"><i aria-hidden="true"></i>출입 허가</span><span class="code" aria-hidden="true"></span></footer>
         </article>
         </div></section>
-      <section><h3>만든 곳</h3><ul>
+      <section class="hud"><h3 data-k="CR-02">만든 곳</h3><ul>
         <li>팀 「이제는 더 이상 물러날 곳이 없다!」<span>2026년 2학기 디자인스튜디오 IV</span></li>
         <li><a href="https://github.com/ddy234567890/tidelocked-habitat" target="_blank" rel="noopener">github.com/ddy234567890/tidelocked-habitat</a><span>코드 저장소</span></li>
         <li>깃허브 참여 계정 3개<span>ddy234567890 · chayubin0229-spec · yeowonju4</span></li></ul></section>
-      <section><h3>팀이 만든 것</h3><ul>
+      <section class="hud"><h3 data-k="CR-03">팀이 만든 것</h3><ul>
         <li>프롤로그 영상<span>팀 제작</span></li>
         <li>ORI-07<span>팀 디자인 · 3D 모델 Meshy AI</span></li>
         <li>배경 음악 10곡 · 효과음 5개<span>팀 제작 · ChatGPT로 생성</span></li>
         <li>화면 · 홀로그램 · 소개 페이지<span>팀 디자인 · Claude Code로 구현</span></li></ul></section>
-      <section><h3>3D 모델</h3><ul>
+      <section class="hud"><h3 data-k="CR-04">3D 모델</h3><ul>
         <li>Quaternius · Kay Lousberg · Kenney · MilkAndBanana · MaverickFX · CreativeTrio · iPoly3D<span>Poly Pizza · CC0</span></li>
         <li>Kenney Space Kit<span>CC0</span></li>
         <li>NVIDIA SimReady<span>CC BY 4.0</span></li>
         <li>Microsoft Rocketbox 아바타<span>MIT · 대원 얼굴</span></li>
         <li>Face — 2on (Sketchfab)<span>CC BY 4.0</span></li>
         <li>Universal Animation Library — Quaternius<span>CC0 · 사람 모델</span></li></ul></section>
-      <section><h3>글꼴 · 도구</h3><ul>
+      <section class="hud"><h3 data-k="CR-05">글꼴 · 도구</h3><ul>
         <li>Neo둥근모 — Eunbin Jeong 외<span>SIL OFL 1.1</span></li>
         <li>GNU Unifont — Unifoundry 외<span>SIL OFL 1.1</span></li>
         <li>Terrarum Sans Bitmap — CuriousTorvald<span>SIL OFL 1.1</span></li>
@@ -248,7 +303,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;bac
   <section class="blk" id="log">
     <h2>작업 일지</h2>
     <p class="lead">깃허브에 실제로 합쳐진 작업 묶음(PR)을 날짜순으로 모았어요. 페이지를 열 때마다 깃허브에서 새로 받아 와요.</p>
-    <div class="log">
+    <div class="log hud">
       <div class="bar"><i></i><i></i><i></i><span>MAKING://LOG · 작업 일지</span><b id="logState">저장본</b></div>
       <div class="sum"><div><b id="sN">—</b><span>합쳐진 작업 묶음 (PR)</span></div><div><b id="sD">—</b><span>작업한 날</span></div><div><b id="sSpan">—</b><span>저장소를 연 뒤 지난 날</span></div><div><b>3</b><span>깃허브 참여 계정</span></div></div>
       <div class="q"><label for="logQ" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">작업 일지에서 찾기</label><input id="logQ" placeholder="찾기 (예: ORI, 아카이브, 사운드)"></div>
@@ -258,55 +313,153 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;bac
   </section>
 </main>
 <script>
-// 배경: 연구소 실험실 안 (2026-12-16 사용자 요청: 우주 대신). 소개 페이지처럼 낮은 해상도(점 3px)에 남색 점 무늬로 그린다.
-// 천장 조명 · 배관, 패널 벽, 가운데 모니터 벽(그래프 · 글줄), 왼쪽 서버 선반(깜빡이는 불), 오른쪽 표본 수조(거품), 원근 바닥
+// 배경: 연구소 관제실 (2026-12-16 사용자 레퍼런스: 떠 있는 홀로그램 화면들 · 둥글게 휜 책상과 모니터 줄 · 가운데 의자 · 천장 조명 줄 · 반사되는 바닥 · 책상 아래 주황 불빛)
+// 소개 페이지와 같은 낮은 해상도(점 3px) · 남색 6단계 + 주황 · 바이엘 점 무늬. 빨강 · 초록 · 보라는 쓰지 않는다.
 {const cv=document.getElementById('stars'),x=cv.getContext('2d');
 const PAL=[[0,0,8],[11,10,46],[35,40,168],[63,85,242],[127,162,250],[220,227,242]],OR=[245,148,71];
 const B8=[0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21].map(v=>(v+.5)/64);
-const hash=(a,b,c)=>{let h=a*374761393+b*668265263+c*1274126177;h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967295;};
-let W=0,H=0,img=null,V=null,O=null,base=null,racks=[],tanks=[],screens=[];
+const hash=(a,b,c)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,TAU=Math.PI*2;
+let W=0,H=0,img=null,V=null,O=null,base=null,baseO=null,CH=null,dTop=null,dBot=null,panels=[],mons=[],dust=[],narrow=false;
+const put=(i,y,v)=>{if(i>=0&&i<W&&y>=0&&y<H)V[(y|0)*W+(i|0)]=v;};
+const line=(x0,y0,x1,y1,v)=>{const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))+1;for(let k=0;k<=n;k++){const t=k/n;put(Math.round(x0+(x1-x0)*t),Math.round(y0+(y1-y0)*t),v);}};
 const rect=(x0,y0,x1,y1,v)=>{x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(W,x1|0);y1=Math.min(H,y1|0);for(let y=y0;y<y1;y++)for(let i=x0;i<x1;i++)V[y*W+i]=v;};
-function fit(){W=Math.ceil(innerWidth/3);H=Math.ceil(innerHeight/3);cv.width=W;cv.height=H;img=x.createImageData(W,H);V=new Float32Array(W*H);O=new Uint8Array(W*H);build();}
-function build(){const hz=Math.round(H*.74),narrow=W<H;
-  for(let y=0;y<H;y++)for(let i=0;i<W;i++)V[y*W+i]=y<hz?.055+.02*(y/hz):.03;                                   // 벽 · 바닥 바탕
-  for(let i=0;i<W;i+=Math.max(26,W/14|0))rect(i,H*.12,i+1,hz,.025);                                                 // 벽 패널 이음새
-  for(const yy of [.32,.55])rect(0,H*yy,W,H*yy+1,.025);
-  rect(0,0,W,H*.12,.025);rect(0,H*.115,W,H*.12,.09);                                                                // 천장
-  rect(0,H*.135,W,H*.135+3,.1);rect(0,H*.135,W,H*.135+1,.17);                                                       // 천장 배관
-  const nl=narrow?3:5;for(let k=0;k<nl;k++){const cx=W*((k+.5)/nl);rect(cx-W*.05,0,cx+W*.05,2,.95);           // 천장 조명 + 아래로 퍼지는 빛
-    for(let y=2;y<hz;y++)for(let i=Math.max(0,cx-W*.16|0);i<Math.min(W,cx+W*.16);i++){const d=Math.abs(i-cx)/(W*.14),f=Math.exp(-y/(H*.45));if(d<1)V[y*W+i]+=.07*f*(1-d*d);}}
-  const vx=W/2;for(let k=-12;k<=12;k++){const xb=vx+k*W*.12;for(let y=hz;y<H;y++){const t=(y-hz)/(H-hz),xi=Math.round(vx+(xb-vx)*t);if(xi>=0&&xi<W)V[y*W+xi]=.07;}} // 바닥 원근선
-  for(let n=1;n<9;n++){const y=Math.round(hz+(H-hz)*Math.pow(n/9,1.8));rect(0,y,W,y+1,.06);}
-  rect(0,hz,W,hz+1,.12);
-  screens=[];const ns=narrow?2:4,sw=W*(narrow?.3:.12),sh=H*(narrow?.08:.13),sy=H*.19,gap=W*.02,sx0=(W-(ns*sw+(ns-1)*gap))/2;     // 모니터 벽
-  for(let k=0;k<ns;k++){const sx=sx0+k*(sw+gap);screens.push([sx|0,sy|0,(sx+sw)|0,(sy+sh)|0,k]);rect(sx-2,sy-2,sx+sw+2,sy+sh+2,.02);}
-  rect(sx0-6,sy+sh+4,W-sx0+6,sy+sh+6,.09);
-  racks=[];const rw=W*(narrow?.12:.07);for(const x0 of [W*.02,W*.03+rw]){const x1=x0+rw;rect(x0,H*.24,x1,hz,.018);rect(x0,H*.24,x1,H*.24+1,.12);racks.push([x0|0,x1|0,H*.24|0,hz]);}   // 서버 선반
-  tanks=[];const tw=W*(narrow?.08:.045);for(let k=0;k<(narrow?2:3);k++){const x1=W*.98-k*(tw+W*.02),x0=x1-tw,y0=H*.26,y1=hz-6;      // 표본 수조
-    rect(x0-1,y0-4,x1+1,y0,.16);rect(x0-1,y1,x1+1,y1+6,.12);rect(x0,y0,x0+1,y1,.14);rect(x1-1,y0,x1,y1,.1);
-    for(let y=y0|0;y<y1;y++)for(let i=(x0|0)+1;i<(x1|0)-1;i++)V[y*W+i]=.09+.09*((y-y0)/(y1-y0));tanks.push([x0|0,x1|0,y0|0,y1|0]);}
-  base=V.slice();}
-function draw(t){if(!base)return;V.set(base);O.fill(0);const T=t/1000;
-  for(const [x0,y0,x1,y1,k] of screens){for(let y=y0;y<y1;y++)for(let i=x0;i<x1;i++)V[y*W+i]=.1+(((y-y0)&1)?0:.025)+.03*Math.sin(T*2+k);
-    for(let i=x0+2;i<x1-2;i++){const gy=Math.round(y0+(y1-y0)*(.55-.25*Math.sin(i*.18+T*(1+k*.3)+k)));if(gy>y0&&gy<y1)V[gy*W+i]=.4;}       // 그래프
-    for(let r=0;r<3;r++){const ly=y0+3+r*3,len=(x1-x0-6)*(.3+.6*hash(r,k,Math.floor(T*.7)));for(let i=x0+3;i<x0+3+len;i++)if(ly<y1)V[ly*W+i]=.3;}} // 글줄
-  for(const [x0,x1,y0,y1] of racks)for(let y=y0+4;y<y1-2;y+=5){for(let i=x0+1;i<x1-1;i++)V[y*W+i]=.07;
-    for(let i=x0+2;i<x1-2;i+=3){const h=hash(i,y,7),on=Math.sin(T*(1+h*5)+h*40)>.3;if(h>.55)V[(y+1)*W+i]=on?.85:.12;if(h>.985&&on)O[(y+1)*W+i]=1;}}  // 불빛 (드물게 주황)
-  for(const [x0,x1,y0,y1] of tanks)for(let b=0;b<6;b++){const h=hash(b,x0,3),yy=Math.round(y1-((T*(6+h*8)+h*80)%(y1-y0))),xx=Math.round(x0+2+h*(x1-x0-4)+Math.sin(T*2+b));if(yy>y0&&yy<y1&&xx>0&&xx<W)V[yy*W+xx]=.6;} // 거품
+
+// 떠 있는 화면 목록: x · y = 화면 위 자리(비율), w · h = 크기(짧은 쪽 기준), t = 기울기(+ 면 오른쪽이 멀다), k = 화면 내용
+const WIDE=[
+ {x:.12,y:.21,w:.2,h:.13,t:.45,k:'text'},{x:.31,y:.115,w:.17,h:.085,t:.2,k:'bars'},{x:.69,y:.115,w:.17,h:.085,t:-.2,k:'graph'},{x:.88,y:.21,w:.2,h:.13,t:-.45,k:'text'},
+ {x:.055,y:.5,w:.13,h:.2,t:.6,k:'hex'},{x:.205,y:.445,w:.14,h:.14,t:.3,k:'ring'},{x:.795,y:.445,w:.14,h:.14,t:-.3,k:'radar'},{x:.945,y:.5,w:.13,h:.2,t:-.6,k:'bars'},
+ {x:.5,y:.37,w:.34,h:.24,t:0,k:'core',fix:1},{x:.345,y:.29,w:.1,h:.07,t:.12,k:'graph'},{x:.655,y:.29,w:.1,h:.07,t:-.12,k:'text'},
+ {x:.335,y:.53,w:.11,h:.065,t:.15,k:'bars'},{x:.665,y:.53,w:.11,h:.065,t:-.15,k:'hex'}];
+const TALL=[
+ {x:.2,y:.12,w:.42,h:.24,t:.35,k:'text'},{x:.8,y:.12,w:.42,h:.24,t:-.35,k:'graph'},{x:.5,y:.36,w:.64,h:.46,t:0,k:'core',fix:1},
+ {x:.1,y:.52,w:.28,h:.42,t:.55,k:'hex'},{x:.9,y:.52,w:.28,h:.42,t:-.55,k:'bars'},{x:.27,y:.63,w:.3,h:.18,t:.2,k:'ring'},{x:.73,y:.63,w:.3,h:.18,t:-.2,k:'radar'}];
+
+function fit(){const PX=Math.max(3,Math.ceil(innerWidth/640));W=Math.ceil(innerWidth/PX);H=Math.ceil(innerHeight/PX);cv.width=W;cv.height=H;
+  img=x.createImageData(W,H);V=new Float32Array(W*H);O=new Uint8Array(W*H);CH=new Uint8Array(W*H);build();if(RM)draw(4000);}
+
+function build(){narrow=W<H*1.1;O.fill(0);CH.fill(0);
+  const cx=W/2,c0=Math.round(H*.15),hz=Math.round(H*(narrow?.66:.62)),bx0=W*(narrow?.04:.1),bx1=W-bx0;
+  // 방: 천장 · 양옆 벽 · 뒷벽 · 바닥 (원근)
+  for(let y=0;y<H;y++)for(let i=0;i<W;i++){let v;
+    if(y<c0){const a=bx0*y/c0,b=W-(W-bx1)*y/c0;v=(i>=a&&i<=b)?.03:.032;}
+    else if(y<=hz){v=(i>=bx0&&i<=bx1)?.05+.015*((y-c0)/(hz-c0)):.034;}
+    else{const f=(H-y)/(H-hz),a=bx0*f,b=W-(W-bx1)*f;v=(i>=a&&i<=b)?.03:.032;}
+    V[y*W+i]=v;}
+  // 천장: 뒤로 모이는 뼈대 + 가로 조명 줄
+  for(let k=0;k<=8;k++)line(W*k/8,0,bx0+(bx1-bx0)*k/8,c0,.1);
+  for(const t of [.3,.58,.8,.93]){const y=Math.round(c0*t);line(bx0*t,y,W-(W-bx1)*t,y,t<.5?.55:.35);}
+  line(0,0,bx0,c0,.5);line(W,0,bx1,c0,.5);line(bx0,c0,bx1,c0,.92);
+  for(let y=c0+1;y<hz;y++){const g=.09*Math.exp(-(y-c0)/(H*.05));for(let i=bx0|0;i<bx1;i++)V[y*W+i]+=g;}   // 천장 조명이 뒷벽을 비춤
+  line(bx0,c0,bx0,hz,.32);line(bx1,c0,bx1,hz,.32);line(bx0,hz,0,H,.12);line(bx1,hz,W,H,.12);line(bx0,hz,bx1,hz,.14);
+  // 옆벽: 이음새 + 세로 조명 기둥
+  for(const s of [.25,.5,.75]){const i=bx0*s;line(i,c0*s,i,H-(H-hz)*s,.06);line(W-i,c0*s,W-i,H-(H-hz)*s,.06);}
+  {const s=.62,i=bx0*s,t=c0*s,b=H-(H-hz)*s;for(let d=0;d<2;d++){line(i+d,t+(b-t)*.18,i+d,t+(b-t)*.7,.6);line(W-i-d,t+(b-t)*.18,W-i-d,t+(b-t)*.7,.6);}}
+  // 뒷벽: 어둑한 벽 화면 줄 (가운데 큰 화면 자리는 비움)
+  {const rows=narrow?2:3,cols=narrow?4:8,gw=(bx1-bx0)/cols,gh=(hz-c0)*.62/rows;
+   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x0=bx0+c*gw+2,y0=c0+(hz-c0)*.12+r*gh+2,x1=x0+gw-4,y1=y0+gh-4;if(Math.abs((x0+x1)/2-cx)<(bx1-bx0)*.2)continue;
+     rect(x0,y0,x1,y1,.075);line(x0,y0,x1,y0,.15);for(let k=0;k<3;k++)rect(x0+2,y0+3+k*3,x0+2+(x1-x0-4)*(.3+.5*hash(r,c,k)),y0+4+k*3,.13);}}
+  // 바닥: 원근 격자
+  for(let k=-14;k<=14;k++){const xb=cx+k*W*.1;line(cx+(xb-cx)*.0,hz,xb,H,.06);}
+  for(let n=1;n<10;n++){const y=Math.round(hz+(H-hz)*Math.pow(n/10,1.7));line(0,y,W,y,.05);}
+  // 책상: 양옆이 앞으로 휘어 나온 관제 책상, 아래에 주황 불빛 줄
+  dTop=new Int16Array(W);dBot=new Int16Array(W);const d0=H*(narrow?.76:.7),k2=H*(narrow?.08:.16);
+  for(let i=0;i<W;i++){const q=(i-cx)/(W/2),yt=Math.round(d0+k2*q*q),th=Math.round(H*(.045+.06*q*q));dTop[i]=yt;dBot[i]=Math.min(H-1,yt+th);
+    for(let y=yt;y<dBot[i];y++){const j=y*W+i;V[j]=y===yt?.48:y<yt+3?.2:.075-.03*((y-yt)/(dBot[i]-yt));}
+    if(dBot[i]-2>yt+3){V[(dBot[i]-2)*W+i]=.5;O[(dBot[i]-1)*W+i]=1;}
+    if(Math.round(i+q*q*7)%Math.max(8,W/18|0)===0)for(let y=yt+3;y<dBot[i]-3;y++)V[y*W+i]=.08;}
+  // 책상 위 모니터 줄 (가장자리일수록 크게)
+  mons=[];const nm=narrow?7:15;for(let m=0;m<nm;m++){const q=-.94+1.88*m/(nm-1),i=cx+q*W/2,s=1+.8*q*q,mw=Math.round(W*(narrow?.1:.05)*s),mh=Math.round(mw*.6);
+    const x0=Math.round(i-mw/2),y1=dTop[Math.max(0,Math.min(W-1,i|0))]-1,y0=y1-mh-2;mons.push([x0,y0,x0+mw,y1-2,m]);rect(x0-1,y0-1,x0+mw+1,y1-1,.03);rect(i-1,y1-2,i+1,y1+1,.1);}
+  // 의자: 가운데, 모니터를 보고 앉는 뒷모습 (CH: 1 = 몸통, 2 = 테두리 빛)
+  {const cw=Math.max(14,W*(narrow?.2:.07)),ch=cw*1.2,yb=H*(narrow?.73:.66),sy=yb+ch,by=Math.min(H-3,sy+cw*.9);const inC=(i,y)=>{
+      const rx=cw/2,dx=Math.abs(i-cx),r=cw*.28;if(y>=yb&&y<=yb+ch&&dx<=rx){const ey=y<yb+r?yb+r-y:0,ex=dx>rx-r?dx-(rx-r):0;if(ex*ex+ey*ey<=r*r)return 1;}
+      if(Math.abs(y-(sy+cw*.12))<cw*.12&&dx<cw*.58)return 1;                       // 앉는 자리
+      if(y>yb+ch*.45&&y<yb+ch*.62&&dx>rx-1&&dx<rx+cw*.12)return 1;                  // 팔걸이
+      if(y>=sy&&y<=by&&dx<1.6)return 1;                                              // 기둥
+      const t=(y-by)/(cw*.1);if(Math.abs(t)<1&&dx<cw*.62*(1-.25*Math.abs(t)))return 1;// 다리
+      return 0;};
+    for(let y=Math.max(0,yb-1|0);y<Math.min(H,by+cw*.15);y++)for(let i=Math.max(0,cx-cw|0);i<Math.min(W,cx+cw);i++)if(inC(i,y))CH[y*W+i]=(!inC(i-1,y)||!inC(i+1,y)||!inC(i,y-1))?2:1;}
+  // 떠 있는 홀로그램 화면
+  const U=Math.min(W,H*1.6);panels=(narrow?TALL:WIDE).map((p,n)=>({...p,id:n+1,ph:hash(n,7,1)*TAU,pw:Math.round(p.w*U*(1-.2*Math.abs(p.t))),lw:Math.round(p.w*U),lh:Math.round(p.h*U)}));
+  dust=Array.from({length:narrow?24:46},(_,n)=>({x:hash(n,1,2)*W,y:hash(n,2,3)*H,s:.6+hash(n,3,4)*1.6,o:hash(n,4,5)>.84}));
+  base=V.slice();baseO=O.slice();}
+
+// 화면 안 내용 (ax, ay = 내용 칸 안 좌표). 2 이상을 돌려주면 그 점은 주황
+function content(p,ax,ay,aw,ah,T){if(ax<0||ay<0||ax>aw||ay>ah)return 0;const id=p.id;
+  switch(p.k){
+  case'text':{if((ay|0)%3!==1)return 0;const row=(ay/3)|0,len=aw*(.22+.7*hash(row,id,Math.floor(T*.6+row*.37)));return ax<2?.55:(ax>3&&ax<len)?.36:0;}
+  case'bars':{const i=(ax/3)|0;if((ax|0)%3===2)return 0;const hg=ah*(.18+.76*Math.abs(Math.sin(T*1.1+i*.8+p.ph)));if((ay|0)===(ah|0))return .3;return ay>ah-hg?(ay<ah-hg+1.2?.85:.42):0;}
+  case'graph':{const f=ah*(.52-.34*Math.sin(ax*.22+T*1.5+p.ph)*Math.cos(ax*.05-T*.6));if(Math.abs(ay-f)<.85)return .82;if(ay>f)return .25;return ((ax|0)%6===0||(ay|0)%5===0)?.15:0;}
+  case'ring':{const cx=aw/2,cy=ah/2,R=Math.min(aw,ah)*.46,dx=ax-cx,dy=ay-cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
+    if(Math.abs(d-R)<.7)return .55;const g=.55+.35*Math.sin(T*.7+p.ph);if(Math.abs(d-R+2)<.8&&((a/TAU+.75)%1)<g)return .88;
+    if(Math.abs(d-R*.62)<.7&&((((a+T*.8)*6/Math.PI)%1)+1)%1<.5)return .62;if(d<1.6)return .9;if(d<R&&(Math.abs(dx)<.5||Math.abs(dy)<.5))return .16;return 0;}
+  case'radar':{const cx=aw/2,cy=ah/2,R=Math.min(aw,ah)*.47,dx=ax-cx,dy=ay-cy,d=Math.hypot(dx,dy);if(d>R+.6)return 0;
+    if(Math.abs(d-R)<.7||Math.abs(d-R*.66)<.5||Math.abs(d-R*.33)<.5)return .4;let v=(Math.abs(dx)<.5||Math.abs(dy)<.5)?.2:0;
+    const df=(((T*1.4-Math.atan2(dy,dx))%TAU)+TAU)%TAU;if(df<1.2)v=Math.max(v,.12+.5*(1-df/1.2));
+    for(let b=0;b<3;b++){const bx=cx+(hash(b,id,1)-.5)*R*1.2,by=cy+(hash(b,id,2)-.5)*R*1.2;if(Math.abs(ax-bx)<1&&Math.abs(ay-by)<1)v=b===0&&Math.sin(T*3)>0?2:.9;}
+    return v;}
+  case'hex':{const r=(ay/4)|0,off=(r&1)*3,c=((ax+off)/6)|0,lx=(ax+off)%6,ly=ay%4;if(ly>=3||lx>=5)return 0;if((ly<1||ly>=2)&&(lx<1||lx>=4))return 0;
+    return hash(c,r,Math.floor(T*.4+hash(c,r,id)*5))>.72?.55:.2;}
+  case'core':{const cx=aw/2,cy=ah*.52,R=Math.min(aw,ah)*.34,dx=ax-cx,dy=ay-cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
+    if(Math.abs(d-R)<.8)return .62;if(Math.abs(d-R*.78)<.8&&((((a-T*.5)*8/Math.PI)%1)+1)%1<.6)return .75;
+    if(Math.abs(d-R*.5)<.7)return .5;if(Math.abs(d-R*1.12)<.6&&((a/TAU+.5+T*.05)%1)<.35)return .85;
+    if(d<R*.24)return .42+.3*Math.sin(T*2)*(1-d/(R*.24));
+    for(const o of [-.5,0,.5]){const ly=cy+o*R;if(Math.abs(ay-ly)<.5&&Math.abs(dx)>R*1.18){const nx=(Math.abs(dx)|0);return (nx%14===0)?.85:.3;}}
+    if(Math.abs(dx)<.5&&Math.abs(dy)>R*1.15)return .3;
+    if((Math.abs(ax-aw*.06)<1&&Math.abs(ay-ah*.16)<1)&&Math.sin(T*2.4)>0)return 2;
+    if(ay<ah*.22&&ax>aw*.1&&ax<aw*.3&&(ay|0)%3===1)return .32;if(ay>ah*.8&&ax>aw*.72&&ax<aw*.94&&(ay|0)%3===1)return .32;
+    return 0;}}
+  return 0;}
+
+// 한 장 그리기: 모서리 두 곳을 깎은 유리판 · 머리띠 · 꺾쇠, 기울기는 왼쪽 · 오른쪽 높이를 달리해서
+function panel(p,T){const flick=((!RM&&hash(p.id,Math.floor(T*7),9)>.988)?.5:1)*(narrow?.5:.72),bob=(p.fix||RM)?0:Math.round(Math.sin(T*.45+p.ph)*1.1);
+  const pw=p.pw,lw=p.lw,lh=p.lh,x0=Math.round(p.x*W-pw/2),yc=p.y*H+bob,hl=lh*(1+.3*p.t),hr=lh*(1-.3*p.t),c=Math.max(2,Math.min(lw,lh)*.14),bl=Math.min(lw,lh)*.22,hh=Math.max(3,lh*.13);
+  for(let sx=0;sx<pw;sx++){const X=x0+sx;if(X<0||X>=W)continue;const u=sx/pw,hu=hl+(hr-hl)*u,top=yc-hu/2,lx=u*lw;
+    for(let sy=Math.ceil(top);sy<top+hu;sy++){if(sy<0||sy>=H)continue;const ly=(sy-top)/hu*lh;
+      if(lx+ly<c||(lw-lx)+(lh-ly)<c)continue;let v;
+      if(lx<1||ly<1||lx>lw-1.6||ly>lh-1.6||lx+ly<c+1.2||(lw-lx)+(lh-ly)<c+1.2)v=.62;
+      else if((lx>lw-bl&&ly<2.4)||(lx>lw-2.4&&ly<bl)||(lx<bl&&ly>lh-2.4)||(lx<2.4&&ly>lh-bl))v=.95;
+      else if(ly<hh){v=ly>hh-1.2?.45:(lx>c+1&&lx<c+1+lw*.32&&(ly|0)===((hh/2)|0))?.55:(lx>lw-10&&lx<lw-3&&(lx|0)%3!==0&&Math.abs(ly-hh/2)<1)?.6:.2;}
+      else{v=.1+.04*(ly/lh)+((ly|0)%3===0?.02:0);const cvv=content(p,lx-3,ly-hh-2,lw-6,lh-hh-5,T);
+        if(cvv>=2){const j=sy*W+X;O[j]=1;V[j]=.6;continue;}if(cvv>v)v=cvv;}
+      const j=sy*W+X;V[j]=Math.min(1,V[j]*.5+v*flick);O[j]=0;}}}
+
+function draw(t){if(!base)return;const T=t/1000;V.set(base);O.set(baseO);
+  for(const p of panels)panel(p,T);
+  for(const [x0,y0,x1,y1,m] of mons){const kind=m%3;for(let y=y0;y<y1;y++)for(let i=x0;i<x1;i++){if(i<0||i>=W||y<0)continue;const lx=i-x0,ly=y-y0,w=x1-x0,h=y1-y0;let v=.13+((ly&1)?0:.02);
+      if(kind===0&&ly%3===1&&lx>1&&lx<w*(.25+.6*hash(ly,m,Math.floor(T*.8))))v=.4;
+      else if(kind===1){const f=h*(.55-.3*Math.sin(lx*.5+T*2+m));if(Math.abs(ly-f)<.8)v=.7;}
+      else if(kind===2&&ly>h*(1-.85*Math.abs(Math.sin(T*1.3+((lx/2)|0)*.9+m)))&&lx%2===0)v=.45;
+      V[y*W+i]=v;}}
+  for(const d of dust){const y=RM?d.y:((d.y-T*d.s)%H+H)%H,i=(d.x+Math.sin(T*.3+d.s*9)*2)|0;if(i>=0&&i<W){const j=(y|0)*W+i;if(d.o)O[j]=1;else V[j]=Math.max(V[j],.7);}}
+  for(let i=0;i<W;i++){const db=dBot[i];for(let y=db+1;y<H;y++){const src=2*db-y,j=y*W+i;if(src<0)break;const f=(1-(y-db)/(H-db))*.42,s=src*W+i;   // 바닥에 비친 책상 · 모니터 · 주황 불빛
+      if(V[s]*f>V[j])V[j]=V[s]*f;if(baseO[s]||O[s]){if(f*1.6>B8[(y&7)*8+(i&7)])O[j]=1;}}}
+  for(let j=0;j<W*H;j++)if(CH[j]){V[j]=CH[j]===2?.24:.004;O[j]=0;}
   const d=img.data;for(let y=0;y<H;y++)for(let i=0;i<W;i++){const j=y*W+i,v=Math.min(.9999,Math.max(0,V[j])),tt=v*5,k=Math.floor(tt),f=tt-k,c=O[j]?OR:(f>B8[(y&7)*8+(i&7)]?PAL[k+1]:PAL[k]),q=j*4;d[q]=c[0];d[q+1]=c[1];d[q+2]=c[2];d[q+3]=255;}
   x.putImageData(img,0,0);}
-let last=-1e9;function loop(t){requestAnimationFrame(loop);if(t-last<110)return;last=t;draw(t);}
-fit();addEventListener('resize',fit);requestAnimationFrame(loop);}
-// 출입증 사진 칸: 사진 대신 사람마다 조금 다른 픽셀 실루엣 (머리 · 어깨 · 머리카락, 점 무늬)
-document.querySelectorAll('canvas.av').forEach(c=>{const g=c.getContext('2d'),W=c.width,H=c.height,sd=+c.dataset.seed,R=n=>((sd*9301+n*49297)%233280)/233280,im=g.createImageData(W,H);
-  const B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],P=[[11,10,46],[35,40,168],[63,85,242],[127,162,250]];
-  const hr=6+R(1)*1.5,hy=10+R(2)*1.2,hair=R(3);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=x-W/2+.5,dy=y-hy;let v=.15+.15*(y/H);
-    const head=dx*dx/(hr*hr*.78)+dy*dy/(hr*hr)<1,sh=y>H-9&&Math.abs(dx)<W*.42-(H-y)*.25+(y-(H-9))*.9,neck=Math.abs(dx)<2.5&&y>hy+hr-1&&y<H-7;
-    const hairTop=dy<-hr*(.35-hair*.25)&&head,side=hair>.6&&Math.abs(dx)>hr*.6&&dy>-hr&&dy<hr*.9&&Math.abs(dx)<hr*1.05;
-    if(head||sh||neck)v=.55+.12*(-dx/W)+(head?.05:0);if(hairTop||side)v=.3;
-    const t=Math.min(2.999,v*3),k=Math.floor(t),f=t-k,col=f*16>B[(y&3)*4+(x&3)]?P[Math.min(3,k+1)]:P[k],i=(y*W+x)*4;im.data[i]=col[0];im.data[i+1]=col[1];im.data[i+2]=col[2];im.data[i+3]=255;}
+let last=-1e9,rt=0;function loop(t){requestAnimationFrame(loop);if(t-last<100)return;last=t;draw(t);}
+fit();addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,120);});if(!RM)requestAnimationFrame(loop);}
+// 출입증 사진 칸: 사진 대신 사람마다 머리 모양이 다른 픽셀 실루엣 (왼쪽에서 빛, 테두리 빛)
+document.querySelectorAll('canvas.av').forEach(c=>{const g=c.getContext('2d'),W=c.width,H=c.height,hv=(+c.dataset.seed)%4,im=g.createImageData(W,H);
+  const B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],P=[[0,0,8],[11,10,46],[35,40,168],[63,85,242],[127,162,250],[220,227,242]];
+  const hx=W/2,hy=H*.42,hr=W*.2;
+  const head=(x,y)=>((x-hx)**2)/(hr*hr*.8)+((y-hy)**2)/(hr*hr)<1;
+  const body=(x,y)=>{const t=(y-H*.72)/(H*.3);return t>0&&Math.abs(x-hx)<W*(.2+.24*Math.min(1,t*1.6));};
+  const neck=(x,y)=>Math.abs(x-hx)<W*.07&&y>hy+hr*.7&&y<H*.8;
+  const hair=(x,y)=>{const dx=x-hx,dy=y-hy;const cap=dx*dx/(hr*hr*.95)+dy*dy/(hr*hr*1.1)<1.2&&dy<-hr*.25;
+    if(hv===0)return cap;                                                     // 짧은 머리
+    if(hv===1)return cap||(Math.abs(dx)>hr*.55&&Math.abs(dx)<hr*1.15&&dy>-hr*.4&&y<H*.84);   // 긴 머리
+    if(hv===2)return cap||((dx*dx+(y-(hy-hr*1.15))**2)<(hr*.42)**2);           // 올린 머리
+    return (cap&&dx<hr*.55)||(dx<-hr*.5&&dx>-hr*1.05&&dy>-hr*.6&&dy<hr*.35);};   // 옆으로 넘긴 머리
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const r=Math.hypot(x-W/2,y-H/2)/(W/2);let v=.22-.12*r;
+    const inH=head(x,y),inB=body(x,y)||neck(x,y),inR=hair(x,y);
+    if(inH||inB)v=.5+.16*((hx-x)/W)+(inH?.08:0);if(inR)v=.3+.06*((hx-x)/W);
+    if((inH||inB||inR)&&!(head(x-1,y)||body(x-1,y)||neck(x-1,y)||hair(x-1,y)))v=.92;          // 왼쪽 테두리 빛
+    const t=Math.max(0,Math.min(.9999,v))*5,k=Math.floor(t),f=t-k,col=f*16>B[(y&3)*4+(x&3)]?P[k+1]:P[k],i=(y*W+x)*4;im.data[i]=col[0];im.data[i+1]=col[1];im.data[i+2]=col[2];im.data[i+3]=255;}
   g.putImageData(im,0,0);});
+// 정보 상자 꺾쇠: 깎지 않은 두 모서리에 밝은 꺾쇠를 붙인다
+document.querySelectorAll('.hud').forEach(e=>e.insertAdjacentHTML('beforeend','<i class="hb" aria-hidden="true"></i>'));
 // 역할과 AI: 줄이 화면에 들어오면 선을 따라 빛이 흐른다
 {const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target);}}),{threshold:.6});document.querySelectorAll('#mkFlow>div').forEach(d=>io.observe(d));}
 // 작업 일지: 깃허브에서 합쳐진 PR 을 받아 날짜별로 (안 되면 아래 저장본 2026-12-15)
