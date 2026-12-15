@@ -17,3 +17,8 @@ await mkdir(ori, { recursive: true });
 for (const [from, to] of [['src/oriHolo.js', 'oriHolo.js'], ['src/ori-sparkle.js', 'ori-sparkle.js'], ['src/models/ori-droid.glb', 'ori-droid.glb']])
   await copyFile(new URL(from, here), new URL(to, ori));
 console.log('dist/web/ori/ (ORI-07 홀로그램: oriHolo.js · ori-sparkle.js · ori-droid.glb)');
+
+// 정적 아카이브도 개발 서버와 같은 경로로 게임의 카드 모듈을 불러온다.
+await mkdir(new URL('src/', dist), { recursive: true });
+await copyFile(new URL('src/shareCard.js', here), new URL('src/shareCard.js', dist));
+await copyFile(new URL('src/gameAccess.js', here), new URL('src/gameAccess.js', dist));

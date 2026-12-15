@@ -91,7 +91,7 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   #panel{position:absolute;right:28px;top:22px;width:340px;max-height:calc(100% - 110px);overflow:auto;pointer-events:auto;transform:translateX(130%);transition:transform .35s;background:#02040C;
     border:1px solid var(--pc);box-shadow:0 0 28px -4px var(--pc),0 0 2px var(--pc);padding:8px}
   #panel.open{transform:none}
-  #pCv{display:block;width:100%;aspect-ratio:300/372;filter:drop-shadow(0 0 3px var(--pc))}
+  #pCv{display:block;width:100%;aspect-ratio:4/5;filter:drop-shadow(0 0 3px var(--pc))}
   #pQuote{margin:10px 6px 0;font-size:13px;border-left:2px solid var(--pc);padding-left:10px;color:var(--pc)}
   #panel .acts{display:flex;gap:6px;margin:10px 4px 4px}
   #panel .acts button{background:transparent;color:var(--pc);border:1px solid var(--pc);padding:9px 12px;cursor:var(--cur-pointer);min-height:44px;text-shadow:0 0 6px var(--pc)}
@@ -99,7 +99,7 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   #panel .acts button:hover{background:color-mix(in srgb,var(--pc) 16%,transparent)}
   </style>
   <div id="panel">
-    <canvas id="pCv" width="600" height="744" aria-label="기록 카드"></canvas>
+    <canvas id="pCv" width="1080" height="1350" aria-label="기록 카드"></canvas>
     <blockquote id="pQuote"></blockquote>
     <div class="acts"><button id="logBtn">되돌아보기</button><button id="close">닫기</button></div>
   </div>
@@ -233,19 +233,9 @@ CENTERS.forEach((c,i)=>{const col=new THREE.Color(ENDINGS[i].color);
  g.setAttribute('position',new THREE.BufferAttribute(p,3));
  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:col,size:1.4,sizeAttenuation:false,transparent:true,opacity:.38,blending:THREE.AdditiveBlending,depthWrite:false})));});
 
-// 기록 카드 = 기밀 문서(dossier) 모양. 레퍼런스: 형광 단색 선 · 칸 교차점의 점 · 디더링 사진 · 표 · 파형
-// 결말마다 형광색(인광)만 다르다. 한 함수로 은하 속 작은 카드와 눌렀을 때 큰 카드를 같이 그린다
+const cardModule=import('../src/shareCard.js');
 const PHOS=['#B8C2DC','#FFC870','#8FC1FF','#E8F0FF'];
-const FONT='"NeoDunggeunmo","Terrarum Sans Bitmap",monospace';
-const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
-function iconPath(svg){ // 게임 아이콘(SVG 조각) → Path2D
-  const p=new Path2D();if(!svg)return p;
-  for(const m of svg.matchAll(/<path d="([^"]+)"/g))p.addPath(new Path2D(m[1]));
-  for(const m of svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)){const[,cx,cy,r]=m.map(Number);p.moveTo(cx+r,cy);p.arc(cx,cy,r,0,7);}
-  for(const m of svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)){const[,x,y,w,h]=m.map(Number);p.rect(x,y,w,h);}
-  for(const m of svg.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="([\d.]+)" ry="([\d.]+)"/g)){const[,cx,cy,rx,ry]=m.map(Number);p.moveTo(cx+rx,cy);p.ellipse(cx,cy,rx,ry,0,0,7);}
-  return p;
-}
+// 원본 사진이 없는 이전 기록에는 기존 결말 장면을 사용한다.
 function sceneMap(r,w,h){ // 결말 장면의 밝기 지도 (나중에 실사 이미지로 바꿀 자리) → 디더링에 쓴다
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),lit=[.05,.2,.5,1][r.end-1],seed=parseInt(r.id,16);
   const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#000');g.addColorStop(.7,`rgb(${60+lit*60|0},${60+lit*60|0},${60+lit*60|0})`);g.addColorStop(.72,'#222');g.addColorStop(1,'#555');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -254,42 +244,29 @@ function sceneMap(r,w,h){ // 결말 장면의 밝기 지도 (나중에 실사 �
     if(((i*7+seed)%10)/10<lit){x.fillStyle='#fff';x.fillRect(bx+bw*.3,h*.72-bh*.6,2,2);x.fillStyle='#000';}}
   if(r.end===1){x.fillStyle='#ddd';x.fillRect(w*.2,h*.18,w*.22,3);x.fillRect(w*.28,h*.15,w*.06,9);} // 궤도에 멈춘 이주선
   if(r.end===2){x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(w*.35,h*.6);x.quadraticCurveTo(w*.38,h*.3,w*.45,h*.08);x.stroke();}
-  return x.getImageData(0,0,w,h);
+  return c;
 }
-function drawCard(x,r,S){
-  const P=PHOS[r.end-1],e=ENDINGS[r.end-1],Pl=DATA.planets[r.pid];
-  x.save();x.scale(S,S);x.fillStyle='#02040C';x.fillRect(0,0,300,372);
-  x.strokeStyle=P;x.fillStyle=P;x.shadowColor=P;x.shadowBlur=6;x.lineWidth=1.2;
-  const HL=[10,44,184,300,362],L=10,R=290;
-  HL.forEach(y=>{x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();});
-  [[L,10,362],[R,10,362],[170,44,184]].forEach(([vx,a,b])=>{x.beginPath();x.moveTo(vx,a);x.lineTo(vx,b);x.stroke();});
-  [[L,10],[R,10],[L,44],[R,44],[170,44],[170,184],[L,184],[R,184],[L,300],[R,300],[L,362],[R,362]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,2.2,0,7);x.fill();});
-  // 머리줄
-  x.font='15px '+FONT;x.textBaseline='middle';x.fillText(r.real?'RECORD':'SAMPLE',20,28);
-  // 디더링 장면
-  const sw=144,sh=126,img=sceneMap(r,sw,sh),d=img.data,iw=img.width;
-  x.shadowBlur=0;
-  for(let j=0;j<sh;j++)for(let i=0;i<iw;i++){const v=Math.min(1,d[(j*iw+i)*4]/255*1.25);if(v>BAYER[(j%4)*4+i%4])x.fillRect(18+i,52+j,1,1);}
-  x.shadowBlur=6;x.strokeRect(18,52,144,126);
-  // 기지 위치 아이콘 (게임 육각 토큰)
-  const ic=iconPath(DATA.icons[Pl.steps[0].choices[r.path.sel.location].icon]);
-  x.save();x.translate(230,108);x.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k-Math.PI/2;x[k?'lineTo':'moveTo'](Math.cos(a)*46,Math.sin(a)*46);}x.closePath();x.stroke();
-  x.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k-Math.PI/2;x[k?'lineTo':'moveTo'](Math.cos(a)*40,Math.sin(a)*40);}x.closePath();x.globalAlpha=.4;x.stroke();x.globalAlpha=1;
-  x.translate(-24,-24);x.scale(2,2);x.lineWidth=1.3;x.lineCap='round';x.lineJoin='round';x.stroke(ic);x.restore();
-  // 표
-  const rows=[['결말',e.name],['연구원',r.nick],['행성',r.planet],['기지',r.loc],[r.end===3?'약했던 것':'바닥난 것',r.lack]];
-  rows.forEach(([k,v],i)=>{const y=184+i*23.2;if(i){x.globalAlpha=.45;x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();x.globalAlpha=1;}
-    x.font='12px '+FONT;x.fillText(k,20,y+12);x.textAlign='right';x.font=(i?'12px ':'13px ')+FONT;x.fillText(v,282,y+12);x.textAlign='left';});
-  // 파형: 15개 선택의 득실(얻은 것 − 잃은 것)
-  const vals=Pl.steps.filter(s=>r.path.bal[s.id]).map(s=>{const[g,l]=r.path.bal[s.id];return g-l;}),mx=Math.max(10,...vals.map(Math.abs));
-  x.globalAlpha=.25;for(let i=0;i<=14;i++){x.beginPath();x.moveTo(20+i*18.6,306);x.lineTo(20+i*18.6,344);x.stroke();}for(let j=0;j<=3;j++){x.beginPath();x.moveTo(20,306+j*12.7);x.lineTo(280,306+j*12.7);x.stroke();}x.globalAlpha=1;
-  x.lineWidth=1.6;x.beginPath();vals.forEach((v,i)=>{const px=20+i*(260/(vals.length-1)),py=325-v/mx*17;i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();
-  x.font='10px '+FONT;x.globalAlpha=.7;x.fillText('15개 선택의 득실',20,354);x.globalAlpha=1;
-  // 주사선
-  x.shadowBlur=0;x.fillStyle='rgba(0,0,0,.28)';for(let y=0;y<372;y+=3)x.fillRect(0,y,300,1);
-  x.restore();
+async function archiveCanvas(r,width){
+  const {renderCard,archiveCardData}=await cardModule;
+  const e=ENDINGS[r.end-1], fallback={title:e.name,line:[r.loc,r.week,e.sub].join(' · ')};
+  const data=archiveCardData(r.path,fallback,DATA.icons);
+  const src=r.path.card?.image;
+  let photo;
+  if(typeof src==='string' && /^data:image\/(webp|png);base64,/.test(src)){
+    const image=new Image();
+    image.src=src;
+    try{await image.decode();photo=image;}catch{/* 이전 기록과 같은 장면 사용 */}
+  }
+  return renderCard({...data,planetName:r.planet,photo:photo||sceneMap(r,540,430),
+    researcher:r.real?r.nick:'SAMPLE · '+r.nick,url:''},width);
 }
-function cardTexture(r){const c=document.createElement('canvas');c.width=210;c.height=260;drawCard(c.getContext('2d'),r,210/300);const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return t;}
+function cardTexture(r){
+  const texture=new THREE.Texture();
+  texture.minFilter=THREE.LinearFilter;
+  texture.generateMipmaps=false;
+  archiveCanvas(r,216).then(canvas=>{texture.image=canvas;texture.needsUpdate=true;});
+  return texture;
+}
 
 const cards=[];const group=new THREE.Group();scene.add(group);
 const lineMats=ENDINGS.map(e=>new THREE.LineBasicMaterial({color:e.color,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false}));
@@ -299,7 +276,7 @@ function placeCard(r,fly){
   const arm=idx%3,t=Math.sqrt(idx)*0.55,rad=34+t*26,a=t+arm*(Math.PI*2/3)+(Math.random()-.5)*.4;
   const target=new THREE.Vector3(c.x+Math.cos(a)*rad,c.y+(Math.random()-.5)*50,c.z+Math.sin(a)*rad);
   const m=new THREE.Sprite(new THREE.SpriteMaterial({map:cardTexture(r),transparent:true,opacity:.95}));
-  m.scale.set(21,26,1);m.position.copy(fly?camera.position.clone().add(new THREE.Vector3(0,-50,0)):target);
+  m.scale.set(21,26.25,1);m.position.copy(fly?camera.position.clone().add(new THREE.Vector3(0,-50,0)):target);
   group.add(m);const card={r,m,target,base:1};cards.push(card);return card;
 }
 function buildLines(){
@@ -356,7 +333,9 @@ function openHash(){const h=location.hash.slice(1);if(!/^r[0-9a-f]{8}$/.test(h))
 addEventListener('hashchange',openHash);
 const panel=$('panel');
 function openPanel(c){const e=ENDINGS[c.r.end-1];panel.style.setProperty('--pc',PHOS[c.r.end-1]);
- const cv2=$('pCv'),x=cv2.getContext('2d');x.clearRect(0,0,600,744);drawCard(x,c.r,2);
+ const cv2=$('pCv'),x=cv2.getContext('2d');x.clearRect(0,0,cv2.width,cv2.height);
+ x.drawImage(c.m.material.map.image||cv2,0,0,cv2.width,cv2.height);
+ archiveCanvas(c.r,1080).then(canvas=>{if(selected===c)x.drawImage(canvas,0,0);});
  $('pQuote').textContent=e.ori;panel.classList.add('open');selected=c;}
 $('close').onclick=()=>{panel.classList.remove('open');selected=null;};
 
@@ -401,7 +380,7 @@ function loop(){requestAnimationFrame(loop);time+=.016;
  camera.position.set(focusCur.x+cr*Math.cos(camP)*Math.sin(camT),focusCur.y+cr*Math.sin(camP),focusCur.z+cr*Math.cos(camP)*Math.cos(camT));camera.lookAt(focusCur);
  cards.forEach((k,i)=>{k.m.position.lerp(k.target,.04);const on=!filter||k.r.end===filter;
   k.base+=((on?1:.6)-k.base)*.01;const s=(k===hovered||k===selected?1.8:1)*k.base;
-  k.m.scale.x+=(21*s-k.m.scale.x)*.15;k.m.scale.y+=(26*s-k.m.scale.y)*.15;
+  k.m.scale.x+=(21*s-k.m.scale.x)*.15;k.m.scale.y+=(26.25*s-k.m.scale.y)*.15;
   k.m.material.opacity+=((on?.95:.07)-k.m.material.opacity)*.1;k.m.position.y+=Math.sin(time+i)*.05;});
  lineObjs.forEach((l,i)=>{if(i<4)l.material.opacity=(!filter||filter===i+1)?.2:.03;});
  CENTERS.forEach((c,i)=>{tmp.copy(c);tmp.y+=150;tmp.project(camera);const d=labelDivs[i];

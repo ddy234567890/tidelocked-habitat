@@ -14,7 +14,7 @@ let html = await readFile(new URL('index.html', root), 'utf8');
 let css = await readFile(new URL('src/style.css', root), 'utf8');
 css = css.replace(/^@import[^\n]*\n/, '');
 html = html.replace('<link rel="stylesheet" href="/src/style.css">', () => `<style>${css}</style>`);
-html = html.replace('<script type="module" src="/src/main.js"></script>', () => `<script>${result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
+html = html.replace('<script type="module" src="/src/launch.js"></script>', () => `<script>${result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
 await writeFile(new URL('Teegarden-terrain.html', target), html);
 
 const definitions = JSON.parse(await readFile(new URL('src/planets/b/sites.json', root), 'utf8'));
