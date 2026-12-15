@@ -7,7 +7,8 @@ const here = new URL('../', import.meta.url);
 const dist = new URL('dist/', here);
 await access(new URL('index.html', dist));
 await copyFile(new URL('site/index.html', here), new URL('home.html', dist));
-console.log('dist/index.html (게임) · dist/home.html (소개 홈페이지)');
+await copyFile(new URL('site/making.html', here), new URL('making.html', dist)); // 제작 노트 (2026-12-15) → …/making.html
+console.log('dist/index.html (게임) · dist/home.html (소개 홈페이지) · dist/making.html (제작 노트)');
 
 // 소개 페이지의 ORI-07 홀로그램 (2026-12-15): 게임과 같은 파일을 그대로 쓴다 (따로 고치지 않도록 복사만).
 // three 는 소개 페이지의 importmap 이 게임과 같은 버전(0.180.0)을 CDN 에서 불러온다
