@@ -60,10 +60,17 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   </aside>
 
   <style>
-  #labels div{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-size:14px;padding:4px 10px;background:rgba(2,4,12,.65);border:1px solid currentColor}
-  #labels div small{display:block;font-size:11px;color:var(--text)}
+  /* 은하 이름표 = 그 결말만 가까이 보기 단추 (2026-12-15: 아래 줄의 결말 고르기를 대신함). 다시 누르거나 '전체 보기'로 돌아온다 */
+  #labels button{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font:inherit;font-size:14px;color:inherit;padding:4px 10px;background:rgba(2,4,12,.65);border:1px solid currentColor;pointer-events:auto;cursor:var(--cur-pointer,pointer);transition:background .2s,box-shadow .2s}
+  #labels button small{display:block;font-size:11px;color:var(--text)}
+  #labels button:hover,#labels button:focus-visible{outline:none;background:rgba(10,20,60,.85);box-shadow:0 0 14px -2px currentColor}
+  #labels button[aria-pressed="true"]{background:rgba(10,20,60,.92);box-shadow:0 0 18px -2px currentColor,inset 0 0 0 1px currentColor}
+  #allBtn{position:absolute;left:50%;top:22px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;font:inherit;font-size:14px;color:var(--hi);padding:9px 16px;min-height:40px;cursor:var(--cur-pointer,pointer);transition:opacity .25s,transform .25s}
+  #allBtn.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#allBtn:hover{border-color:var(--edge)}
+  #bars .bar{cursor:var(--cur-pointer,pointer);pointer-events:auto}#bars .bar.on span:first-child{text-decoration:underline;text-underline-offset:4px}
   </style>
   <div id="labels"></div>
+  <button id="allBtn" class="box" type="button">◂ 전체 보기</button>
 
   <style>
   #cmd{position:absolute;bottom:32px;left:284px;right:28px;display:flex;align-items:center;gap:10px;padding:10px 14px;pointer-events:auto;flex-wrap:wrap}
@@ -76,10 +83,8 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   #cmd a#play{color:var(--edge);text-decoration:none;border:1px solid var(--line);padding:7px 12px;min-height:36px;display:inline-flex;align-items:center;margin-left:auto}#cmd a#play:hover{border-color:var(--edge)}
   </style>
   <div id="cmd" class="box">
-    <label for="myEnd">결말</label><select id="myEnd"></select>
-    <label for="nick">닉네임</label><input id="nick" maxlength="10" placeholder="닉네임">
+    <label for="nick">닉네임으로 내 카드 찾기</label><input id="nick" maxlength="10" placeholder="닉네임">
     <button id="add">찾기</button>
-    <a id="play" href="../" target="_top">게임 하러 가기</a>
   </div>
 
   <style>
@@ -109,7 +114,8 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   @media(max-width:640px){
     #title{left:16px;right:16px;top:14px;font-size:18px}
     #home{left:12px;top:12px;font-size:13px;padding:8px 12px;min-height:40px}
-    #cmd{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    #cmd{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:8px;display:grid;grid-template-columns:1fr auto;gap:8px}
+    #allBtn{top:62px;font-size:13px}
     #cmd label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)} /* 칸 안의 안내 글로 대신 */
     #cmd select,#cmd input{width:100%;min-height:42px;font-size:16px}  /* 16px 미만이면 아이폰이 글자 칠 때 화면을 확대해 버림 */
     #cmd button,#cmd a#play{min-height:42px;justify-content:center;margin-left:0;text-align:center}
@@ -130,7 +136,7 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   </style>
   <div id="toast" class="box" role="status" aria-live="polite"></div>
   <script>/* 손가락만 쓰는 화면(휴대폰·태블릿): '게임 하러 가기'는 꺼진 모양, 누르면 'PC에서만' 안내 */
-  if(matchMedia('(hover:none) and (pointer:coarse)').matches){const a=document.getElementById('play'),t=document.getElementById('toast');let k=0;
+  if(matchMedia('(hover:none) and (pointer:coarse)').matches&&document.getElementById('play')){const a=document.getElementById('play'),t=document.getElementById('toast');let k=0;
     a.setAttribute('aria-disabled','true');a.dataset.href=a.getAttribute('href');a.removeAttribute('href');a.setAttribute('role','link');a.tabIndex=0; /* 주소를 떼어 '링크 열기' 창도 안 뜨게 */
     a.addEventListener('click',e=>{e.preventDefault();t.textContent='게임 플레이는 PC에서만 할 수 있어요. 컴퓨터로 열어 주세요.';t.classList.add('on');clearTimeout(k);k=setTimeout(()=>t.classList.remove('on'),3200);});}</script>
   <script>/* 3D가 늦게 뜨거나 실패해도 돌아가기 단추는 먼저 동작하게 */
@@ -313,13 +319,14 @@ function buildLines(){
 
 // ===== HUD =====
 const $=id=>document.getElementById(id);
-const labelDivs=ENDINGS.map(e=>{const d=document.createElement('div');d.style.color=e.color;$('labels').appendChild(d);return d;});
+const labelDivs=ENDINGS.map(e=>{const d=document.createElement('button');d.type='button';d.style.color=e.color;d.setAttribute('aria-pressed','false');
+  d.onclick=()=>setFilter(filter===e.id?0:e.id);$('labels').appendChild(d);return d;});
 function refreshCounts(){
   const n=cards.length||1;
   $('oTotal').textContent=cards.length;$('oReal').textContent=cards.filter(k=>k.r.real).length;$('oSample').textContent=cards.filter(k=>!k.r.real).length;$('oB').textContent=cards.filter(k=>k.r.pid==='b').length;$('oC').textContent=cards.filter(k=>k.r.pid==='c').length;
   $('bars').innerHTML=ENDINGS.map(e=>{const c=cards.filter(k=>k.r.end===e.id).length,p=Math.round(c/n*100);
     labelDivs[e.id-1].innerHTML=`${e.name}<small>${c}장</small>`;
-    return `<div class="bar" style="color:${e.color}"><span>${e.name}</span><span>${p}%</span><i><b style="width:${p}%"></b></i></div>`;}).join('');
+    return `<div class="bar${filter===e.id?' on':''}" data-end="${e.id}" style="color:${e.color}"><span>${e.name}</span><span>${p}%</span><i><b style="width:${p}%"></b></i></div>`;}).join('');
 }
 const feed=$('feedList');
 // 최근 기록: 실제 플레이만 (닉네임 · 결말)
@@ -327,11 +334,15 @@ function log(c){feed.querySelector('.empty')?.remove();const e=ENDINGS[c.r.end-1
   li.append(document.createTextNode(c.r.nick+' '));const sp=document.createElement('span');sp.style.color=e.color;sp.textContent=e.name;li.append(sp);
   feed.appendChild(li);while(feed.children.length>16)feed.firstChild.remove();}
 let filter=0;
-const sel=$('myEnd');[{id:0,name:'전체'},...ENDINGS].forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name;sel.appendChild(o);});
-sel.onchange=()=>{filter=+sel.value;focus=filter?CENTERS[filter-1].clone():new THREE.Vector3();camRGoal=filter?420:950;};
+// 결말 하나만 가까이 보기: 은하 이름표 · 왼쪽 결말 막대를 누르면 그 은하로 다가가고 나머지는 흐려진다. 0 = 전체
+function setFilter(id){filter=id;focus=filter?CENTERS[filter-1].clone():new THREE.Vector3();camRGoal=filter?420:950;
+  labelDivs.forEach((d,i)=>d.setAttribute('aria-pressed',String(filter===i+1)));$('allBtn').classList.toggle('on',!!filter);
+  document.querySelectorAll('#bars .bar').forEach(b=>b.classList.toggle('on',+b.dataset.end===filter));}
+$('allBtn').onclick=()=>setFilter(0);
+$('bars').addEventListener('click',e=>{const b=e.target.closest('.bar');if(b)setFilter(filter===+b.dataset.end?0:+b.dataset.end);});
 // 닉네임으로 내 카드 찾기: 같은 이름이 여럿이면 누를 때마다 다음 카드로 (실제 기록 먼저, 최근 것부터)
 let findAt=-1,findQ='';
-function goTo(c){if(filter&&c.r.end!==filter){sel.value='0';filter=0;}focus=c.target.clone();camRGoal=260;setTimeout(()=>openPanel(c),700);}
+function goTo(c){if(filter&&c.r.end!==filter)setFilter(0);focus=c.target.clone();camRGoal=260;setTimeout(()=>openPanel(c),700);}
 function find(){
   const q=$('nick').value.trim().toLowerCase();if(!q)return;
   const hits=cards.filter(k=>k.r.nick.toLowerCase().includes(q)).sort((a,b)=>(b.r.real-a.r.real)||((b.r.path.t||0)-(a.r.path.t||0)));
