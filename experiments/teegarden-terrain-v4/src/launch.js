@@ -1,4 +1,5 @@
 import { canPlay } from './gameAccess.js';
+import { mountLaunchBackdrop } from './launchBackdrop.js';
 import './launch.css';
 
 function start() {
@@ -18,11 +19,18 @@ if (!canPlay()) {
   start();
 } else {
   const check = document.getElementById('launch-check');
+  let ori;
+  import('./oriHolo.js').then(({ mountOriHolo }) => {
+    if (check.open) ori = mountOriHolo(check.querySelector('.launch-ori'), new URL('./models/ori-droid.glb', import.meta.url).href, { groundRings: false });
+  }).catch(() => {});
   check.addEventListener('cancel', event => event.preventDefault());
   check.querySelector('button').onclick = () => {
+    ori?.dispose();
     check.close();
     check.remove();
+    backdrop.remove();
     start();
   };
+  const backdrop = mountLaunchBackdrop();
   check.showModal();
 }

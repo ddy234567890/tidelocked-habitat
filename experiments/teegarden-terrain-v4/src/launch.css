@@ -22,19 +22,32 @@
 }
 .signal-bar::before{content:"";width:6px;height:6px;background:var(--k-hi);box-shadow:0 0 8px #549fff}
 .signal-bar::after{content:"";width:44px;height:9px;margin-left:auto;transform:skewX(-24deg);background:repeating-linear-gradient(90deg,#8fc1ff99 0 5px,transparent 5px 9px)}
-#launch-check{width:min(740px,92vw)}
-#launch-check::backdrop{
-  background:radial-gradient(ellipse 92vw 78vh at 50% 160%,#020612 0 94%,#061431 99.7%,#23549e 100%,#0f2a5e66 100.6%,transparent 106%),
-    radial-gradient(circle,#83b6fa85 .8px,transparent 1px) 15px 8px/137px 151px,
-    radial-gradient(circle,#5683ef80 .7px,transparent 1px) 40px 30px/89px 61px,
-    radial-gradient(ellipse at center,#0a214b,#02040c 75%);
+#launch-check{box-sizing:border-box;width:min(850px,94vw);max-height:94dvh;overflow-x:hidden;clip-path:none;background:linear-gradient(115deg,#101034,#060617 66%);border:1px solid #303977;box-shadow:0 20px 90px #0009;color:#dce3f2}
+#launch-check::before,#launch-check::after{display:none}
+#launch-check::backdrop{background:#00000830}
+.launch-space{
+  position:fixed;inset:0;z-index:2001;overflow:hidden;pointer-events:none;
+  background:radial-gradient(ellipse at 80% 70%,#111338,#070818 48%,#000008 85%);
 }
-.launch-body{position:relative;display:grid;grid-template-columns:36% 1fr;align-items:center;gap:clamp(22px,3vw,44px);padding:clamp(24px,4vw,44px)}
-.ori-scope{position:relative;display:grid;place-items:center;aspect-ratio:1;border:1px dashed #457be1a6;border-radius:50%;background:radial-gradient(circle,#19459085,transparent 70%)}
-.ori-scope::before,.ori-scope::after{content:"";position:absolute;border-radius:50%}
-.ori-scope::before{inset:7%;border:1px solid #3263ac;border-right-color:#8fc1ff;border-left-color:#8fc1ff}
-.ori-scope::after{inset:-5%;background:repeating-conic-gradient(#5186d9 0 1deg,transparent 1deg 6deg);mask:radial-gradient(closest-side,transparent 96%,black 97%)}
-.ori-scope img{width:60%;filter:drop-shadow(0 0 16px #307aff77);opacity:.88;mask:repeating-linear-gradient(0deg,#000b 0 1px,black 1px 3px)}
+.launch-space canvas{position:absolute;display:block;image-rendering:pixelated}
+.launch-stars{
+  inset:-4%;width:108%;height:108%;opacity:.7;
+  animation:launch-star-drift 38s linear infinite alternate;
+}
+.launch-planet{
+  width:clamp(310px,44vw,760px);height:auto;right:-9vw;top:40%;
+  opacity:.46;animation:launch-planet-drift 28s ease-in-out infinite alternate;
+}
+@keyframes launch-star-drift{to{transform:translate(-2%,1.4%)}}
+@keyframes launch-planet-drift{to{transform:translate(-1.8%,-1.3%);opacity:.57}}
+@media(prefers-reduced-motion:reduce){
+  .launch-stars,.launch-planet{animation:none}
+}
+@media(max-width:720px){.launch-planet{right:-24vw;top:48%}}
+.launch-tab{display:block;width:fit-content;padding:9px 30px 8px 18px;background:#23286a;color:#dce3f2;font:13px/1.4 var(--ck-mono);letter-spacing:.12em;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
+.launch-body{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:clamp(18px,3vw,40px);padding:clamp(20px,3vw,40px);border-top:1px solid #232868}
+.launch-ori{position:relative;min-width:0;height:clamp(220px,24vw,320px);background:radial-gradient(ellipse,#22295680,transparent 72%)}
+.launch-ori canvas{display:block;width:100%;height:100%}
 #launch-check h1{margin:0 0 18px;color:#f2ebdb;font:normal 30px/1.25 var(--font)}
 #launch-check p{margin:0;padding:14px 0;border-top:1px solid #25416e;color:#afc5e8;text-wrap:pretty}
 #launch-check b{display:block;margin-bottom:4px;font-weight:400;color:var(--k-hi);border-left:2px solid currentColor;padding-left:9px}
@@ -43,11 +56,11 @@
   font:inherit;cursor:var(--cur-pointer,pointer);border:1px solid #689fee;color:#edf5ff;
   background:linear-gradient(100deg,#103477,#194eac);clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
 }
-#launch-check button{width:100%;margin-top:10px;padding:11px}
+#launch-check button{background:#2328a8;color:#edf0ff;border-color:#7fa2fa;width:100%;margin-top:10px;padding:11px}
 #launch-check button:is(:focus-visible,:hover),#ending-insta-post:is(:focus-visible,:hover){background:#245fc3;box-shadow:inset 0 0 0 2px #96ceff}
 @media(max-width:720px){
   .launch-body{grid-template-columns:1fr;padding:24px}
-  .ori-scope{display:none}
+  .launch-ori{height:150px}
   #launch-check{width:min(448px,94vw)}
   .signal-bar{font-size:11px;padding-inline:24px}
 }

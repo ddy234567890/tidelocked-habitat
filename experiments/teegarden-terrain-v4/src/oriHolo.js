@@ -64,7 +64,7 @@ void main(){
   gl_FragColor = vec4(col * (1.0 + lines), a);
 }`;
 
-export function mountOriHolo(host, url, { onReady } = {}) {
+export function mountOriHolo(host, url, { onReady, groundRings = true } = {}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'ori-holo-canvas';
   host.append(canvas);
@@ -96,7 +96,7 @@ export function mountOriHolo(host, url, { onReady } = {}) {
   const coreMat = new THREE.MeshBasicMaterial({ color: '#1450D8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   // 아래 받침 빛 고리
   const ringMat = new THREE.MeshBasicMaterial({ color: '#8FC1FF', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-  const rings = [0.34, 0.46].map((r, i) => { const m = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.008, 96), ringMat.clone()); m.rotation.x = -Math.PI / 2; m.position.y = -0.62 - i * 0.03; scene.add(m); return m; });
+  const rings = (groundRings ? [0.34, 0.46] : []).map((r, i) => { const m = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.008, 96), ringMat.clone()); m.rotation.x = -Math.PI / 2; m.position.y = -0.62 - i * 0.03; scene.add(m); return m; });
 
   let model = null, raf = 0, t0 = performance.now(), alive = true;
   // ── 눈 패널: 화면(가리개) 위에 붙은 빛나는 세로 타원 두 개. 화면 곡면을 따라 미끄러지듯 움직인다 ──
