@@ -383,12 +383,37 @@ window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.con
 // ── 접속 승인음 (2026-12-05 사용자 요청): 'ACCESS GRANTED' 줄이 찍히기 시작할 때 '띠로롱' ──
 // 외부 음원 없이 코드로 만든다: 위로 올라가는 세 음(미 · 솔# · 시, E 장화음) + 맨 위 음을 한 옥타브 위에서 살짝 겹쳐 반짝임.
 // 맑은 사인파에 삼각파를 조금 섞고, 음마다 빠르게 켜졌다 0.5초쯤에 걸쳐 사라진다. 크기는 ping 과 비슷하게
-function accessGranted() {
+// 게스트 승인음 끝에 접속 곡의 시(B)를 한 번만 낮게 남긴다.
+function guestEcho(ac, start) {
+  const env = ac.createGain();
+  env.gain.setValueAtTime(0, start);
+  env.connect(ac.destination);
+  for (const [at, level] of [[.12,.051],[.23,.045],[.27,.012],[.32,.034],[.52,.019],[1.12,0]]) {
+    env.gain.linearRampToValueAtTime(level, start + at);
+  }
+  for (const [hz, volume] of [[61.735,1],[123.47,.46],[246.94,.12]]) {
+    const osc = ac.createOscillator(), mix = ac.createGain();
+    osc.frequency.value = hz;
+    osc.detune.setValueAtTime(0,start+.21);
+    osc.detune.linearRampToValueAtTime(-36,start+.27);
+    osc.detune.linearRampToValueAtTime(0,start+.39);
+    mix.gain.value = volume;
+    osc.connect(mix).connect(env);
+    osc.start(start); osc.stop(start+1.14);
+    osc.onended = () => { osc.disconnect(); mix.disconnect(); };
+  }
+}
+let guestEchoPlayed = false;
+function accessGranted(guest = false, volume = 1) {
   const ac = context();
   if (!ac) return;
   if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {});
   const t0 = ac.currentTime + 0.02, out = ac.createGain();
-  out.gain.value = 0.16; out.connect(ac.destination);
+  if (guest && !guestEchoPlayed) {
+    guestEchoPlayed = true;
+    guestEcho(ac, t0 + .19);
+  }
+  out.gain.value = 0.16 * volume; out.connect(ac.destination);
   // 2026-12-05 사용자: 더 울렸으면 → 음을 길게(1.4초) 남기고, 메아리(0.17초 간격, 점점 작게)를 뒤에 겹친다
   const echo = ac.createDelay(1), back = ac.createGain(), wet = ac.createGain();
   echo.delayTime.value = 0.17; back.gain.value = 0.45; wet.gain.value = 0.5;

@@ -64,7 +64,10 @@ document.body.append(link);
 let switchTimer = null;
 function signalSwitch(at) {
   const slot = $('#crew-slot'), r = slot.getBoundingClientRect();
-  slot.classList.remove('crew-switch'); void slot.offsetWidth; slot.classList.add('crew-switch');
+  slot.classList.remove('crew-switch');
+  if (!document.body.dataset.signalDepth) {
+    void slot.offsetWidth; slot.classList.add('crew-switch');
+  }
   const line = link.querySelector('line'), dot = link.querySelector('circle');
   line.setAttribute('x1', at.x); line.setAttribute('y1', at.y - 34);
   line.setAttribute('x2', r.left + r.width / 2); line.setAttribute('y2', r.top + 8);
@@ -189,7 +192,18 @@ const stage = $('#face-stage');
 const first = faceFor(null);
 const panel = createFacePanel({
   container: stage, getBody: current, getBias: faceBias, modelUrl: first.url, modelOptions: first.options,
-  style: 'surface', onModel: (info) => { $('#crew-credit').textContent = creditLine(info.credit); },
+  style: 'surface', onModel: (info) => {
+    $('#crew-credit').textContent = creditLine(info.credit);
+    // 새 모델이 준비됐을 때만 전환한다. 이전 대원의 화상은 저장하지 않는다.
+    if (document.body.dataset.signalDepth) {
+      stage.classList.remove('hx-reconnect');
+      void stage.offsetWidth;
+      stage.classList.add('hx-reconnect');
+    }
+  },
+});
+stage.addEventListener('animationend', e => {
+  if (e.animationName === 'hx-reconnect') stage.classList.remove('hx-reconnect');
 });
 setTimeout(() => panel.preload(CREW_FACES.map(f => [f.url, f.options])), 1500);
 let shownFace = first;

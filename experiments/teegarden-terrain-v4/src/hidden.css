@@ -64,3 +64,44 @@ body.ending-mode.hx-final[data-ending-dim] #canvas-host { filter: brightness(.5)
 @media not all {
   .hx-mask, .hx-mask::after, #intro-brief .hx-err-text { animation: none; }
 }
+
+/* 히든 신호 응답 후 대원 전환. 한 번만 꺼졌다 켜지며 밝기는 원래 화면을 넘지 않는다. */
+.face-stage.hx-reconnect { --reconnect: .48s; isolation:isolate; }
+[data-signal-depth="2"] .face-stage.hx-reconnect { --reconnect: .68s; }
+[data-signal-depth="3"] .face-stage.hx-reconnect { --reconnect: .88s; }
+.face-stage.hx-reconnect::before, .face-stage.hx-reconnect::after {
+  content:''; position:absolute; inset:0; pointer-events:none; opacity:0;
+}
+.face-stage.hx-reconnect::before {
+  z-index:2;
+  background:repeating-linear-gradient(0deg,#07132599 0 1px,transparent 1px 4px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76 .45' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h160v90H0z'/%3E%3C/svg%3E") #162334;
+  animation:hx-static var(--reconnect) steps(1) both;
+}
+.face-stage.hx-reconnect::after {
+  z-index:3; background:#010307; animation:hx-reconnect var(--reconnect) linear both;
+}
+@keyframes hx-static {
+  0% { opacity:.55; background-position:0 0; }
+  8% { opacity:.86; background-position:43px 19px; }
+  15% { opacity:.44; background-position:9px 51px; }
+  23% { opacity:.8; background-position:61px 3px; }
+  32% { opacity:.6; background-position:5px 71px; }
+  42%,100% { opacity:0; }
+}
+@keyframes hx-reconnect {
+  0%,25% { opacity:0; }
+  34%,57% { opacity:1; }
+  68% { opacity:.58; }
+  100% { opacity:0; }
+}
+#intro-brief .bx-ori[data-echo]::after {
+  content:attr(data-echo); position:absolute; left:50%; bottom:12%; transform:translateX(-50%);
+  font-size:clamp(11px,1.2vw,16px); color:#ffbd79; white-space:nowrap;
+  background:#02040ce8; border-block:1px solid #ff993d66; padding:6px 10px;
+}
+#intro-brief:not(.hx-offline) .bx-ori[data-echo] > :is(canvas,svg) { filter:grayscale(.8); opacity:.55; }
+#intro-brief.hx-offline .bx-ori > :is(canvas,svg) { visibility:hidden!important; }
+#intro-brief.hx-offline .bx-ori[data-echo]::after { bottom:44%; }
+#intro-brief.hx-offline #brief-bubble { color:#ffca92!important; }
+@media (prefers-reduced-motion:reduce) { .face-stage.hx-reconnect::before { display:none; } .face-stage.hx-reconnect::after { animation-duration:.2s; } }
