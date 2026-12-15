@@ -1,3 +1,4 @@
+import { endingGesture } from './crewGestures.js';
 // 엔딩 (2026-11-16 체험판 → 2026-11-23 결말 5개). 1~5주차는 가상 대원으로 준비하는 단계이고,
 // 5주차 마지막 단계(입주 방법 M1/M2)를 결정하면 진짜 이주민이 들어와 엔딩이 시작된다.
 // 결말은 src/endingJudge.js 가 팀 플레이테스트 기준(E1~E5)으로 정한다:
@@ -182,6 +183,7 @@ function stageOperations(name) {
 }
 function cue(name) {
   stageOperations(name);
+  if (!reducedMotion) window.people?.react?.(endingGesture(name, story.key));
   const stage = document.body, key = story.key;
   const flash = () => { stage.classList.remove('ending-flash'); void stage.offsetWidth; stage.classList.add('ending-flash'); };
   const spare = () => (window.people?.list ?? []).forEach((p, i) => { p.spared = i % 3 === 1; });
@@ -207,7 +209,7 @@ function cue(name) {
   if (name === 'hold') { hardLevel = 0; stage.dataset.endingDim = '2'; shots()?.release(); }
   if (name === 'calm') shots()?.release();
   if (name === 'calm' && story.code === 'E5') { hardLevel = 0; stage.dataset.endingDim = '0'; }
-  if (name === 'thrive') { hardLevel = 0; stage.dataset.endingDim = '0'; stage.classList.add('ending-bright'); shots()?.release(); }
+  if (name === 'thrive') { hardLevel = 0; stage.dataset.endingDim = '0'; stage.classList.add('ending-bright'); lookAtCrew(3.5); }
   // 히든 결말: 아래에서 오던 박자로 기지가 숨 쉬고(hx-pulse), 인원이 자꾸 한 명 많게 보이고(hx-count, 시계), 더 빨리 숨 쉬다가(hx-stars),
   // 사람들이 모두 걸어 나가고(hx-walk), 주황빛으로 가라앉는다(hx-end)
   if (name === 'hx-pulse') { stage.classList.add('hx-pulse'); stage.dataset.endingDim = '1'; }
@@ -239,6 +241,7 @@ function clearScreen() {
 //   5 안정적 이주: 모두 서 있고 기지가 밝다 · 4 취약한 정착: 사람들은 남고 조금 어둡다 · 2 수용 준비 미달: 선발대만 남는다
 //   3 시한부 정착: 불은 켜진 채 아무도 없다(모두 철수) · 1 생존 실패: 어둡고 아무도 없다
 async function finale(code) {
+  window.people?.react?.(null);
   delete document.body.dataset.shot;
   clearInterval(watchDown); window.people?.pin(null);
   if (shots()?.release()) await wait(reducedMotion ? 0 : 1500);   // 장면 컷을 풀고 처음 자리로 돌아온 뒤 마지막 장면
