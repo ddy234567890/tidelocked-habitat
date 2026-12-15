@@ -83,8 +83,14 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
   matchMedia(query).addEventListener?.('change',refreshAccess);
 }
 </script>
+<link rel="stylesheet" href="./web/site-music.css">
+<script defer src="./web/site-music.js"></script>
 </head>
 <body>
+<audio id="site-track" src="./web/Distant_Light_Clean_Surf.mp3" loop preload="none"></audio>
+<button type="button" id="site-music" aria-label="배경음악" aria-pressed="false">
+  <span class="levels" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>BGM OFF</span>
+</button>
 <canvas id="bg" class="px" aria-hidden="true"></canvas>
 <canvas id="grain" class="px" aria-hidden="true"></canvas>
 

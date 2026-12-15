@@ -221,8 +221,14 @@ main>header h1{text-shadow:0 0 3px #000008,0 0 12px #000008,0 0 14px rgba(127,16
 @media(max-width:820px){.log .sum{grid-template-columns:repeat(2,minmax(0,1fr))}.log .sum div:nth-child(2){border-right:0}.log .sum div:nth-child(-n+2){border-bottom:1px solid var(--line)}
   .tbl th,.tbl td{padding:10px 12px}.log ol{padding:4px 14px 14px;font-size:12px}.log li.e,.log li.p{grid-template-columns:3.6em 1fr}.ftabs{top:14px}main{padding-top:96px}}
 </style>
+<link rel="stylesheet" href="./web/site-music.css">
+<script defer src="./web/site-music.js"></script>
 </head>
 <body>
+<audio id="site-track" src="./web/Distant_Light_Clean_Surf.mp3" loop preload="none"></audio>
+<button type="button" id="site-music" aria-label="배경음악" aria-pressed="false">
+  <span class="levels" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>BGM OFF</span>
+</button>
 <canvas id="stars" class="px" aria-hidden="true"></canvas>
 <nav class="ftabs" aria-label="페이지"><a href="./home.html">소개</a><a href="./making.html" aria-current="page">제작 노트</a></nav>
 <main>
