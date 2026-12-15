@@ -51,7 +51,7 @@ body.event-alert .right-tools{opacity:0;pointer-events:none}
 .pd-svg{width:100%;max-height:calc(100vh - 140px);overflow:visible}
 .pd-svg text{font-family:var(--font,inherit)}
 .pd-label{font-size:15px;letter-spacing:.1em;fill:#8FC1FF}
-.pd-value{font-size:36px;fill:#F2EBDB;filter:drop-shadow(0 0 8px rgba(115,168,255,.55))}
+.pd-value{font-size:36px;fill:#F2EBDB;filter:drop-shadow(0 0 3px rgba(115,168,255,.25))}
 .pd-sub{font-size:15px;fill:#6A8CC8}
 .pd-lead{fill:none;stroke:#73A8FF;stroke-opacity:.6;stroke-width:1.2}
 .pd-pin{fill:#D1E6FF;filter:drop-shadow(0 0 5px rgba(115,168,255,1))}
@@ -102,7 +102,7 @@ body.bs-wide #canvas-host{opacity:.6;filter:saturate(.8)}
    공기 → 물 → 식량 → 전력 차례로 하나씩 튀어나오고, 잠시 머문 뒤 함께 사라진다 */
 .week-delta{position:fixed;inset:0;z-index:7;pointer-events:none}
 .wd-chip{position:fixed;transform:translateY(-50%);padding:1px 9px;font-size:16px;line-height:22px;letter-spacing:.04em;font-family:var(--ck-mono,inherit);
-  background:rgba(2,4,12,.72);border-left:2px solid currentColor;text-shadow:0 0 8px currentColor;
+  background:rgba(2,4,12,.72);border-left:2px solid currentColor;text-shadow:0 1px 2px #02040C;
   animation:wd-in .38s cubic-bezier(.2,.9,.3,1.3) both}
 .wd-chip.up{color:#8FC1FF}.wd-chip.down{color:#FF993D}.wd-chip.same{color:#6A8CC8}
 .wd-chip.out{animation:wd-out .6s ease forwards}
@@ -111,4 +111,4 @@ body.bs-wide #canvas-host{opacity:.6;filter:saturate(.8)}
 @media not all {.wd-chip,.wd-chip.out{animation:none}}
 /* 증감이 뜰 때 그 게이지 숫자 · 막대가 새 값으로 세어 가며 바뀐다 (main.js setGauge) */
 #hud-gauges .g-bar i{transition:width .65s cubic-bezier(.2,.8,.3,1)}
-#hud-gauges .gauge-row.g-moving .g-val{color:#F2EBDB!important;text-shadow:0 0 10px rgba(242,235,219,.7)}
+#hud-gauges .gauge-row.g-moving .g-val{color:#F2EBDB!important;text-shadow:0 0 4px rgba(242,235,219,.3)}

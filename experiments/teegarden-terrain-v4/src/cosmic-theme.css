@@ -61,7 +61,7 @@ body::before,body::after{display:none}
 
 /* ── 제목 블록 (src/cosmic-fx.js 가 넣음) ── */
 .k-title{position:absolute;z-index:6;top:var(--k-m);left:var(--k-m);pointer-events:none;color:var(--k-text)}
-.k-title .k-name{display:block;font-size:40px;line-height:44px;letter-spacing:.14em;color:var(--k-text);text-shadow:0 0 18px rgba(143,193,255,.35)}
+.k-title .k-name{display:block;font-size:40px;line-height:44px;letter-spacing:.14em;color:var(--k-text);text-shadow:0 0 7px rgba(143,193,255,.25)}
 .k-title .k-name b{font-weight:400;color:var(--k-hi)}
 .k-title .k-sub{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:12px;letter-spacing:.3em;color:var(--k-sub)}
 .k-title .k-sub i{display:inline-block;width:28px;height:2px;background:var(--k-hi);box-shadow:var(--k-glow)}
@@ -77,7 +77,7 @@ body::before,body::after{display:none}
              linear-gradient(90deg,var(--k-hi),var(--k-hi)) 36% 2px/2% 7px no-repeat,linear-gradient(90deg,var(--k-hi),var(--k-hi)) 62% 2px/2% 7px no-repeat}
 
 /* ── 행성 화면 머리 글 ── */
-.p-stage>.titlebar{color:var(--k-hi)!important;letter-spacing:.4em;font-size:12px;opacity:.9!important;text-shadow:var(--k-glow)}
+.p-stage>.titlebar{color:var(--k-hi)!important;letter-spacing:.4em;font-size:12px;opacity:.9!important;text-shadow:var(--text-glow)}
 .p-stage>.titlebar>span:first-child::after{content:" ▌";animation:k-caret 1.1s steps(1) infinite}
 .stage-bottom span{color:var(--k-sub)!important;letter-spacing:.08em}
 @keyframes k-caret{50%{opacity:0}}
@@ -88,7 +88,8 @@ body::before,body::after{display:none}
 .p-left .panel-body{padding:6px 0 0!important;background:none!important}
 .tabs{background:none!important;border:0!important;gap:14px;padding:0!important}
 .tab{clip-path:none!important;border:0!important;background:none!important;color:var(--k-sub)!important;padding:0 0 4px!important;border-bottom:2px solid transparent!important;letter-spacing:.12em}
-.tab.on{color:var(--k-text)!important;border-bottom-color:var(--k-hi)!important;text-shadow:var(--k-glow)}
+.tab.on{color:var(--k-text)!important;border-bottom-color:var(--k-hi)!important;text-shadow:var(--text-glow)}
+.p-left .gauge-list,.p-left .stat{--k-sub:#89A9DF}
 .gauge-list{display:grid!important;grid-template-columns:1fr!important;border:0!important;padding:8px 0 14px!important;gap:8px!important}
 .gauge-row{grid-template-columns:3.2em 2.4em 1fr!important;gap:10px!important}
 .gauge-row .g-name{color:var(--k-sub)!important;letter-spacing:.1em}
@@ -100,7 +101,7 @@ body::before,body::after{display:none}
 .gauge-row.low .g-bar i{background:repeating-linear-gradient(90deg,var(--k-warn) 0 6px,transparent 6px 9px)!important;animation:k-warn 1.2s steps(1) infinite}
 @keyframes k-warn{50%{opacity:.4}}
 .stat{border:0!important;padding:10px 0 4px!important;background:linear-gradient(90deg,var(--k-hair),transparent) 0 0/100% 1px no-repeat!important}
-.chip{color:var(--k-hi)!important;border:0!important;border-left:2px solid var(--k-hi)!important;padding:0 6px!important;background:none!important;clip-path:none!important;letter-spacing:.16em;text-shadow:var(--k-glow)}
+.chip{color:var(--k-hi)!important;border:0!important;border-left:2px solid var(--k-hi)!important;padding:0 6px!important;background:none!important;clip-path:none!important;letter-spacing:.16em;text-shadow:var(--text-glow)}
 .stat small{color:var(--k-sub)!important}
 .stat strong{color:var(--k-cream)!important;font-size:24px;text-shadow:none!important}
 .stat b{color:var(--k-text)!important;font-size:20px}
@@ -111,7 +112,7 @@ body::before,body::after{display:none}
 .p-right .panel-body{padding:4px 0 0!important}
 .p-right .globe{display:none}
 .meta{color:var(--k-sub)!important;letter-spacing:.12em}
-.meta b,.meta b.on{color:var(--k-hi)!important;border:0!important;padding:0!important;text-shadow:var(--k-glow)}
+.meta b,.meta b.on{color:var(--k-hi)!important;border:0!important;padding:0!important;text-shadow:var(--text-glow)}
 .facts li{border-bottom:1px solid var(--k-hair2)!important}
 .facts li::before{content:"▸"!important;color:var(--k-hi)!important}
 .facts span{color:var(--k-sub)!important}
@@ -158,7 +159,7 @@ body::before,body::after{display:none}
 .effects .cost,.effects .cost i{color:var(--k-warn)!important;border-color:var(--k-warn)!important}
 
 /* ── 행성 위 지점 표시: 마름모 + 가는 선 ── */
-.pin b{position:relative;isolation:isolate;border:0!important;background:none!important;color:var(--k-hi)!important;box-shadow:none!important;text-shadow:var(--k-glow)}
+.pin b{position:relative;isolation:isolate;border:0!important;background:none!important;color:var(--k-hi)!important;box-shadow:none!important;text-shadow:var(--text-glow)}
 .pin b::before{content:"";position:absolute;inset:3px;z-index:-1;border:1px solid var(--k-hi);background:rgba(2,4,12,.75);transform:rotate(45deg)}
 .pin span{border-left:1px solid var(--k-hi)!important;background:linear-gradient(90deg,rgba(2,4,12,.8),transparent)!important;color:var(--k-text)!important;letter-spacing:.06em}
 .pin small{color:var(--k-sub)!important;letter-spacing:.2em}
