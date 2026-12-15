@@ -22,6 +22,9 @@ export function temperatureColor(value, range) {
   const t = clamp((value - range[0]) / (range[1] - range[0] || 1));
   return t < 0.68 ? mix(BLUE, CREAM, t / 0.68) : mix(CREAM, ORANGE, (t - 0.68) / 0.32);
 }
+// 페일블루 (2026-12-15 사용자 요청): 브리핑 설명 그림(도트 행성)에만 쓰는 채도 낮은 단색. 0 = 바탕 #02040C, 1 = #B0CAEA, 사이는 밝기만 다르다
+const PALE = [0xb0 / 255, 0xca / 255, 0xea / 255], PALE_BASE = [0x02 / 255, 0x04 / 255, 0x0c / 255];
+export const pale = (t = 1) => mix(PALE_BASE, PALE, t);
 export const shade = (color, brightness) => color.map(v => v * Math.max(0, Math.min(1, brightness)));
 
 // 모델 점 색: 원래 모델 색은 밝기만 쓰고 파랑 단계로 바꾼다. 가장 밝은 약 4.5%는 크림, 모서리는 더 밝게,
