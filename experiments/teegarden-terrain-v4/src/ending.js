@@ -15,7 +15,7 @@ import { Person, INDOOR } from './peopleSim.js';
 import { judge, ENDINGS, strategy, ACCEPT } from './endingJudge.js';
 import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
-import { cameraTo, closeUp } from './settlement.js';
+import { cameraTo, closeUp, drift, stopDrift } from './settlement.js';
 import { snapshot, drawCard } from './shareCard.js';
 import { isArmed, isGuest, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
 import { archiveConfig, sendToArchive, nickname } from './archive.js';
@@ -269,7 +269,7 @@ const FX_OF = { air: 'powerdown', water: 'pipeBurst', power: 'powerdown', food: 
 const stepOf = id => WEEKS.flatMap(w => w.steps).find(s => s.choices?.some(c => c.id === id))?.id;
 function showCause() {
   const step = story.cause && stepOf(story.cause.id);
-  if (!step) return lookAtCrew(3.4);
+  if (!step) return lookAtCrew(5);
   shots()?.spotlight({ step, selection: story.selection, flows: FLOW_OF[story.key] ?? [] });
 }
 function showShock() {
@@ -277,7 +277,7 @@ function showShock() {
   shots()?.spotlight({ step: story.selection[step] ? step : 'module', selection: story.selection,
     fx: FX_OF[resource], flows: FLOW_OF[resource] ?? [] });
 }
-function lookAtCrew(distance = 3) {
+function lookAtCrew(distance = 4.6) {
   const list = window.people?.list ?? [];
   if (!list.length) return shots()?.release();
   shots()?.look(list.reduce((s, p) => s + p.x, 0) / list.length, list.reduce((s, p) => s + p.z, 0) / list.length, distance);
@@ -288,8 +288,61 @@ function followFallen() {
   clearInterval(watchDown);
   watchDown = setInterval(() => {
     const fallen = window.people?.list.find(p => p.status === 'down');
-    if (fallen) { shots()?.look(fallen.x, fallen.z, 2.2); clearInterval(watchDown); }
+    if (fallen) { shots()?.look(fallen.x, fallen.z, 3.6); clearInterval(watchDown); }
   }, 300);
+}
+// ── 자막에 맞는 움직임 (2026-12-15 사용자: 글만 바뀌어 지루하다 → 대상을 확대하고, 글에 맞는 동작을, 사람마다 · 결과마다 다르게) ──
+// 자막 글에 들어 있는 말로 사람들에게 할 일을 시키고(people.js order), 카메라는 그 사람들 곁으로 다가가 천천히 돈다(settlement.js drift).
+// 쓰러짐 · 부축 · 피하기는 원래 동작(hurt · people.js)이 하므로 여기서는 괜찮은 사람들만 움직인다
+// 2026-12-15 사용자 다시: '식탁에 둘러앉아'인데 서서 움직이는 등 글과 화면이 어긋날 때가 있다 → 두 행성의 엔딩 문장을 모두 보고 동작을 맞췄다.
+// 위에서부터 먼저 맞는 것을 쓴다 (한 줄에 여러 문장이 있으면 가장 눈에 보이는 동작이 앞에 오게 순서를 정했다)
+const WORD_MOTIONS = [
+  [/철수 명령|이주선으로 돌아간다|이주선에 오른다|걸어간다/, 'leave'],
+  [/둘러앉|한 방에 모여 잔다/, 'sit'],
+  [/줄이 선|줄지어|물통/, 'line'],
+  [/주저앉|숨이 찬|기력이 떨어진/, 'rest'],
+  [/첫 마을/, 'cheer'],
+  [/말없이 서/, 'still'],
+  [/거둔|거두|수확|자라고 있다|나온다|내놓는다/, 'harvest'],
+  [/수리|보수|정비|보강|공사|교체|퍼내|밤을 새운다|밤을 새/, 'fix'],
+  [/확인한다|점검|기록한다|계산|사용량을 정하|지킨다|작동한다|요청한다/, 'check'],
+  [/궤도|기수를|방향을 돌린다|하늘|지평선/, 'gaze'],
+  [/한 방에 모인다|모인다|호명/, 'gather'],
+  [/들어선다|내려선다|옮겨 간다|자리를 비워|방으로 돌아간다|자리를 잡았다/, 'home'],
+];
+const crewMid = () => { const l = window.people?.list ?? []; return l.length ? { x: l.reduce((t, p) => t + p.x, 0) / l.length, z: l.reduce((t, p) => t + p.z, 0) / l.length } : null; };
+const AWAY = { x: 7, z: 4 }, SKY = { x: -9, z: -6 };   // 떠나는 쪽 · 올려다보는 쪽 (사람들 가운데에서 이만큼)
+const offsetFrom = d => { const m = crewMid(); return m ? { x: m.x + d.x, z: m.z + d.z } : null; };
+function motionFor(beat, code) {
+  if (['crisis', 'shock'].includes(beat.cue) || code === 'EX') return null;   // 쓰러짐 · 부축 · 고장은 원래 연출이 맡는다
+  const found = WORD_MOTIONS.find(([re]) => re.test(beat.text))?.[1];
+  return found ?? (beat.cue === 'thrive' ? 'cheer' : null);
+}
+// 동작마다 따르는 사람 비율 · 카메라 (그 사람들을 볼 거리 · 도는 정도 · 다가가는 정도). 2026-12-15 사용자: 사람에게 다가갈 때 너무 가깝다 → 넉넉히 떨어져서
+const MOTION_SHOT = {
+  sit: { share: 0.9, near: 5.2, turn: 0.18, push: 0.05 }, gather: { share: 0.8, near: 5.2, turn: 0.18, push: 0.05 },
+  cheer: { share: 0.9, near: 5, turn: 0.28, push: 0.06 }, line: { share: 0.75, near: 5.4, turn: 0.1, push: 0.04 },
+  rest: { share: 0.6, near: 5.2, turn: -0.1, push: 0.05 }, still: { share: 0.7, near: 5.4, turn: -0.06, push: 0.03 },
+  harvest: { share: 0.6, near: 5.4, turn: -0.14, push: 0.05 }, fix: { share: 0.6, near: 5.6, turn: 0.12, push: 0.04 },
+  check: { share: 0.6, near: 5.6, turn: 0.12, push: 0.04 }, gaze: { share: 0.9, near: 6, turn: -0.06, push: 0.02 },
+  home: { share: 0.9, near: null, turn: 0.1, push: 0.03 }, leave: { share: 1, near: null, turn: 0.1, push: -0.1 },
+};
+let shotTurn = 1;   // 줄마다 도는 방향을 번갈아 (같은 쪽으로만 돌면 어지럽다)
+function stageBeat(beat, hold) {
+  stopDrift();
+  const kind = motionFor(beat, story.code), shot = MOTION_SHOT[kind] ?? { turn: 0.1, push: beat.cue === 'crisis' ? 0.06 : 0.04 };
+  // 원인 장치를 짚는 줄 · 고장 · 복구 · 끝은 장치 컷이나 넓은 화면 그대로 두고, 그 밖에는 움직이는 사람들 쪽을 비춘다
+  const closeShot = shot.near && !['symptom', 'shockSmall', 'restore', 'end'].includes(beat.cue);
+  if (kind) {
+    const at = kind === 'leave' ? offsetFrom(AWAY) : kind === 'gaze' ? offsetFrom(SKY)
+      : kind === 'line' || kind === 'still' ? (window.people?.devices?.()[0] ?? null) : null;
+    setTimeout(() => {
+      const got = window.people?.order?.(kind, { at, share: shot.share, seconds: hold / 1000 + 2 });
+      if (closeShot && got?.n) shots()?.look(kind === 'gaze' ? crewMid().x : got.x, kind === 'gaze' ? crewMid().z : got.z, shot.near);
+    }, beat.cue === 'arrive' ? 1600 : 400);
+  }
+  shotTurn = -shotTurn;
+  drift({ ms: hold, turn: shot.turn * shotTurn, push: shot.push, delay: closeShot ? 2400 : 1600, reduced: reducedMotion });
 }
 let story = null;   // 지금 틀고 있는 이야기 (cue 가 결말·이주 방식·고장 게이지를 본다)
 function cue(name) {
@@ -302,7 +355,7 @@ function cue(name) {
   if (name === 'symptom') { stage.dataset.endingDim = '1'; showCause(); }                             // 원인이 된 내 선택을 짚는다
   if (name === 'strain') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }             // 아끼며 버팀: 힘들어하지만 쓰러지지 않는다
   if (name === 'ration') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }
-  if (name === 'crisis') { hurt(key, 1); flash(); lookAtCrew(2.6); followFallen(); }                  // 바닥: 하나둘 쓰러지고, 버티는 사람이 돕는다
+  if (name === 'crisis') { hurt(key, 1); flash(); lookAtCrew(4.2); followFallen(); }                  // 바닥: 하나둘 쓰러지고, 버티는 사람이 돕는다
   if (name === 'end') { stage.dataset.endingDim = '3'; stage.classList.add('ending-flicker'); shots()?.release(); }
   if (name === 'shock' || name === 'shockSmall') {
     const severe = name === 'shock';
@@ -324,7 +377,7 @@ function cue(name) {
   if (name === 'hx-pulse') { stage.classList.add('hx-pulse'); stage.dataset.endingDim = '1'; }
   if (name === 'hx-count') stage.dataset.endingDim = '2';
   if (name === 'hx-stars') { stage.classList.remove('hx-pulse'); stage.classList.add('hx-stars'); }
-  if (name === 'hx-walk') { stage.dataset.endingDim = '3'; window.people?.evacuate(); }
+  if (name === 'hx-walk') { stage.dataset.endingDim = '3'; window.people?.order?.('leave', { at: offsetFrom(SKY) }); setTimeout(() => window.people?.evacuate(), reducedMotion ? 0 : 5200); }   // 밤 쪽으로 걸어가다 사라진다
   if (name === 'hx-end') { stage.classList.remove('hx-stars'); stage.classList.add('hx-final'); }
 }
 
@@ -340,6 +393,7 @@ function clearScreen() {
     document.body.classList.remove('bs-hold', 'bs-dim', 'bs-wide');
   }
   document.body.classList.add('ending-mode');
+  if (!document.querySelector('.ending-bars')) document.body.append(Object.assign(document.createElement('div'), { className: 'ending-bars' }));   // 영화 같은 위아래 검은 띠 (2026-12-15)
   window.people?.pin(null);
   document.dispatchEvent(new Event('brief:wide-end'));   // 브리핑의 넓은 시야가 남아 있으면 끝낸다 (그대로면 장면 컷 카메라를 덮어쓴다, main.js briefWide)
   inBase = true;
@@ -361,15 +415,21 @@ async function finale(code) {
     body.dataset.endingDim = '2';
     await wait(1600);
     await snapshot();
-  } else if (code === 'E3' || code === 'E1') {   // 철수: 사람들이 모두 떠나 빈 기지만 남는다
+  } else if (code === 'E3' || code === 'E1') {   // 철수: 사람들이 한 줄로 걸어 나가고(2026-12-15) 빈 기지만 남는다
+    hardship = null; hardLevel = 0;
+    window.people?.order?.('leave', { at: offsetFrom(AWAY) });
     await pullBack();
-    await wait(800);
+    await wait(2600);
     window.people?.evacuate();
     body.dataset.endingDim = code === 'E1' ? '3' : '1';
     await wait(1200);
     await snapshot();   // 빈 기지
   } else {
     body.dataset.endingDim = code === 'E5' ? '0' : '1';
+    // 2026-12-15: 결말마다 남은 사람들의 모습이 다르다. 5 = 둘러서서 기뻐 뛴다 · 4 = 지쳐 주저앉거나 설비를 지킨다 · 2 = 떠나는 이주선 쪽 하늘을 올려다본다
+    if (code === 'E5') window.people?.order?.('cheer', { share: 0.9, seconds: 14 });
+    if (code === 'E4') { window.people?.order?.('rest', { share: 0.5, seconds: 14 }); window.people?.order?.('check', { share: 0.6, seconds: 14 }); }
+    if (code === 'E2') window.people?.order?.('gaze', { at: offsetFrom(SKY), share: 1, seconds: 14 });
     // 결과창 뒤로 사람들이 크게 보이게 사람들 곁으로 다가간다 (2026-12-01). 정착지가 넓어지는 장면은 2026-12-02 사용자 요청으로 뺐다
     const center = window.terrainEnding?.orbitTarget?.();
     if (center) await closeUp(center, 3000, reducedMotion);   // 결과창 뒤로 사람들이 크게 보인다
@@ -377,6 +437,7 @@ async function finale(code) {
     await snapshot();   // 공유 카드 위쪽 큰 사진
   }
   if (code === 'E5') body.classList.add('ending-bright');
+  document.querySelector('.ending-bars')?.classList.add('out');   // 결과 칸이 뜰 때는 띠를 걷는다
   body.classList.add('ending-final');
 }
 
@@ -430,6 +491,16 @@ function makeClock(key) {
 // 이야기를 자막처럼 한 줄씩 보여 주고, 줄마다 기지에서 그 장면을 벌인다. 글 길이에 맞춰 오래 머문다
 // 글을 누르면 다음 줄로, '건너뛰기'는 바로 마지막으로 간다
 const EXTRA_HOLD = { symptom: 3000, crisis: 5000, shock: 1100, ration: 1500, strain: 1500 };
+// 자막 글자가 한 자씩 찍힌다 (누르면 바로 다 보인다)
+let typing = 0;
+function typeIn(el, text) {
+  clearTimeout(typing);
+  if (reducedMotion) { el.textContent = text; return; }
+  const chars = [...text]; let n = 0;
+  el.classList.add('typing');
+  const step = () => { n = Math.min(chars.length, n + 2); el.textContent = chars.slice(0, n).join(''); if (n < chars.length) typing = setTimeout(step, 34); else el.classList.remove('typing'); };
+  step();
+}
 function playSubtitles(beats, key) {
   return new Promise(resolve => {
     const box = document.createElement('div');
@@ -442,7 +513,7 @@ function playSubtitles(beats, key) {
     let index = -1, timer = null, done = false;
     const finish = () => {
       if (done) return; done = true; clearTimeout(timer);
-      clearInterval(watchDown);
+      clearInterval(watchDown); stopDrift(); clearTimeout(typing);
       clock.show(beats[beats.length - 1]); box.classList.add('out'); clock.root.classList.add('out');
       setTimeout(() => { clock.stop(); box.remove(); clock.root.remove(); }, 2400); resolve();
     };
@@ -461,19 +532,24 @@ function playSubtitles(beats, key) {
         if (!pages.length || pages.at(-1).length + sentence.length >= limit) pages.push(sentence);
         else pages[pages.length - 1] += ' ' + sentence;
       }
-      line.textContent = pages[0]; line.classList.add('in');
+      line.textContent = ''; line.classList.add('in');
       dots.querySelectorAll('i').forEach((dot, i) => dot.classList.toggle('on', i <= index));
       cue(beat.cue); clock.show(beat);
       const hold = Math.max(4600, beat.text.length * 85) + (EXTRA_HOLD[beat.cue] ?? 0);
+      stageBeat(beat, hold);
+      typeIn(line, pages[0]);
       let page = 0;
       const advance = () => {
         if (done) return;
         if (++page >= pages.length) return next();
-        line.textContent = pages[page];
+        typeIn(line, pages[page]);
         timer = setTimeout(advance, interval);
       };
       const interval = Math.max(3400, (reducedMotion ? 6000 : hold) / pages.length);
-      line.onclick = () => { clearTimeout(timer); advance(); };
+      line.onclick = () => {
+        if (line.classList.contains('typing')) { clearTimeout(typing); line.textContent = pages[page]; line.classList.remove('typing'); return; }   // 찍히는 중이면 먼저 다 보이고
+        clearTimeout(timer); advance();
+      };
       timer = setTimeout(advance, interval);
     };
     box.querySelector('.ending-skip').addEventListener('click', finish);
