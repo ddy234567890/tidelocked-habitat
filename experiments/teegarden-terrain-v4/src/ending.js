@@ -22,6 +22,7 @@ import { PLANET, restartQuery } from './planets/index.js';
 import { cameraTo, closeUp, drift, stopDrift } from './settlement.js';
 import { snapshot, drawCard, attachCard } from './shareCard.js';
 import { isArmed, isGuest, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
+import { setupBook } from './endingBook.js';
 import { archiveConfig, sendToArchive, nickname } from './archive.js';
 import { instaConfig, postToInsta } from './instaPost.js';
 import { ICONS, iconOf } from './hexIcons.js';
@@ -516,7 +517,8 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
   const name = GAUGE_LABELS[key] ?? '물';
   const verdict = code === 'E2' ? `착륙 기준 ${ACCEPT} · 최저 자원 ${name} ${j.M} · 입주 보류` : j.H ? `입주 날 최저 ${j.M} · 입주 후 4주 검증 ${j.H.ok ? '통과' : `실패 (${j.H.week}주째 ${GAUGE_LABELS[j.H.key]} 0)`} · 입주 첫날 고장 시험 · ${GAUGE_LABELS[j.B.worst.low]} ${Math.max(0, j.B.B)} (${j.B.worst.name})` : '';
   const seen = preview ? [] : rememberEnding(code);
-  const badges = preview ? [] : hidden ? [HIDDEN.badge] : badgesFor(selection, story).slice(0, 3);
+  const earned = preview ? [] : hidden ? [HIDDEN.badge] : badgesFor(selection, story);
+  const badges = earned.slice(0, 3);
   const rv = story.report.values, lowest = GAUGE_KEYS.reduce((a, b) => rv[a] <= rv[b] ? a : b);   // 가장 낮게 끝난 게이지를 주황으로
   const gauges = GAUGE_KEYS.map(k => `<li class="${k === lowest ? 'key' : ''}"><small>${esc(GAUGE_LABELS[k])}</small><i><em data-to="${story.report.values[k]}"></em></i><b data-to="${story.report.values[k]}">0</b></li>`).join('');
   const slots = Object.entries(ENDINGS).map(([c, e]) => seen.includes(c)
@@ -540,7 +542,7 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
         <div class="ending-epilogue rv" style="--d:3.2s"><small>일주일 뒤</small><p>${esc(hidden ? HIDDEN.epilogue : STORY.epilogue[code])}</p></div>
       </div>
       <div class="ending-main">
-        ${badges.length ? `<div class="ending-badges-box rv" style="--d:3.2s"><h3>얻은 칭호 <b>${badges.length}</b></h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.4 + n * 0.45}s"><span class="eb-medal" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 2L37 12V32L20 42L3 32V12Z"/><path d="M20 9L31 15.5V28.5L20 35L9 28.5V15.5Z"/><path d="M20 14L22.6 19.6L28.5 20.2L24 24.2L25.3 30L20 27L14.7 30L16 24.2L11.5 20.2L17.4 19.6Z"/></svg></span><span class="eb-text"><b>${esc(title)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul></div>` : ''}
+        <div class="ending-badges-box rv" style="--d:3.2s"><h3><button id="book-open">업적 도감 ▸</button>얻은 칭호 <b>${badges.length}</b></h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.4 + n * 0.45}s"><span class="eb-medal" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 2L37 12V32L20 42L3 32V12Z"/><path d="M20 9L31 15.5V28.5L20 35L9 28.5V15.5Z"/><path d="M20 14L22.6 19.6L28.5 20.2L24 24.2L25.3 30L20 27L14.7 30L16 24.2L11.5 20.2L17.4 19.6Z"/></svg></span><span class="eb-text"><b>${esc(title)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul></div>
         <div class="ending-collect rv" style="--d:4.4s">
           <h3>결말 모으기 <b>${seenCount} / 5</b></h3>
           <ul>${slots}</ul>
@@ -618,6 +620,7 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
   log.addEventListener('click', event => { if (event.target === log) closeLog(); });
   log.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeLog(); } });
   document.body.append(root);
+  setupBook(root, earned, preview);
   if (!preview) markCompletedRun();
   // 다시 하기: 같은 행성을 접속 화면 없이 1주차부터 (이름은 이어 쓴다). 우주로 돌아가기: 접속 화면(우주)부터 새로
   root.querySelector('#ending-restart').addEventListener('click', () => {
