@@ -180,9 +180,10 @@ void main(){
   // url 은 주소 또는 이미 받아 둔 ArrayBuffer
   if (url instanceof ArrayBuffer) new GLTFLoader().parse(url, '', onLoad); else new GLTFLoader().load(url, onLoad);
 
+  let shown = false, quality = 1; // 매 프레임 크기를 재면 화면 배치를 다시 계산하느라 느려진다 → 크기가 바뀔 때만 잰다
   const size = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; // 캔버스는 CSS 로 칸보다 크게 둔다 → 그 크기 그대로 그려야 늘어나 보이지 않는다
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(w, h, false);
+    const w = canvas.clientWidth, h = canvas.clientHeight; shown = w > 0 && h > 0; if (!shown) return; // 캔버스는 CSS 로 칸보다 크게 둔다 → 그 크기 그대로 그려야 늘어나 보이지 않는다
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1) * quality); renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(size); ro.observe(canvas); size();
@@ -257,12 +258,13 @@ void main(){
       if (pick === 'nod' || pick === 'bounce') api.blink();
       return pick;
     },
+    setQuality(scale) { quality = scale; size(); }, // 버거운 컴퓨터에서 해상도 낮추기 (quality.js)
     dispose() { alive = false; removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); canvas.remove(); },
   };
   let glitchUntil = 0, nextGlitch = 2500, prev = 0;
   const frame = now => {
     raf = requestAnimationFrame(frame);
-    if (!host.clientWidth) return; // 칸이 숨겨지면(좁은 휴대폰 화면 · 브리핑이 닫힘) 그리지 않는다
+    if (!shown) return; // 칸이 숨겨지면(좁은 휴대폰 화면 · 브리핑이 닫힘) 그리지 않는다
     const t = (now - t0) / 1000, dt = Math.min(0.05, t - prev); prev = t; const T = reduced ? 0 : t;
     U.uTime.value = T;
     const fade = Math.min(1, t / 1.2); U.uAlpha.value = fade; ptsMat.opacity = 0.45 * fade;

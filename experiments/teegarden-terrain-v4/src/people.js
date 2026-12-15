@@ -19,6 +19,7 @@ import { blueStep, cream, orange } from './palette.js';
 import { Person, placeOf, envFor, STATUS_NAMES, ACT_MET, INDOOR } from './peopleSim.js';
 import { prepareRig, createSkinner } from './pointRig.js';
 import { GAME } from './face/physiology.js';
+import { whenQuiet } from './startGate.js';
 import humanUrl from './models/human.glb';
 import './people.css';
 
@@ -135,7 +136,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
   const RINGS = { pick: geometryFrom(ringData(RING * 1.6, cream(1), 48), WEIGHT), focus: geometryFrom(ringData(RING * 1.25, cream(1)), WEIGHT), ok: geometryFrom(ringData(RING, blueStep(0.6)), WEIGHT), tired: geometryFrom(ringData(RING, orange(0.7)), WEIGHT), down: geometryFrom(ringData(RING, orange(1)), WEIGHT) };
   const preview = new THREE.Points(geometryFrom(ringData(GROUP_R, cream(0.9), 64), WEIGHT), material);
   preview.visible = false; group.add(preview);
-  new GLTFLoader().load(humanUrl, gltf => {
+  whenQuiet().then(() => new GLTFLoader().load(humanUrl, gltf => {
     const prep = prepareRig(gltf.scene, { samples: SAMPLES });
     // 색: 몸은 밝은 파랑 단계(위를 향한 면일수록 밝게), 머리·손 끝처럼 높은 곳은 크림.
     // 힘들 때는 머리가 주황이고 몸이 주황으로 깜빡, 쓰러지면 모두 주황. 점이 촘촘해 겹쳐 밝아지므로 점 하나는 조금 어둡게 둔다
@@ -158,7 +159,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     tools.classList.remove('pp-loading');
     for (const b of tools.querySelectorAll('button')) b.disabled = false;
     count();
-  }, undefined, error => { tools.querySelector('.pp-count').textContent = '사람 모델을 불러오지 못했어요'; console.error(error); });
+  }, undefined, error => { tools.querySelector('.pp-count').textContent = '사람 모델을 불러오지 못했어요'; console.error(error); }));
 
   // ---- 사람 더하기 · 빼기 ----
   function add(x, z) {
@@ -279,11 +280,15 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
 
   // ---- 마우스를 올리면 그 사람이 어디서 무엇을 겪는지. 무리 모드에서는 놓일 원을 미리 보여 준다 ----
   const screen = new THREE.Vector3();
+  // 화면 자리는 0.2초 동안 기억해 쓴다: 매 프레임(사람마다) 다시 재면 화면 배치 계산이 되풀이된다 (2026-12-16 최적화)
+  const rects = new Map();
+  const rectOf = el => { const now = performance.now(), kept = rects.get(el); if (kept && now - kept.at < 200) return kept.rect; const rect = el.getBoundingClientRect(); rects.set(el, { rect, at: now }); return rect; };
+  addEventListener('resize', () => rects.clear());
   function screenOf(p) {
     p.view.holder.getWorldPosition(screen);
     screen.y += HEIGHT * 0.5 * parent.scale.y;
     screen.project(camera);
-    const rect = host.getBoundingClientRect();
+    const rect = rectOf(host);
     return { x: rect.left + (screen.x + 1) / 2 * rect.width, y: rect.top + (1 - screen.y) / 2 * rect.height, behind: screen.z > 1 };
   }
   function nearest(cx, cy) {
@@ -312,7 +317,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     const status = STATUS_NAMES[p.status] + (p.cause && p.status !== 'ok' ? ` · ${p.cause}` : '');
     tip.innerHTML = `<small>${p.name} · ${where} · ${e.tempC.toFixed(1)}°C · 산소 ${e.oxygenPct.toFixed(1)}%</small><b>${status}</b><span>${ACT_NAMES[p.act] ?? ''}${DEVICE_ACTS.has(p.act) && p.device ? ` · ${p.device.name}` : ''}</span><span>산소포화도 ${s.spo2Pct.toFixed(0)}% · 체온 ${s.coreC.toFixed(1)}° · 버티는 힘 ${p.fit.toFixed(1)}${p.selfish ? ' · 급한 성격' : ''}</span>`;
     tip.hidden = false; shown = p;
-    const r = box.getBoundingClientRect(), at = screenOf(p);
+    const r = rectOf(box), at = screenOf(p);
     // 정보창이 마우스 자리를 가리지 않게: 마우스(없으면 그 사람) 오른쪽 아래에 두고, 칸이 모자라면 왼쪽·위로 뒤집는다
     const GAP = 18, w = tip.offsetWidth, h = tip.offsetHeight;
     const cx = (hoverAt ? hoverAt.x : at.x) - r.left, cy = (hoverAt ? hoverAt.y : at.y) - r.top;
@@ -624,7 +629,10 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
   }
 
   // ---- 매 화면: 행동을 고르고, 동작을 재생해 점을 뼈대 움직임에 맞춰 옮긴다 ----
-  let lastFrame = null;
+  // 점을 옮기는 계산은 사람 수만큼 무겁다. 한 화면에 SKIN_MS 를 넘기면 남은 사람은 다음 화면에서 이어 계산한다 (2026-12-16 최적화).
+  // 빠른 컴퓨터는 늘 시간 안에 모두 끝나 전과 같고, 느린 컴퓨터는 걷는 자리 · 방향은 매 화면, 팔다리 움직임만 몇 화면에 한 번 바뀐다
+  const SKIN_MS = 6, SKIN_MIN = 2;
+  let lastFrame = null, turnOf = 0;
   function frame(time) {
     const s = getState();
     tools.hidden = !s.active || !site || s.site !== site;
@@ -644,16 +652,22 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
       o.x = p.x + Math.cos(h) * 0.17; o.z = p.z - Math.sin(h) * 0.17; o.view.heading = h;
     }
     separate();
-    for (const p of people) {
-      const v = p.view;
-      updateWear(p, s.livingHistory, dt);
-      v.mixer.update(dt);
+    for (const p of people) updateWear(p, s.livingHistory, dt);
+    const skinStart = performance.now(), from = turnOf % (people.length || 1);
+    for (let i = 0; i < people.length; i++) {
+      const p = people[(from + i) % people.length], v = p.view;
+      if (i >= SKIN_MIN && v.posed && performance.now() - skinStart > SKIN_MS) { v.owed = (v.owed ?? 0) + dt; continue; }
+      turnOf = (from + i + 1) % people.length;
+      v.mixer.update(dt + (v.owed ?? 0)); v.owed = 0; v.posed = true;
       const pos = v.points.geometry.getAttribute('position');
       const elapsed = now - gestureStart - (p.wear.response - .55) * .43;
       if (gesture && elapsed > 0 && elapsed < 3.6 && v.gesture && canGesture(p)) {
         v.gesture(gesture, elapsed, v.skin, pos.array);
       } else v.skin(pos.array);
       pos.needsUpdate = true;
+    }
+    for (const p of people) {
+      const v = p.view;
       // 색: 힘들어함은 주황 머리 + 몸이 주황으로 깜빡, 쓰러짐은 주황
       const tone = p.status === 'down' ? 'down' : p.status === 'ok' && p === pinned ? 'pick' : p.status === 'tired' ? ((time + v.phase * 100) % 700 < 350 ? 'blink' : 'tired') : 'ok';
       if (tone !== v.tone) {
@@ -669,7 +683,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
       v.holder.position.set(p.x, floorAt(site, p.x, p.z) + hop, p.z);
     }
     if (focused) {   // 이름표를 머리 위에
-      const at = screenOf(focused), r = box.getBoundingClientRect();
+      const at = screenOf(focused), r = rectOf(box);
       tag.hidden = at.behind;
       tag.style.left = `${at.x - r.left}px`; tag.style.top = `${at.y - r.top - 34}px`;
     }
