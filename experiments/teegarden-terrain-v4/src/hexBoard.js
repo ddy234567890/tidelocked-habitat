@@ -1,3 +1,5 @@
+import { loadLesson } from './replay.js';
+const lastLesson = loadLesson();
 // 육각 토큰 선지판 (2026-11 시안 experiments/choice-hex-mockup 을 게임에 옮김)
 // 선지를 글 카드 대신 육각 토큰으로 보여 준다. 단계마다 벌집 묶음 하나, 고른 토큰끼리는 빛줄기로 잇는다.
 // 이 판은 '보여 주기'만 한다: 무엇을 고를 수 있는지·결정했는지는 main.js 가 정해 update() 로 넘기고,
@@ -253,7 +255,7 @@ export function createHexBoard(root, { onPick, onDecide }) {
   function renderHead() {
     const steps = state.steps, cur = steps.findIndex(s => s.status === 'open'), open = steps[cur];
     root.querySelector('.hb-prompt b').textContent = open ? cur + 1 : '✓';
-    root.querySelector('.hb-prompt span').textContent = cheering ? '이번 주에 이어 온 길' : open ? open.label : '이번 주 결정을 마쳤어요 · 이어 온 길';
+    root.querySelector('.hb-prompt span').textContent = cheering ? '이번 주에 이어 온 길' : open ? (lastLesson?.steps.includes(open.id) ? '⚠ ' : '') + open.label : '이번 주 결정을 마쳤어요 · 이어 온 길';
     root.querySelector('.hb-count').textContent = `${steps.filter(s => s.status === 'done').length} / ${steps.length} 결정`;
     renderSteps(steps, cur);
     decideButton.hidden = Boolean(state.decide?.hidden);
@@ -371,7 +373,9 @@ export function createHexBoard(root, { onPick, onDecide }) {
       return placeTip(node, at);
     }
     tip.classList.remove('locked');
-    const hint = ''; // 2026-12-01: '누르면 ~' 안내 문장은 넣지 않는다
+    const previous = lastLesson?.previous[step.id];
+    const hint = lastLesson?.steps.includes(step.id)
+      ? esc([lastLesson.summary, previous && '지난 선택 ' + previous, lastLesson.tip].filter(Boolean).join(' · ')) : '';
     tip.innerHTML = `<div class="t-step">STEP ${k + 1} · ${esc(step.short)}${chosen ? ' · <b>고름</b>' : ''}</div>
       <div class="t-name">${esc(c.label)}</div>
       ${c.line ? `<p>${esc(c.line)}</p>` : ''}

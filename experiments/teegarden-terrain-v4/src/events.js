@@ -42,7 +42,7 @@ export function pickEvent(selection, used, seen, rand, follow = null, { kind = n
   const goodUsed = [...used].some(id => byId[id]?.kind === 'good');
   const pool = EVENTS.filter(event => !used.has(event.id) && eligible(event, selection) && !(goodUsed && event.kind === 'good')
     && (!kind || event.kind === kind) && (!week || week <= (event.maxWeek ?? LAST_WEEK)) && !event.excludes?.some(id => used.has(id)));
-  const weights = pool.map(event => (event.weight ?? (event.when?.length ? 3 : 1)) * (seen.has(event.id) ? 1 : 2));
+  const weights = pool.map(event => (event.weight ?? (event.when?.length ? 3 : 1)) * (seen.has(event.id) ? 1 : 4));
   let r = rand() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r < 0) return pool[i]; }
   return pool.at(-1) ?? null;

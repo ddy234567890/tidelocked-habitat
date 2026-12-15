@@ -1,3 +1,5 @@
+import { loadLesson } from './replay.js';
+const lastLesson = loadLesson();
 import { PLANET } from './planets/index.js';
 import { WEEKS } from './choices.js';
 import { lecture, showPlanetMarks, resetPlanetMarks } from './planet-brief.js';
@@ -150,7 +152,10 @@ function memoLine(text, cls = '') {
 function showPage(index, { instant = false } = {}) {
   stopMotion();
   page = index; phase = 'talk';
-  const current = pages[index], animate = !instant && !reduced;
+  const current = index === 0 && lastLesson
+    ? { ...pages[index], say: lastLesson.summary + ' · ' + lastLesson.tip }
+    : pages[index];
+  const animate = !instant && !reduced;
   const say = $('#brief-bubble'), lines = paragraphs(current.lines, 'say-line');
   $('#brief-lines').replaceChildren(...lines);
   // 아래 칸: 앞 장까지 적은 메모

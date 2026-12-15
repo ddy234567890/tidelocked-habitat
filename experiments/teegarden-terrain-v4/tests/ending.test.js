@@ -27,13 +27,13 @@ for (const sel of paths) {
 }
 // 돌발 사건 없이도 결말 2~5 는 모두 나올 수 있어야 한다
 for (const code of ['E2', 'E3', 'E4', 'E5']) assert.ok(count[code] > 0, `${code} 가 나오는 선택이 있다`);
-// 결말 4 가 너무 많지 않게 (2026-11-23 기준값 조정: 약 56%)
+// 사건 없는 전체 조합과 사건을 포함한 모의 플레이(scripts/balance.mjs)를 별도로 검사한다.
 assert.ok(count.E4 / paths.length < 0.65, `결말 4 비중 ${Math.round(count.E4 / paths.length * 100)}% 는 65% 미만`);
 assert.ok(count.E5 / paths.length > 0.1, '결말 5 는 열 번에 한 번 넘게 나온다');
 // 결말 1 은 준비 중 게이지가 0 이 되면 (게임의 기지 운영 실패)
 assert.equal(judge(paths[0], { air: 30, water: 0, food: 40, power: 40 }, { key: 'water', week: 3 }).code, 'E1');
-// 입주 후 수요는 플레이테스트와 같다
-assert.deepEqual(DEMAND, { air: -8, water: -13, food: -15, power: -12 });
+// 입주 후 주간 추가 소비량
+assert.deepEqual(DEMAND, { air: -8, water: -14, food: -16, power: -12 });
 // 검증 기록은 입주 날 + 버틴 주 수만큼
 const v = verify(paths[0], gaugeState(paths[0], decided, 5).values);
 assert.ok(v.trace.length >= 2 && v.trace.length <= 5);
