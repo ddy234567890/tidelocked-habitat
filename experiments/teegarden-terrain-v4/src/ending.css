@@ -68,7 +68,7 @@ body.ending-flicker #canvas-host { animation: ending-flicker 2.6s steps(1) infin
 .ending-frame { width: min(1080px, 100%); margin: auto; display: flex; flex-direction: column; align-items: center; gap: 2.8vh; text-align: center;
   text-shadow: 0 0 12px rgba(2, 4, 12, .95), 0 0 2px rgba(2, 4, 12, 1); }
 .ending-tag { margin: 0 0 10px; color: #8FC1FF; font-size: 13px; letter-spacing: .2em; }
-.ending-text { color: #DCE6FF; max-width: 760px; }
+.ending-text { color: #DCE6FF; width: fit-content; max-width: 100%; }
 /* 한 칸씩 차례로 나타난다 (--d: 나타나는 때) */
 .ending .rv { opacity: 0; animation: ending-line .8s ease-out forwards; animation-delay: var(--d, 0s); }
 /* 아래 한 줄: 이번 판 기록 · 얻은 칭호 · 결말 모으기 (칸 없이 글자만, 위에 가는 선) */
@@ -216,8 +216,13 @@ body.ending-mode .pp-tag, body.ending-mode .pp-tip { display: none !important; }
 @media not all { .ending-badges li::after, .el-caret, .el-win, .ending-log { animation: none; } }
 /* 노트북 화면(높이 약 640px)에서도 단추까지 한 화면에 들어오게 */
 .ending-frame { gap: 2vh; }
-.ending-text { padding: 14px 32px 12px; }
-.ending-text h2 { font-size: clamp(28px, min(5vw, 7.5vh), 56px) !important; margin: 4px 0 10px; }
+/* 제목은 결말 프레임까지 넓히되 본문은 기존의 읽기 폭을 유지한다. */
+.ending-text { padding: 14px clamp(8px, 3vw, 32px) 12px; }
+.ending-text > p { max-width: 696px; margin-inline: auto; }
+.ending-text h2 {
+  font-size: clamp(28px, min(5vw, 7.5vh), 56px) !important; margin: 4px 0 10px;
+  word-break: keep-all; text-wrap: balance; overflow-wrap: anywhere;
+}
 .ending-epilogue { margin-top: 1.4vh; padding: 9px 16px; }
 .ending-badges li { padding: 7px 12px 7px 8px; grid-template-columns: 36px 1fr; }
 .eb-medal svg { width: 34px; height: 38px; }
