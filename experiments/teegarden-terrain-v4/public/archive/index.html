@@ -10,7 +10,8 @@
    PICTURE: 별이 가득한 우주에 결말별로 엮인 기록 카드 은하 4개
    COLOUR/TYPE: 본 게임 팔레트(검정·코발트·빙청색). 빨강·초록·보라 없음(CLAUDE.md). 결말색: 회청(불 꺼짐)·주황·파랑·크림 / NeoDunggeunmo(게임 기본 글꼴) + Terrarum Sans Bitmap
    DATA: steps.json · samples.json(scripts/build-archive-data.mjs) + 구글 시트 실제 기록(config.json, archive-server/)
-   LAYOUT: 상단 상태줄 · 왼쪽 시스템 패널 · 가운데 접속 로그 · 아래 명령줄 · 오른쪽 기록 창 */
+   LAYOUT: 상단 상태줄 · 아래 검색창 · 오른쪽 기록 창 */
+@font-face{font-family:"UniPix";src:url("../web/fonts/unipix.woff") format("woff");font-display:block}
 @font-face{font-family:"NeoDunggeunmo";src:url("../web/fonts/neodgm.woff2") format("woff2");font-display:block}
 :root{--bg0:#02040C;--bg1:#03081A;--soft:#0A1A44;--head:#1450D8;--line:#1E4FB0;--deep:#3D8BFF;--edge:#8FC1FF;--text:#6A8CC8;--hi:#DCE6FF;--cream:#E8DFC8;--orange:#F2B84B;
  --b1:#1E4FB0;--b2:#3D8BFF;--b3:#8FC1FF;--amber:#F2B84B;
@@ -28,36 +29,47 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
 <body>
 <style>
 #crt{position:fixed;inset:0;pointer-events:none;z-index:3;
- background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,8,.75) 100%)}
+ background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,8,.75) 100%)}
 #crt::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(61,139,255,.06) 1px,transparent 1.4px) 0 0/6px 6px;mix-blend-mode:screen}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:4}
 .box{background:rgba(2,4,12,.84);border:1px solid var(--line);box-shadow:0 0 18px -6px rgba(61,139,255,.6),inset 0 0 24px -12px rgba(61,139,255,.5)}
-.h{color:var(--edge);font-size:13px}
-.hi{color:var(--hi)}.dim{color:#3c5487}
 </style>
 <div id="crt"></div>
 <div id="hud">
   <style>
-  #title{position:absolute;top:22px;left:28px;font-weight:normal;font-size:24px;line-height:1.2;color:var(--hi)}
-  #side{position:absolute;top:70px;left:28px;width:240px;bottom:32px;display:flex;flex-direction:column;gap:12px}
-  #side .box{padding:12px 14px}
-  #side dl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin-top:8px;font-size:13px}
-  #side dd{color:var(--hi);text-align:right}
-  .bar{display:grid;grid-template-columns:1fr auto;margin-top:8px;font-size:13px}.bar span:last-child{text-align:right;color:var(--hi)}
-  .bar i{grid-column:1/3;height:3px;margin-top:4px;background:rgba(30,79,176,.35);position:relative}.bar i b{position:absolute;inset:0 auto 0 0;background:currentColor}
-  #feed{flex:1;overflow:hidden;display:flex;flex-direction:column}
-  #feed ol{list-style:none;margin-top:8px;font-size:13px;flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
-  #feed li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:in .4s}
-  #feed .empty{color:#3c5487;font-size:12px}
-  @keyframes in{from{opacity:0;transform:translateY(6px)}}
+  #title{position:absolute;top:0;left:28px;width:min(320px,32vw,43vh);font-weight:normal;text-shadow:none}
+  #title svg{width:100%;height:auto;display:block;overflow:visible}
+@keyframes tlFlick{0%,100%{opacity:1}8%{opacity:.86}9%{opacity:1}57%{opacity:1}58%{opacity:.72}60%{opacity:1}}
+#title .flick{animation:tlFlick 3.6s infinite}
+#title .tlCaret{animation:tlCaret 1.1s steps(1) infinite}
+@keyframes tlCaret{50%{opacity:0}}
+
+
   </style>
-  <h1 id="title">이제는 더 이상 물러날 곳이 없다!</h1>
-  <aside id="side">
-    <div class="box"><div class="h">기록</div>
-      <dl><dt>전체</dt><dd id="oTotal">—</dd><dt>실제 플레이</dt><dd id="oReal">—</dd><dt id="oSampleT">예시</dt><dd id="oSample">—</dd><dt>Teegarden b</dt><dd id="oB">—</dd><dt>Teegarden c</dt><dd id="oC">—</dd></dl></div>
-    <div class="box"><div class="h">결말</div><div id="bars"></div></div>
-    <div class="box" id="feed"><div class="h">최근 기록</div><ol id="feedList"></ol></div>
-  </aside>
+  <h1 id="title"><svg viewBox="0 0 640 300" role="img" aria-label="이제는 더 이상 물러날 곳이 없다 · 지구 멸망 후 행성 이주 시뮬레이터">
+  <defs>
+   <filter id="tlGlow" x="-10%" y="-40%" width="120%" height="180%">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="g1"/><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="g2"/><feGaussianBlur in="SourceGraphic" stdDeviation="22" result="g3"/>
+    <feMerge><feMergeNode in="g3"/><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="SourceGraphic"/></feMerge>
+   </filter>
+   <pattern id="tlScan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><rect y="2" width="4" height="2" fill="#000" opacity=".42"/></pattern>
+   <mask id="tlScanMask" maskUnits="userSpaceOnUse" x="-40" y="60" width="720" height="160"><rect x="-40" y="60" width="720" height="160" fill="url(#tlScan)"/></mask>
+  </defs>
+  <g font-family="UniPix,NeoDunggeunmo,monospace">
+   <text x="2" y="86" font-size="24" fill="#8FC1FF" letter-spacing="10" filter="url(#tlGlow)">이제는 더 이상</text>
+   <g class="flick" mask="url(#tlScanMask)">
+    <text x="6" y="168" font-size="64" fill="#1E6BFF" opacity=".6" letter-spacing="4">물러날 곳이 없다</text>
+    <text x="0" y="164" font-size="64" fill="#EAF3FF" letter-spacing="4" filter="url(#tlGlow)">물러날 곳이 없다</text>
+   </g>
+   <rect class="tlCaret" x="622" y="116" width="16" height="50" fill="#3D8BFF" filter="url(#tlGlow)"/>
+  </g>
+  <g font-family="UniPix,monospace">
+   <rect x="0" y="194" width="640" height="2" fill="#8FC1FF" filter="url(#tlGlow)"/>
+   <rect x="0" y="194" width="96" height="6" fill="#3D8BFF"/>
+   <text x="640" y="230" font-size="13" fill="#8FC1FF" letter-spacing="5" text-anchor="end">YEAR 7777</text>
+   <text x="0" y="230" font-size="17" fill="#DCE6FF" letter-spacing="6" filter="url(#tlGlow)">지구 멸망 후 행성 이주 시뮬레이터</text>
+  </g>
+ </svg></h1>
 
   <style>
   /* 은하 이름표 = 그 결말만 가까이 보기 단추 (2026-12-15: 아래 줄의 결말 고르기를 대신함). 다시 누르거나 '전체 보기'로 돌아온다 */
@@ -67,31 +79,35 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   #labels button[aria-pressed="true"]{background:rgba(10,20,60,.92);box-shadow:0 0 18px -2px currentColor,inset 0 0 0 1px currentColor}
   #allBtn{position:absolute;left:50%;top:22px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;font:inherit;font-size:14px;color:var(--hi);padding:9px 16px;min-height:40px;cursor:var(--cur-pointer,pointer);transition:opacity .25s,transform .25s}
   #allBtn.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#allBtn:hover{border-color:var(--edge)}
-  #bars .bar{cursor:var(--cur-pointer,pointer);pointer-events:auto}#bars .bar.on span:first-child{text-decoration:underline;text-underline-offset:4px}
+
   </style>
   <div id="labels"></div>
   <button id="allBtn" class="box" type="button">◂ 전체 보기</button>
 
   <style>
-  #cmd{position:absolute;bottom:32px;left:284px;right:28px;display:flex;align-items:center;gap:10px;padding:10px 14px;pointer-events:auto;flex-wrap:wrap}
-  #cmd label{color:var(--text);font-size:13px}
-  #cmd select,#cmd input{background:var(--bg0);border:1px solid var(--line);padding:7px 10px;font-size:13px;color:var(--hi);min-height:36px}
-  #cmd select:focus,#cmd input:focus,#cmd button:focus-visible{outline:1px solid var(--edge)}
-  #cmd input{width:140px}
-  #cmd button{background:var(--head);border:1px solid var(--deep);color:var(--hi);padding:7px 14px;min-height:36px;cursor:var(--cur-pointer)}
+  #cmd{position:absolute;left:50%;transform:translateX(-50%);bottom:max(24px,env(safe-area-inset-bottom));
+    width:min(480px,calc(100% - 32px));display:flex;align-items:center;gap:8px;padding:9px 10px 9px 18px;
+    pointer-events:auto;background:rgba(2,4,12,.94);border-color:#304e86;box-shadow:0 6px 26px #02040ccc}
+  #cmd label{font-size:14px;color:var(--hi);white-space:nowrap;margin-right:8px}
+  #cmd input,#cmd button{font:inherit;min-height:42px;padding:8px 14px;color:var(--hi)}
+  #cmd input{min-width:0;flex:1;background:var(--bg1);border:1px solid var(--line)}
+  #cmd input::placeholder{color:#8ca8d5}
+  #cmd button{background:var(--head);border:1px solid var(--deep);min-width:74px;white-space:nowrap}
   #cmd button:hover{background:var(--deep)}
-  #cmd a#play{color:var(--edge);text-decoration:none;border:1px solid var(--line);padding:7px 12px;min-height:36px;display:inline-flex;align-items:center;margin-left:auto}#cmd a#play:hover{border-color:var(--edge)}
+  #cmd input:focus,#cmd button:focus-visible{outline:1px solid var(--edge)}
+
   </style>
   <div id="cmd" class="box">
-    <label for="nick">닉네임으로 내 카드 찾기</label><input id="nick" maxlength="10" placeholder="닉네임">
+    <label for="nick">내 카드 찾기</label><input id="nick" maxlength="10" placeholder="닉네임 입력">
     <button id="add">찾기</button>
   </div>
 
   <style>
-  #panel{position:absolute;right:28px;top:22px;width:340px;max-height:calc(100% - 110px);overflow:auto;pointer-events:auto;transform:translateX(130%);transition:transform .35s;background:#02040C;
-    border:1px solid var(--pc);box-shadow:0 0 28px -4px var(--pc),0 0 2px var(--pc);padding:8px}
+  #panel{position:absolute;z-index:1;right:28px;top:22px;width:min(400px,52vh);max-height:calc(100% - 122px);overflow:auto;pointer-events:auto;transform:translateX(130%);transition:transform .35s;background:#02040C;
+    border:1px solid var(--pc);box-shadow:0 8px 32px #000b;padding:8px}
   #panel.open{transform:none}
   #pCv{display:block;width:100%;aspect-ratio:4/5;filter:drop-shadow(0 0 3px var(--pc))}
+  #sceneNote{color:var(--edge);margin:4px 6px;font-size:12px}
   #pQuote{margin:10px 6px 0;font-size:13px;border-left:2px solid var(--pc);padding-left:10px;color:var(--pc)}
   #panel .acts{display:flex;gap:6px;margin:10px 4px 4px}
   #panel .acts button{background:transparent;color:var(--pc);border:1px solid var(--pc);padding:9px 12px;cursor:var(--cur-pointer);min-height:44px;text-shadow:0 0 6px var(--pc)}
@@ -100,45 +116,39 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   </style>
   <div id="panel">
     <canvas id="pCv" width="1080" height="1350" aria-label="기록 카드"></canvas>
+    <small id="sceneNote" hidden>해당 행성의 결말 대표 장면</small>
     <blockquote id="pQuote"></blockquote>
     <div class="acts"><button id="logBtn">되돌아보기</button><button id="close">닫기</button></div>
   </div>
 
   <style>
-  #note{position:absolute;bottom:12px;left:30px;font-size:11px;color:#3c5487}
-  .embed #title{display:none}
-  #home{display:none;position:absolute;top:22px;left:28px;pointer-events:auto;font-size:14px;color:var(--hi);padding:9px 14px;min-height:40px;cursor:var(--cur-pointer)}
+  #note{position:absolute;bottom:max(92px,calc(env(safe-area-inset-bottom) + 68px));left:50%;transform:translateX(-50%);width:min(92%,480px);text-align:center;font-size:13px;color:var(--edge)}
+  #home{display:none;position:absolute;top:22px;right:28px;pointer-events:auto;font-size:14px;color:var(--hi);padding:9px 14px;min-height:40px;cursor:var(--cur-pointer)}
   .embed #home{display:block}#home:hover{border-color:var(--edge)}#home:focus-visible{outline:1px solid var(--edge)}
-  @media(max-width:1000px){#side{display:none}#cmd{left:28px}#panel{width:min(340px,calc(100% - 56px))}}
-  /* 휴대폰: 아래 명령줄은 화면 폭에 맞춰 두 줄, 기록 카드는 아래에서 올라오는 판 */
+  @media(max-width:1000px){#panel{width:min(340px,calc(100% - 56px))}}
+  /* 휴대폰: 검색창은 한 줄로 유지, 기록 카드는 아래에서 올라오는 판 */
   @media(max-width:640px){
-    #title{left:16px;right:16px;top:14px;font-size:18px}
-    #home{left:12px;top:12px;font-size:13px;padding:8px 12px;min-height:40px}
-    #cmd{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:8px;display:grid;grid-template-columns:1fr auto;gap:8px}
-    #allBtn{top:62px;font-size:13px}
+    #title{left:16px;width:min(245px,62vw,36vh)}
+    .embed #title{width:min(50vw,36vh)}
+    #home{right:12px;top:12px;font-size:13px;padding:8px 12px;min-height:40px}
+    #cmd{bottom:max(10px,env(safe-area-inset-bottom));padding:8px;width:calc(100% - 20px)}
+    #allBtn{top:clamp(74px,24vw,110px);font-size:13px}
     #cmd label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)} /* 칸 안의 안내 글로 대신 */
-    #cmd select,#cmd input{width:100%;min-height:42px;font-size:16px}  /* 16px 미만이면 아이폰이 글자 칠 때 화면을 확대해 버림 */
-    #cmd button,#cmd a#play{min-height:42px;justify-content:center;margin-left:0;text-align:center}
-    #note{left:14px;bottom:auto;top:62px}
-    #labels div{font-size:12px;padding:3px 7px}#labels div small{display:none}
-    #panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:78%;transform:translateY(115%)}
+    #cmd input{font-size:16px}
+    #note{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 68px)}
+    #labels button{font-size:12px;padding:4px 7px}
+    #labels button small{display:inline;margin-left:5px}
+    #panel{left:0;right:0;margin:auto;top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 70px);
+      width:min(340px,calc(100% - 20px));max-height:calc(100% - 142px - env(safe-area-inset-bottom));transform:translateY(calc(100% + 130px))}
+
     #panel.open{transform:none}
     #pCv{width:min(100%,300px);margin:0 auto}
     #panel .acts button{flex:1}
   }
   </style>
   <div id="note"></div>
-  <button id="home" class="box" type="button">◂ 홈페이지로 돌아가기</button>
-  <style>
-  #cmd a#play[aria-disabled="true"]{color:var(--text);border-style:dashed;opacity:.7}
-  #toast{position:fixed;left:50%;bottom:140px;word-break:keep-all;width:max-content;transform:translate(-50%,10px);z-index:9;max-width:min(320px,calc(100% - 32px));padding:10px 14px;font-size:13px;line-height:1.6;text-align:center;color:var(--hi);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
-  #toast.on{opacity:1;transform:translate(-50%,0)}
-  </style>
-  <div id="toast" class="box" role="status" aria-live="polite"></div>
-  <script>/* 손가락만 쓰는 화면(휴대폰·태블릿): '게임 하러 가기'는 꺼진 모양, 누르면 'PC에서만' 안내 */
-  if(matchMedia('(hover:none) and (pointer:coarse)').matches&&document.getElementById('play')){const a=document.getElementById('play'),t=document.getElementById('toast');let k=0;
-    a.setAttribute('aria-disabled','true');a.dataset.href=a.getAttribute('href');a.removeAttribute('href');a.setAttribute('role','link');a.tabIndex=0; /* 주소를 떼어 '링크 열기' 창도 안 뜨게 */
-    a.addEventListener('click',e=>{e.preventDefault();t.textContent='게임 플레이는 PC에서만 할 수 있어요. 컴퓨터로 열어 주세요.';t.classList.add('on');clearTimeout(k);k=setTimeout(()=>t.classList.remove('on'),3200);});}</script>
+  <button id="home" class="box" type="button">◂ 홈페이지</button>
+
   <script>/* 3D가 늦게 뜨거나 실패해도 돌아가기 단추는 먼저 동작하게 */
   if(new URLSearchParams(location.search).has('embed')){document.documentElement.classList.add('embed');document.getElementById('home').onclick=()=>parent.postMessage({type:'archive-exit'},'*');}</script>
 
@@ -235,57 +245,59 @@ CENTERS.forEach((c,i)=>{const col=new THREE.Color(ENDINGS[i].color);
 
 const cardModule=import('../src/shareCard.js');
 const PHOS=['#B8C2DC','#FFC870','#8FC1FF','#E8F0FF'];
-// 원본 사진이 없는 이전 기록에는 기존 결말 장면을 사용한다.
-function sceneMap(r,w,h){ // 결말 장면의 밝기 지도 (나중에 실사 이미지로 바꿀 자리) → 디더링에 쓴다
-  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),lit=[.05,.2,.5,1][r.end-1],seed=parseInt(r.id,16);
-  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#000');g.addColorStop(.7,`rgb(${60+lit*60|0},${60+lit*60|0},${60+lit*60|0})`);g.addColorStop(.72,'#222');g.addColorStop(1,'#555');x.fillStyle=g;x.fillRect(0,0,w,h);
-  const sg=x.createRadialGradient(w*.78,h*.66,0,w*.78,h*.66,w*.35);sg.addColorStop(0,'rgba(255,255,255,.95)');sg.addColorStop(.12,'rgba(255,255,255,.6)');sg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=sg;x.fillRect(0,0,w,h); // 낮게 뜬 붉은 별
-  x.fillStyle='#000';for(let i=0;i<9;i++){const bw=w*(.06+((seed+i*37)%5)*.012),bh=h*(.08+((seed*3+i*53)%7)*.035),bx=w*.04+i*w*.105;x.fillRect(bx,h*.72-bh,bw,bh);
-    if(((i*7+seed)%10)/10<lit){x.fillStyle='#fff';x.fillRect(bx+bw*.3,h*.72-bh*.6,2,2);x.fillStyle='#000';}}
-  if(r.end===1){x.fillStyle='#ddd';x.fillRect(w*.2,h*.18,w*.22,3);x.fillRect(w*.28,h*.15,w*.06,9);} // 궤도에 멈춘 이주선
-  if(r.end===2){x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(w*.35,h*.6);x.quadraticCurveTo(w*.38,h*.3,w*.45,h*.08);x.stroke();}
-  return c;
+// 예전 기록의 대표 장면은 게임 엔딩 미리보기의 causePhoto로 캡처했다.
+const scenes=new Map();
+async function loadPhoto(src){
+  const image=new Image();
+  image.src=src;
+  try{await image.decode();return image;}catch{return null;}
+}
+async function archivePhoto(r,n){
+  const src=r.path.card?.image;
+  if(typeof src==='string' && /^data:image\/(webp|png|jpeg);base64,/.test(src)){
+    const image=await loadPhoto(src);
+    if(image)return {image,original:true};
+  }
+  const key=(r.pid==='c'?'c':'b')+'E'+n;
+  if(!scenes.has(key))scenes.set(key,loadPhoto('./scenes/'+key+'.webp'));
+  return {image:await scenes.get(key),original:false};
 }
 async function archiveCanvas(r,width){
   const {renderCard,archiveCardData}=await cardModule;
   const e=ENDINGS[r.end-1], fallback={title:e.name,line:[r.loc,r.week,e.sub].join(' · ')};
   const data=archiveCardData(r.path,fallback,DATA.icons);
-  const src=r.path.card?.image;
-  let photo;
-  if(typeof src==='string' && /^data:image\/(webp|png);base64,/.test(src)){
-    const image=new Image();
-    image.src=src;
-    try{await image.decode();photo=image;}catch{/* 이전 기록과 같은 장면 사용 */}
-  }
-  return renderCard({...data,planetName:r.planet,photo:photo||sceneMap(r,540,430),
+  const {image,original}=await archivePhoto(r,data.code.n);
+  const canvas=await renderCard({...data,planetName:r.planet,photo:image,
     researcher:r.real?r.nick:'SAMPLE · '+r.nick,url:''},width);
+  return {canvas,original};
 }
 function cardTexture(r){
   const texture=new THREE.Texture();
   texture.minFilter=THREE.LinearFilter;
   texture.generateMipmaps=false;
-  archiveCanvas(r,216).then(canvas=>{texture.image=canvas;texture.needsUpdate=true;});
+  archiveCanvas(r,216).then(({canvas})=>{texture.image=canvas;texture.needsUpdate=true;});
   return texture;
 }
 
 const cards=[];const group=new THREE.Group();scene.add(group);
 const lineMats=ENDINGS.map(e=>new THREE.LineBasicMaterial({color:e.color,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false}));
-let lineObjs=[],linkCount=0;
+let lineObjs=[];
+const CARD_WIDTH=32;
 function placeCard(r,fly){
   const i=r.end-1,c=CENTERS[i],idx=cards.filter(k=>k.r.end===r.end).length;
   const arm=idx%3,t=Math.sqrt(idx)*0.55,rad=34+t*26,a=t+arm*(Math.PI*2/3)+(Math.random()-.5)*.4;
-  const target=new THREE.Vector3(c.x+Math.cos(a)*rad,c.y+(Math.random()-.5)*50,c.z+Math.sin(a)*rad);
-  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:cardTexture(r),transparent:true,opacity:.95}));
-  m.scale.set(21,26.25,1);m.position.copy(fly?camera.position.clone().add(new THREE.Vector3(0,-50,0)):target);
+  const target=new THREE.Vector3(c.x+Math.cos(a)*rad,c.y+(Math.random()-.5)*96,c.z+Math.sin(a)*rad);
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:cardTexture(r),fog:false,transparent:true,opacity:.95}));
+  m.scale.set(CARD_WIDTH,CARD_WIDTH*1.25,1);m.position.copy(fly?camera.position.clone().add(new THREE.Vector3(0,-50,0)):target);
   group.add(m);const card={r,m,target,base:1};cards.push(card);return card;
 }
 function buildLines(){
-  lineObjs.forEach(l=>group.remove(l));lineObjs=[];linkCount=0;
+  lineObjs.forEach(l=>group.remove(l));lineObjs=[];
   for(let e=1;e<=4;e++){
     const list=cards.filter(k=>k.r.end===e),pts=[];
     list.forEach((k,i)=>{ // 같은 결말 안에서 기지 위치가 같은 가까운 카드끼리 실로 엮기
       let best=null,bd=1e9;for(let j=0;j<i;j++){const o=list[j];if(o.r.loc!==k.r.loc)continue;const d=o.target.distanceToSquared(k.target);if(d<bd){bd=d;best=o;}}
-      if(best){pts.push(k.target,best.target);linkCount++;}
+      if(best){pts.push(k.target,best.target);}
       if(i===0)pts.push(k.target,CENTERS[e-1]);
     });
     const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),lineMats[e-1]);group.add(l);lineObjs.push(l);
@@ -299,25 +311,20 @@ const $=id=>document.getElementById(id);
 const labelDivs=ENDINGS.map(e=>{const d=document.createElement('button');d.type='button';d.style.color=e.color;d.setAttribute('aria-pressed','false');
   d.onclick=()=>setFilter(filter===e.id?0:e.id);$('labels').appendChild(d);return d;});
 function refreshCounts(){
-  const n=cards.length||1;
-  $('oTotal').textContent=cards.length;$('oReal').textContent=cards.filter(k=>k.r.real).length;$('oSample').textContent=cards.filter(k=>!k.r.real).length;$('oB').textContent=cards.filter(k=>k.r.pid==='b').length;$('oC').textContent=cards.filter(k=>k.r.pid==='c').length;
-  $('bars').innerHTML=ENDINGS.map(e=>{const c=cards.filter(k=>k.r.end===e.id).length,p=Math.round(c/n*100);
-    labelDivs[e.id-1].innerHTML=`${e.name}<small>${c}장</small>`;
-    return `<div class="bar${filter===e.id?' on':''}" data-end="${e.id}" style="color:${e.color}"><span>${e.name}</span><span>${p}%</span><i><b style="width:${p}%"></b></i></div>`;}).join('');
+  ENDINGS.forEach((e,i)=>{
+    const count=cards.filter(k=>k.r.end===e.id).length;
+    labelDivs[i].innerHTML=`${e.name}<small>${count}장</small>`;
+  });
 }
-const feed=$('feedList');
-// 최근 기록: 실제 플레이만 (닉네임 · 결말)
-function log(c){feed.querySelector('.empty')?.remove();const e=ENDINGS[c.r.end-1],li=document.createElement('li');
-  li.append(document.createTextNode(c.r.nick+' '));const sp=document.createElement('span');sp.style.color=e.color;sp.textContent=e.name;li.append(sp);
-  feed.appendChild(li);while(feed.children.length>16)feed.firstChild.remove();}
+
 let filter=0;
-// 결말 하나만 가까이 보기: 은하 이름표 · 왼쪽 결말 막대를 누르면 그 은하로 다가가고 나머지는 흐려진다. 0 = 전체
+// 결말 하나만 가까이 보기: 은하 이름표를 누르면 그 은하로 다가가고 나머지는 흐려진다. 0 = 전체
 function setFilter(id){filter=id;focus=filter?CENTERS[filter-1].clone():new THREE.Vector3();camRGoal=filter?420:950;
   labelDivs.forEach((d,i)=>d.setAttribute('aria-pressed',String(filter===i+1)));$('allBtn').classList.toggle('on',!!filter);
-  document.querySelectorAll('#bars .bar').forEach(b=>b.classList.toggle('on',+b.dataset.end===filter));}
+}
 $('allBtn').onclick=()=>setFilter(0);
-$('bars').addEventListener('click',e=>{const b=e.target.closest('.bar');if(b)setFilter(filter===+b.dataset.end?0:+b.dataset.end);});
-// 닉네임으로 내 카드 찾기: 같은 이름이 여럿이면 누를 때마다 다음 카드로 (실제 기록 먼저, 최근 것부터)
+
+// 내 카드 찾기: 같은 이름이 여럿이면 누를 때마다 다음 카드로 (실제 기록 먼저, 최근 것부터)
 let findAt=-1,findQ='';
 function goTo(c){if(filter&&c.r.end!==filter)setFilter(0);focus=c.target.clone();camRGoal=260;setTimeout(()=>openPanel(c),700);}
 function find(){
@@ -335,7 +342,12 @@ const panel=$('panel');
 function openPanel(c){const e=ENDINGS[c.r.end-1];panel.style.setProperty('--pc',PHOS[c.r.end-1]);
  const cv2=$('pCv'),x=cv2.getContext('2d');x.clearRect(0,0,cv2.width,cv2.height);
  x.drawImage(c.m.material.map.image||cv2,0,0,cv2.width,cv2.height);
- archiveCanvas(c.r,1080).then(canvas=>{if(selected===c)x.drawImage(canvas,0,0);});
+ $('sceneNote').hidden=true;
+ archiveCanvas(c.r,1080).then(({canvas,original})=>{
+   if(selected!==c)return;
+   x.drawImage(canvas,0,0);
+   $('sceneNote').hidden=original;
+ });
  $('pQuote').textContent=e.ori;panel.classList.add('open');selected=c;}
 $('close').onclick=()=>{panel.classList.remove('open');selected=null;};
 
@@ -372,19 +384,27 @@ addEventListener('resize',()=>{camera.aspect=W()/H();camera.updateProjectionMatr
 
 // ===== 루프 =====
 const tmp=new THREE.Vector3();let time=0;
+let titleBounds=$('title').getBoundingClientRect();
+addEventListener('resize',()=>{titleBounds=$('title').getBoundingClientRect();});
 // 휴대폰처럼 세로로 긴 화면: 가로로 보이는 폭이 좁으니 카메라를 그만큼 뒤로 물리고 안개도 옅게 (은하 4개가 한눈에)
 const fitK=()=>Math.min(2.2,Math.max(1,1.25/camera.aspect));
 function loop(){requestAnimationFrame(loop);time+=.016;
  if(!drag)camT+=.0008;camR+=(camRGoal-camR)*.05;focusCur.lerp(focus,.05);sky.rotation.y+=.00004;
- const cr=camR*fitK();scene.fog.density=.0009/fitK();
+ const fit=fitK(),cr=camR*fit;scene.fog.density=.0009/fit;
+ const cardSize=CARD_WIDTH*Math.sqrt(fit);
  camera.position.set(focusCur.x+cr*Math.cos(camP)*Math.sin(camT),focusCur.y+cr*Math.sin(camP),focusCur.z+cr*Math.cos(camP)*Math.cos(camT));camera.lookAt(focusCur);
  cards.forEach((k,i)=>{k.m.position.lerp(k.target,.04);const on=!filter||k.r.end===filter;
   k.base+=((on?1:.6)-k.base)*.01;const s=(k===hovered||k===selected?1.8:1)*k.base;
-  k.m.scale.x+=(21*s-k.m.scale.x)*.15;k.m.scale.y+=(26.25*s-k.m.scale.y)*.15;
+  k.m.scale.x+=(cardSize*s-k.m.scale.x)*.15;k.m.scale.y+=(cardSize*1.25*s-k.m.scale.y)*.15;
   k.m.material.opacity+=((on?.95:.07)-k.m.material.opacity)*.1;k.m.position.y+=Math.sin(time+i)*.05;});
  lineObjs.forEach((l,i)=>{if(i<4)l.material.opacity=(!filter||filter===i+1)?.2:.03;});
  CENTERS.forEach((c,i)=>{tmp.copy(c);tmp.y+=150;tmp.project(camera);const d=labelDivs[i];
-  if(tmp.z>1){d.style.display='none';return;}d.style.display='block';d.style.left=(tmp.x*.5+.5)*W()+'px';d.style.top=(-tmp.y*.5+.5)*H()+'px';d.style.opacity=(!filter||filter===i+1)?1:.25;});
+  const x=(tmp.x*.5+.5)*W(),y=(-tmp.y*.5+.5)*H();
+  // 카메라가 돌 때 이름표가 타이틀을 가리지 않도록 아래로 내린다.
+  if(tmp.z>1||y<0){d.style.display='none';return;}
+  d.style.display='block';d.style.left=x+'px';
+  d.style.top=(x<titleBounds.right+74?Math.max(y,titleBounds.bottom+16):y)+'px';
+  d.style.opacity=(!filter||filter===i+1)?1:.25;});
  renderer.render(scene,camera);}
 loop();
 // ===== 기록 불러오기 =====
@@ -399,7 +419,7 @@ async function fetchReal(){
   catch{offline=true;return [];}
 }
 function note(real){
-  if(CFG.showSamples===false){$('oSampleT').hidden=$('oSample').hidden=true;$('note').textContent=offline?'기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.':real?'':'아직 기록이 없어요. 첫 기록을 남겨 보세요.';return;}
+  if(CFG.showSamples===false){$('note').textContent=offline?'기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.':real?'':'아직 기록이 없어요. 첫 기록을 남겨 보세요.';return;}
   $('note').textContent=offline?'기록을 불러오지 못했어요. 지금은 예시만 보여요.':!CFG.endpoint||!real?'SAMPLE 카드는 예시예요.':'RECORD는 실제 플레이, SAMPLE은 예시예요.';
 }
 boot(Promise.all([getJSON('steps.json'),getJSON('config.json').catch(()=>({})),document.fonts.load('15px NeoDunggeunmo').catch(()=>0)]).then(async([steps,cfg])=>{
@@ -412,13 +432,12 @@ boot(Promise.all([getJSON('steps.json'),getJSON('config.json').catch(()=>({})),d
     all.forEach(([pid,p])=>placeCard(makeRecord(pid,p)));
   }
   buildLines();refreshCounts();note(real.length);
-  cards.filter(k=>k.r.real).slice(-10).forEach(c=>log(c));
-  if(!real.length)feed.innerHTML='<li class="empty">아직 없어요</li>';
+
   openHash();
   // 새 기록 확인 (1분마다)
   if(CFG.endpoint)setInterval(async()=>{
     const fresh=(await fetchReal()).filter(r=>!seen.has(r.id));if(!fresh.length)return;
-    fresh.forEach(r=>{seen.add(r.id);const c=placeCard(makeRecord(r.planet,r),true);c.base=2;log(c);});
+    fresh.forEach(r=>{seen.add(r.id);const c=placeCard(makeRecord(r.planet,r),true);c.base=2;});
     buildLines();refreshCounts();note(cards.filter(k=>k.r.real).length);openHash();
   },60000);
   return cards.length;

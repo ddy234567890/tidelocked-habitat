@@ -200,11 +200,13 @@ export function attachCard(record, r, icons) {
   const photo = r.photo ?? shot;
   if (!photo) return;
   const c = document.createElement('canvas');
-  for (const width of [648, 432, 270, 162]) {
+  for (const width of [648, 432, 324, 270, 216, 162, 108]) {
     c.width = width; c.height = Math.round(width * 860 / 1080);
     cover(c.getContext('2d'), photo, 0, 0, width, c.height,
       r.photo ? 0.5 : 0.55, r.photo ? 1 : LOOK[r.code.n].zoom);
-    const image = c.toDataURL('image/webp', 0.68);
+    let image = c.toDataURL('image/webp', 0.68);
+    // WebP 인코더가 없는 브라우저에서는 PNG 대신 JPEG로 용량을 맞춘다.
+    if (image.startsWith('data:image/png')) image = c.toDataURL('image/jpeg', 0.65);
     if (image.length < budget) { record.card.image = image; break; }
   }
 }

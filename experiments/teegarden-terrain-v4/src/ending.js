@@ -758,7 +758,9 @@ function makeCard(r, options) {
   return drawCard(cardOptions(r, options));
 }
 function cardOptions(r, { url = location.host + location.pathname, researcher = '' } = {}) {
-  return { photo: causePhoto(r.code),
+  // 같은 판에서 공유와 아카이브를 누르는 순서에 관계없이 같은 장면을 쓴다.
+  const photo = story.cardPhoto ??= causePhoto(r.code);
+  return { photo,
     planetName: PLANET.name ?? 'Teegarden', code: endingInfo(r.code), title: r.final.title, line: r.final.line,
     values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url, researcher, focus: cardFocus(r.code), empty: r.code === 'E1' || r.code === 'E3' ? story?.key : null,
     short: r.code === 'E2' && story?.j ? { key: story.key, value: Math.max(0, Math.round(story.j.M)), need: ACCEPT } : null,

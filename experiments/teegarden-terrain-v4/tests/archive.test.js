@@ -35,3 +35,14 @@ const restored = archiveCardData({ ...old, card: { title: '기록', line: '설�
 assert.equal(restored.title, '기록');
 assert.deepEqual(restored.values, values);
 assert.equal(restored.keys.length, 4);
+
+// 이전 기록도 해당 행성·결말의 인게임 캡처를 사용한다.
+const { readFileSync, existsSync } = await import('node:fs');
+const archive = readFileSync(new URL('../public/archive/index.html', import.meta.url), 'utf8');
+const prologue = readFileSync(new URL('../public/web/prologue-access.html', import.meta.url), 'utf8');
+const logo = prologue.split('<div id="titleLogo"')[1].match(/<svg[^]*?<\/svg>/)[0];
+assert.ok(archive.includes(logo), '게임 접속 화면과 같은 타이틀');
+for (let n = 1; n <= 5; n++) {
+  const planet = process.argv[2] || 'b';
+  assert.ok(existsSync(new URL(`../public/archive/scenes/${planet}E${n}.webp`, import.meta.url)));
+}
