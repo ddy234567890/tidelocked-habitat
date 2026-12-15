@@ -1,3 +1,4 @@
+import { applyWear } from './face/crewHistory.js';
 import { createCabinExpression } from './face/cabinExpression.js';
 // 왼쪽 아래 대원 얼굴 + 누르면 가운데 팝업으로 세부 상태.
 // 얼굴 엔진은 src/face (얼굴 반응 테스트 페이지에서 가져옴). 여기서는 화면 연결만 한다.
@@ -88,7 +89,7 @@ const cabinExpression = PLANET.id === 'c' ? createCabinExpression() : null;
 function faceBias() {
   const now = performance.now() / 1000, dt = blendAt === null ? 0 : Math.min(0.1, now - blendAt); blendAt = now;
   if (person !== blendWho) { blendWho = person; for (const k in blend) blend[k] = person?.status === k ? 1 : 0; }   // 사람을 바꾸면 그 사람 상태로 바로
-  for (const k in blend) blend[k] += ((person?.status === k ? 1 : 0) - blend[k]) * (1 - Math.exp(-dt / 0.6));      // 상태가 바뀌면 0.6초쯤에 걸쳐 천천히
+  for (const k in blend) blend[k] += ((person?.status === k ? 1 : 0) - blend[k]) * (1 - Math.exp(-dt / (.6 * (person?.wear?.response ?? 1))));      // 상태가 바뀌면 0.6초쯤에 걸쳐 천천히
   const out = { weights: { ...(person?.face?.weights ?? {}) }, pitch: 0, fx: {}, skin: person?.face?.skin ?? 1 };
   for (const k in blend) {
     const a = blend[k], look = LOOK[k]; if (a < 0.01) continue;
@@ -97,6 +98,7 @@ function faceBias() {
     for (const f in look.fx) out.fx[f] = Math.max(out.fx[f] ?? 0, look.fx[f] * a);
   }
   cabinExpression?.(person, out, now, dt);
+  applyWear(person, out);
   Object.assign(out, headMotion(person, dt, now));
   out.pitch += out.motionPitch; delete out.motionPitch;
   // 쓰러지는 순간과, 누워 있는 동안 몇 초마다: 아파서 얼굴을 확 찡그린다 (눈 꽉, 코 찡긋, 이를 드러내듯 입술이 당겨짐)

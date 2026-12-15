@@ -21,10 +21,11 @@ export function createCabinExpression() {
     const next = active ? cabinSignals(person.env) : null;
     if (next && (!prev || Object.keys(values).some(k => next[k] !== prev[k]))) start = t;
     prev = next;
+    const response = person?.wear?.response ?? 1;
     const accent = .55 + .45 * Math.exp(-(t - start) / 2);
     for (const key in values) {
       const target = next ? next[key] * accent : 0;
-      values[key] += (target - values[key]) * (1 - Math.exp(-dt / (target > values[key] ? .26 : .72)));
+      values[key] += (target - values[key]) * (1 - Math.exp(-dt / response / (target > values[key] ? .26 : .72)));
     }
     if (!person || person.status !== 'ok') return;
     const { cold, effort } = values;

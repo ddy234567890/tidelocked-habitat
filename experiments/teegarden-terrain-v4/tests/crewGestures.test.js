@@ -35,4 +35,15 @@ for (const kind of gestures) {
   assert.deepEqual(snapshot(), neutral);
 }
 assert.equal(signatures.size, 9);
-console.log('PASS nine gestures on human.glb');
+
+
+function sample(kind, t, bone) {
+  let result;
+  apply(kind, t, () => { result = pos(bone); });
+  assert.deepEqual(snapshot(), neutral);
+  return result;
+}
+assert.ok(sample('hunger', 1, 'Head').y < pos('Head').y - .13);
+const shoulder = Array.from({length: 24}, (_, i) => sample('chill', .6 + i / 50, 'upperarm_l'));
+assert.ok(Math.max(...shoulder.map(p => p.y)) - Math.min(...shoulder.map(p => p.y)) > .01);
+console.log('PASS nine gestures including hunger posture and shoulder tremor');

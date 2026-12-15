@@ -1,3 +1,4 @@
+import { createWear, updateWear } from './face/crewHistory.js';
 import { canGesture, createGestures } from './crewGestures.js';
 // 사람 배치 실험: 지역 화면에서 사람을 한 명씩 놓거나, 원 하나에 3~4명씩 무리로 놓는다.
 // 사람은 뼈대(스켈레톤)와 동작이 있는 사람 모델(src/models/human.glb, Quaternius Universal Animation Library, CC0)을
@@ -175,6 +176,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     p.selfish = rand() < SELFISH; p.carrying = null; p.carriedBy = null; p.pause = null; p.knock = null;
     p.name = `대원 ${String(people.length + 1).padStart(2, '0')}`;
     p.face = FACES[people.length % FACES.length];
+    p.wear = createWear(p.view.phase);
     p.crewIndex = people.length;   // 얼굴 모델 고르기 (crewFaces.js faceFor): 대원 01 = 0
     play(p, 'Idle_Loop');
     people.push(p); count();
@@ -603,9 +605,10 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     separate();
     for (const p of people) {
       const v = p.view;
+      updateWear(p, s.livingHistory, dt);
       v.mixer.update(dt);
       const pos = v.points.geometry.getAttribute('position');
-      const elapsed = now - gestureStart - (p.crewIndex % 6) * .08;
+      const elapsed = now - gestureStart - (p.wear.response - .55) * .43;
       if (gesture && elapsed > 0 && elapsed < 3.6 && v.gesture && canGesture(p)) {
         v.gesture(gesture, elapsed, v.skin, pos.array);
       } else v.skin(pos.array);

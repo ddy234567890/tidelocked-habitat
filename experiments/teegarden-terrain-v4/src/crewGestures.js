@@ -22,7 +22,7 @@ export function gestureWeight(t) {
 
 export function createGestures(rig) {
   const joints = {};
-  for (const name of ['spine_03', 'Head', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r']) {
+  for (const name of ['spine_01', 'spine_02', 'spine_03', 'Head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r']) {
     const bone = rig.getObjectByName(name);
     if (!bone) return null;
     joints[name] = { bone, saved: new Quaternion() };
@@ -49,11 +49,22 @@ export function createGestures(rig) {
   }
   function pose(kind, t, w) {
     const beat = Math.sin(t * 5);
-    const lean = { hunger: .48, breath: .28 + .08 * beat, thirst: -.1, chill: .25, bow: .42,
+    // 허리는 아래부터 말고, 추위는 떨림이 어깨에 집중되도록 머리에서 일부 상쇄한다.
+    const tremor = kind === 'chill'
+      ? (.7 + .3 * Math.sin(6 * t)) * (Math.sin(29 * t) + .35 * Math.sin(43 * t)) : 0;
+    if (kind === 'hunger') {
+      tilt('spine_01', .26, w);
+      tilt('spine_02', .32 + .045 * beat, w);
+    }
+    if (kind === 'chill') {
+      rot.setFromAxisAngle(dir.set(0, 0, 1), .046 * tremor);
+      rotate(joints.spine_02, w);
+    }
+    const lean = { hunger: .33, breath: .28 + .08 * beat, thirst: -.1, chill: .31 + .085 * tremor, bow: .42,
       cheer: -.15, brace: .32, signal: -.12, relief: -.08 }[kind];
     if (lean == null) return;
     tilt('spine_03', lean, w);
-    tilt('Head', ({ signal: -.52, thirst: -.36, cheer: -.22, bow: .42, breath: -.4, relief: .14 * beat })[kind] ?? .18, w);
+    tilt('Head', ({ hunger: .35, chill: .22 - .05 * tremor, signal: -.52, thirst: -.36, cheer: -.22, bow: .42, breath: -.4, relief: .14 * beat })[kind] ?? .18, w);
     for (const s of [-1, 1]) {
       const side = s === 1 ? '_l' : '_r';
       const arm = (x, y, z, a, b, c) => {
@@ -61,8 +72,12 @@ export function createGestures(rig) {
         aim('lowerarm' + side, 'hand' + side, a * s, b, c, w);
       };
       if (kind === 'cheer') arm(.7, .65 + .24 * beat, .2, .12, 1, .22);
-      if (kind === 'chill') arm(.08, -.9, .52, -1, .56 + .09 * Math.sin(22 * t), .18);
-      if (kind === 'hunger') arm(.12, -.85, .64, -.9, s * .14, .48);
+      if (kind === 'chill') {
+        rot.setFromAxisAngle(dir.set(0, 0, 1), s * (.14 + .105 * tremor));
+        rotate(joints['clavicle' + side], w);
+      }
+      if (kind === 'chill') arm(.08, -.78 + .11 * tremor, .54, -1, .61 + .13 * tremor, .18);
+      if (kind === 'hunger') arm(.08, -1, .08, -.88, .3 + s * .14, .24);
       if (kind === 'breath') arm(.22, -.56, .78, -.78, .94, -.35);
       if (kind === 'brace') arm(.42, .05, 1, -.62, .85, -.1);
       if (kind === 'thirst' && s < 0) arm(.15, -.15, 1, -.65, .9, -.45);
