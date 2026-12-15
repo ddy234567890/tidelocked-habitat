@@ -1,7 +1,17 @@
-import { PLANET } from './planets/index.js';
+import { PLANET, PLANETS } from './planets/index.js';
 import { GAUGE_LABELS } from './gauges.js';
 
 import { ALL_STEPS } from './choices.js';
+
+// 실제 결말 화면에서만 기록한 목록을 두 행성에 걸쳐 확인한다. 기존 EX 기록도 인정한다.
+export function hasCompletedRun(storage) {
+  return Object.values(PLANETS).some(planet => {
+    try {
+      const seen = JSON.parse((storage ?? window.localStorage).getItem(planet.storage.endings));
+      return Array.isArray(seen) && seen.some(code => typeof code === 'string' && /^E[1-5X]$/.test(code));
+    } catch { return false; }
+  });
+}
 
 const key = PLANET.storage.endings + '.lesson.v1';
 const advice = {

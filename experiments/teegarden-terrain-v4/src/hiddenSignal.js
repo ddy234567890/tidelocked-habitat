@@ -4,7 +4,7 @@
 //   2) (게스트만) 2주차부터 브리핑에서 한 번, 잘 설명하던 ORI 가 말 도중에 지직거리며 사라졌다가 몇 초 뒤 아무 일 없던 듯 돌아온다.
 //      그다음 브리핑에서 한 번 더, ORI 표정이 통신 오류 난 듯 깨졌다가 돌아온다 (2026-12-13 사용자 요청, glitchOri).
 //      (2026-12-12 사용자: 신호 창만으로는 애매하다 → ORI 가 갑자기 사라지게)
-//   3) 게스트가 땅속 깊은 곳(planets/<행성>/ending-story.json hidden.requires)을 골랐으면, 다음 브리핑에서 ORI 가 사라진 자리에
+//   3) 한 판을 마친 뒤 다음 판에서 게스트가 땅속 깊은 곳(planets/<행성>/ending-story.json hidden.requires)을 골랐으면, 다음 브리핑에서 ORI 가 사라진 자리에
 //      기지 아래에서 온 신호가 뜬다. '응답하기'를 누른 채 입주까지 가면 결말 1~5 대신 히든 결말이 나온다 (ending.js).
 //      '무시'하면 다음 주 브리핑에서 다시 온다 (세 번까지).
 // main.js · intro.js 는 건드리지 않는다: 화면(육각형 판의 고른 칸, 결정 버튼, 브리핑 창)만 읽는다.
@@ -12,6 +12,7 @@
 //   hiddenSignal.arm() 으로 응답한 것으로 친다.
 import { PLANET } from './planets/index.js';
 import './hidden.css';
+import { hasCompletedRun } from './replay.js';
 
 const H = PLANET.story.hidden;
 const params = new URLSearchParams(location.search);
@@ -21,8 +22,10 @@ const meets = (requires, selection) => Object.entries(requires ?? {}).every(([st
 const $ = selector => document.querySelector(selector);
 
 export const isGuest = () => Boolean(window.prologue?.guest) || params.get('guest') === '1';
+// 판 시작 때 고정해 이번 결말이나 다른 탭에서 생긴 기록은 다음 판부터 반영한다.
+const unlocked = hasCompletedRun();
 let armed = false;
-export const isArmed = () => Boolean(H) && armed;
+export const isArmed = () => Boolean(H) && unlocked && armed;
 export const HIDDEN = H;
 
 const selection = {};   // 지금까지 결정한 칸 { 단계id: 선지id } (육각형 판에는 지금 주차만 있어서 결정할 때마다 모은다)
@@ -32,7 +35,7 @@ const MAX_SIGNALS = 3;
 const handledWeeks = new Set();    // 브리핑은 주차 탭으로 다시 열 수 있어서, 한 주에 한 번만
 
 const busy = () => document.body.classList.contains('ending-mode') || document.body.classList.contains('event-alert') || Boolean(box);
-const signalDue = () => isGuest() && !armed && signals < MAX_SIGNALS && meets(H.requires, selection);
+const signalDue = () => unlocked && isGuest() && !armed && signals < MAX_SIGNALS && meets(H.requires, selection);
 
 // 화면 아래쪽 ORI 기록 한 줄. 몇 초 뒤 사라진다
 function whisper(text) {
@@ -51,7 +54,7 @@ async function typeInto(el, text, ms = 26) {
 
 /** 기지 아래에서 온 신호. 응답하면 히든 결말이 걸린다. 창이 닫히면 { responded } 로 끝나는 Promise */
 export function showSignal() {
-  if (!H || box) return Promise.resolve({ responded: false });
+  if (!unlocked || !H || box) return Promise.resolve({ responded: false });
   const S = H.signal;
   signals += 1;
   box = document.createElement('section');
@@ -201,6 +204,6 @@ document.addEventListener('click', event => {
 
 // 개발용
 window.hiddenSignal = {
-  show: showSignal, vanish: vanishOri, glitch: glitchOri, arm: () => { armed = true; document.body.classList.add('hx-armed'); },
+  show: showSignal, vanish: vanishOri, glitch: glitchOri, arm: () => { if (!unlocked) return; armed = true; document.body.classList.add('hx-armed'); },
   isGuest, isArmed, selection,
 };

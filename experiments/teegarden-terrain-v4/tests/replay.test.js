@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 globalThis.startParams = '?planet=' + process.argv[2];
-const { saveLesson, loadLesson, fragileScene } = await import('../src/replay.js');
+const { hasCompletedRun, saveLesson, loadLesson, fragileScene } = await import('../src/replay.js');
 const { pickEvent, EVENTS } = await import('../src/events.js');
+const { PLANETS } = await import('../src/planets/index.js');
+for (const value of [null, 'bad', '{}', '[]', '["E0","E6",null]']) {
+  assert.equal(hasCompletedRun({ getItem: () => value }), false);
+}
+assert.equal(hasCompletedRun({ getItem() { throw new Error('blocked'); } }), false);
+for (const planet of Object.values(PLANETS)) {
+  for (const code of ['E1','E2','E3','E4','E5','EX']) {
+    assert.ok(hasCompletedRun({ getItem: id => id === planet.storage.endings ? JSON.stringify([code]) : 'bad' }));
+  }
+}
 let raw;
 const storage = { getItem:()=>raw, setItem:(_,v)=>{raw=v}, removeItem:()=>{raw=null} };
 assert.equal(loadLesson(storage),null);

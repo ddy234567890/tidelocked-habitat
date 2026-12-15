@@ -501,9 +501,9 @@ function countUp(root, delay = 2200) {
 }
 
 let shown = false;
-async function showEnding({ start, failed = null, selection = window.gameEvents?.selection?.() ?? readSelection(), move = selection.arrive ?? (PLANET.id === 'c' ? 'full' : 'M1'), preview = false }) {
+async function showEnding({ start, failed = null, selection = window.gameEvents?.selection?.() ?? readSelection(), move = selection.arrive ?? (PLANET.id === 'c' ? 'full' : 'M1'), preview = false, previewHidden = false }) {
   if (shown) return; shown = true;
-  const hidden = !failed && isArmed();   // 히든 결말은 5주를 버티고 입주까지 갔을 때만
+  const hidden = !failed && (preview ? previewHidden : isArmed());   // 히든 결말은 5주를 버티고 입주까지 갔을 때만
   story = { ...(hidden ? buildHiddenStory({ selection, start, move }) : buildStory({ selection, start, failed, move })), move, selection, preview };
   const { j, code, key, beats, cause, final } = story;
   window.bgm?.ending(code);
