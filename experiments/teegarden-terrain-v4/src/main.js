@@ -319,6 +319,7 @@ try {
     dropFlows();
     assetToken++; selection = {}; decided = {}; week = 1; focusTween = null; summaryWeek = null;
     events.reset();
+    window.dispatchEvent(new Event('habitat-reset'));
     dropLayer(moduleLayer); moduleLayer = null;
     overlayLayers.forEach(dropLayer); overlayLayers.clear(); reveals.length = 0; motions.clear();
     $('#legend').hidden = true;
@@ -469,6 +470,7 @@ try {
   function decideStep(stepId) {
     if (transition || !selection[stepId]) return;
     decided[stepId] = true; renderSteps(true);
+    window.dispatchEvent(new CustomEvent('habitat-decided', { detail: { stepId, choiceId: selection[stepId] } }));
     events.afterDecide(week, stepId, selection).then(played => { if (played) renderSteps(true); }); // 돌발 사건은 단계를 결정한 뒤 무작위로 뜰 수 있다
     if (stepId !== 'location') focusAssets(true); // 결정하면 지금까지 지은 기지 전체가 화면에 알맞게 들어오게 물러선다
   }

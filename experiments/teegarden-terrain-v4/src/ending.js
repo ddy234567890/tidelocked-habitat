@@ -21,7 +21,8 @@ import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
 import { cameraTo, closeUp, drift, stopDrift } from './settlement.js';
 import { snapshot, drawCard, attachCard } from './shareCard.js';
-import { isArmed, isGuest, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
+import { isArmed, isHiddenRoute, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
+import { setupBook } from './endingBook.js';
 import { archiveConfig, sendToArchive, nickname } from './archive.js';
 import { instaConfig, postToInsta } from './instaPost.js';
 import { ICONS, iconOf } from './hexIcons.js';
@@ -357,9 +358,9 @@ function makeClock(key) {
   const count = () => {
     const list = window.people?.list ?? [], down = list.filter(p => p.status === 'down').length;
     if (story) { story.peakDown = Math.max(story.peakDown ?? 0, down); story.headcount = list.length; }
-    // 게스트면 인원이 가끔 한 명 많게 보인다 (히든 결말 복선). 히든 결말의 '인원 점검' 장면부터는 자주
+    // 히든 경로면 인원이 가끔 한 명 많게 보인다 (히든 결말 복선). 히든 결말의 '인원 점검' 장면부터는 자주
     tick += 1;
-    const ghost = isGuest() && list.length > 0 && (story?.code === 'EX' && document.body.dataset.endingDim >= '2' ? tick % 3 === 0 : tick % 17 === 0);
+    const ghost = (isHiddenRoute() || story?.code === 'EX') && list.length > 0 && (story?.code === 'EX' && document.body.dataset.endingDim >= '2' ? tick % 3 === 0 : tick % 17 === 0);
     ppl.classList.toggle('hx-ghost', ghost);
     ppl.textContent = `기지 인원 ${list.length + (ghost ? 1 : 0)}명${down ? ` · 쓰러짐 ${down}` : ''}`;
   };
@@ -516,16 +517,17 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
   const name = GAUGE_LABELS[key] ?? '물';
   const verdict = code === 'E2' ? `착륙 기준 ${ACCEPT} · 최저 자원 ${name} ${j.M} · 입주 보류` : j.H ? `입주 날 최저 ${j.M} · 입주 후 4주 검증 ${j.H.ok ? '통과' : `실패 (${j.H.week}주째 ${GAUGE_LABELS[j.H.key]} 0)`} · 입주 첫날 고장 시험 · ${GAUGE_LABELS[j.B.worst.low]} ${Math.max(0, j.B.B)} (${j.B.worst.name})` : '';
   const seen = preview ? [] : rememberEnding(code);
-  const badges = preview ? [] : hidden ? [HIDDEN.badge] : badgesFor(selection, story).slice(0, 3);
+  const earned = preview ? [] : hidden ? [HIDDEN.badge] : badgesFor(selection, story);
+  const badges = earned.slice(0, 3);
   const rv = story.report.values, lowest = GAUGE_KEYS.reduce((a, b) => rv[a] <= rv[b] ? a : b);   // 가장 낮게 끝난 게이지를 주황으로
   const gauges = GAUGE_KEYS.map(k => `<li class="${k === lowest ? 'key' : ''}"><small>${esc(GAUGE_LABELS[k])}</small><i><em data-to="${story.report.values[k]}"></em></i><b data-to="${story.report.values[k]}">0</b></li>`).join('');
   const slots = Object.entries(ENDINGS).map(([c, e]) => seen.includes(c)
     ? `<li class="got${c === code ? ' now' : ''}"><b>${e.n}</b>${esc(e.name)}</li>`
     : `<li class="locked" title="${esc(STORY.hint[c])}"><b>${e.n}</b>???<small>${esc(STORY.hint[c])}</small></li>`).join('')
-    // 여섯 번째 칸: 본 적 있으면 이름이, 게스트면 깨진 칸이 보인다. 그 밖에는 칸 자체가 없다
+    // 여섯 번째 칸: 본 적 있으면 이름이, 히든 경로면 깨진 칸이 보인다. 그 밖에는 칸 자체가 없다
     + (!HIDDEN ? '' : seen.includes('EX')
       ? `<li class="got hx${code === 'EX' ? ' now' : ''}"><b>?</b>${endingNameHtml('EX')}</li>`
-      : isGuest() ? `<li class="locked hx" title="${esc(HIDDEN.hint)}"><b>?</b>▒▒▒<small>${esc(HIDDEN.hint)}</small></li>` : '');
+      : isHiddenRoute() ? `<li class="locked hx" title="${esc(HIDDEN.hint)}"><b>?</b>▒▒▒<small>${esc(HIDDEN.hint)}</small></li>` : '');
   const seenCount = seen.filter(c => ENDINGS[c]).length;
   const root = document.createElement('div');
   root.className = `ending ending-${code}`; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'ending-title');
@@ -540,18 +542,18 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
         <div class="ending-epilogue rv" style="--d:3.2s"><small>일주일 뒤</small><p>${esc(hidden ? HIDDEN.epilogue : STORY.epilogue[code])}</p></div>
       </div>
       <div class="ending-main">
-        ${badges.length ? `<div class="ending-badges-box rv" style="--d:3.2s"><h3>얻은 칭호 <b>${badges.length}</b></h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.4 + n * 0.45}s"><span class="eb-medal" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 2L37 12V32L20 42L3 32V12Z"/><path d="M20 9L31 15.5V28.5L20 35L9 28.5V15.5Z"/><path d="M20 14L22.6 19.6L28.5 20.2L24 24.2L25.3 30L20 27L14.7 30L16 24.2L11.5 20.2L17.4 19.6Z"/></svg></span><span class="eb-text"><b>${esc(title)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul></div>` : ''}
+        <div class="ending-badges-box rv" style="--d:3.2s"><h3><button id="book-open">업적 도감 ▸</button>얻은 칭호 <b>${badges.length}</b></h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.4 + n * 0.45}s"><span class="eb-medal" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 2L37 12V32L20 42L3 32V12Z"/><path d="M20 9L31 15.5V28.5L20 35L9 28.5V15.5Z"/><path d="M20 14L22.6 19.6L28.5 20.2L24 24.2L25.3 30L20 27L14.7 30L16 24.2L11.5 20.2L17.4 19.6Z"/></svg></span><span class="eb-text"><b>${esc(title)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul></div>
         <div class="ending-collect rv" style="--d:4.4s">
-          <h3>결말 모으기 <b>${seenCount} / 5</b></h3>
+          <h3><button id="ending-log-open">▤ 설계 리포트</button>결말 모으기 <b>${seenCount} / 5</b></h3>
           <ul>${slots}</ul>
         </div>
       </div>
       <div class="ending-actions" hidden>
         <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
-        <button type="button" class="ending-space ending-log-open" id="ending-log-open">설계 리포트 ▸</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
         <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
         <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 바로 공개 ▸</button>
+        <a class="ending-space" id="archive-view" href="./archive/">아카이브 보기 ▸</a>
         <div class="ending-insta" hidden>
           <button type="button" class="ending-space" id="ending-insta-preview">인스타 게시 미리보기 ▸</button>
           <dialog aria-labelledby="ei-title" class="ei-dialog">
@@ -624,6 +626,7 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
   log.addEventListener('click', event => { if (event.target === log) closeLog(); });
   log.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeLog(); } });
   document.body.append(root);
+  setupBook(root, earned, preview);
   if (!preview) markCompletedRun();
   // 다시 하기: 같은 행성을 접속 화면 없이 1주차부터 (이름은 이어 쓴다). 우주로 돌아가기: 접속 화면(우주)부터 새로
   root.querySelector('#ending-restart').addEventListener('click', () => {
@@ -634,9 +637,9 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
   });
   root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
   if (preview) {
-    root.querySelector('.ending-collect').remove();
-    root.querySelector('#ending-share').remove();
     root.querySelector('#ending-archive').remove();
+    root.querySelector('#ending-share').remove();
+    root.querySelector('#archive-view').remove();
     root.querySelector('.ending-insta').remove();
   } else {
     root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
@@ -693,8 +696,17 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
       }
     };
     // 엔딩 아카이브 (2026-12-06 사용자 요청): 이번 판 기록을 공개 아카이브(우주의 결과 카드 은하)에 남긴다. 주소가 없으면 단추를 숨긴다
+    const link = root.querySelector('#archive-view');
+    try { sessionStorage.removeItem('tidelocked.lastPNG'); } catch {}
+    makeCard({code,final,values:rv,lowest}).then(blob=>{
+      if (!blob) throw Error();
+      const reader=new FileReader();
+      reader.onload=()=>{try { sessionStorage.setItem('tidelocked.lastPNG',reader.result); }
+        catch { link.textContent='아카이브 · 원본 저장 불가'; }};
+      reader.readAsDataURL(blob);
+    }).catch(()=>{link.textContent='아카이브 · 원본 생성 실패';});
     const archiveBtn = root.querySelector('#ending-archive');
-    archiveConfig().then(c => {
+    if (!hidden) archiveConfig().then(c => {
       if (!c?.endpoint) return;
       archiveBtn.textContent = `아카이브에 바로 공개 · ${nick || '익명'} ▸`;
       archiveBtn.hidden = false;
@@ -705,10 +717,10 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
         const id = await sendToArchive({ selection, j, decorate: record => {
           attachCard(record, cardOptions({ code, final, values: story.report.values, lowest }), ICONS);
         } });
-        const link = document.createElement('a');
-        link.className = 'ending-space ending-archive'; link.href = './archive/#' + id; link.target = '_blank'; link.rel = 'noopener';
+        link.href = './archive/#' + id;
         link.textContent = '아카이브에서 내 카드 보기 ▸';
-        archiveBtn.replaceWith(link);
+        link.classList.add('ending-archive');
+        archiveBtn.remove();
       } catch {
         archiveBtn.disabled = false; archiveBtn.textContent = '보내지 못했어요 · 다시 보내기';
       }

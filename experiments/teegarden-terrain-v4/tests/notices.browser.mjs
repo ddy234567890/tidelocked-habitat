@@ -15,7 +15,7 @@ try {
     if(r.url()===base+'insta/config.json')return route.fulfill({json:{endpoint:base+'mock/instagram',account:'test_account'}});
     if(r.method()==='POST'){
       posted.push(r);
-      return route.fulfill({json:{ok:true},headers:{'Access-Control-Allow-Origin':'*'}});
+      return route.fulfill({json:{ok:true,id:r.url().endsWith('/archive')?r.postDataJSON().id:undefined},headers:{'Access-Control-Allow-Origin':'*'}});
     }
     if(r.method()==='OPTIONS')return route.fulfill({headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST'}});
     return r.url().startsWith(base)?route.continue():route.abort();

@@ -29,7 +29,7 @@ try {
   assert.deepEqual(counts,[0,1,1]);
   const tab=n=>page.locator('#brief-tabs .tab').nth(n-1).evaluate(el=>el.click());
   await tab(2);
-  await page.evaluate(()=>{window.hiddenSignal.show()});
+  await page.evaluate(()=>{window.hiddenSignal.selection.module='B2';window.hiddenSignal.show()});
   await page.locator('.hx-respond').click();
   await page.locator('.hx-signal').waitFor({state:'detached'});
   await tab(4);

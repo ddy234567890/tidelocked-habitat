@@ -20,19 +20,13 @@ export function nickname() {
 export async function sendToArchive({ selection, j, decorate }) {
   const c = await archiveConfig();
   if (!c?.endpoint) throw new Error('no-endpoint');
-  const rec = archiveRecord({ selection, j, nick: nickname() });
+  const rec = archiveRecord({ selection, j, nick: nickname() || '익명' });
   // 장면 캡처가 불가능해도 선택 기록은 보낸다.
   try { decorate?.(rec); } catch { /* 기본 기록 사용 */ }
   const body = JSON.stringify(rec);
-  // text/plain 으로 보내면 브라우저가 사전 확인 요청 없이 바로 보낸다 (Apps Script 웹 앱이 받을 수 있는 방식)
-  try {
-    const res = await fetch(c.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
-    const data = await res.json().catch(() => ({ ok: true }));
-    if (data.ok === false) throw new Error(data.error || 'refused');
-  } catch (err) {
-    if (!(err instanceof TypeError)) throw err;
-    // 응답을 읽지 못하는 경우(네트워크 · 교차 출처)에는 답을 안 보는 방식으로 한 번 더 보낸다. 같은 id 는 시트가 한 번만 저장한다
-    await fetch(c.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
-  }
+  const res = await fetch(c.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, keepalive:true });
+  if (!res.ok) throw Error('archive-http');
+  const data = await res.json();
+  if (!data.ok || data.id !== rec.id) throw Error('archive-unconfirmed');
   return rec.id;
 }

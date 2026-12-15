@@ -311,3 +311,22 @@ body[data-shot="balance"] .ec-gauge.key strong { color: #ffd787; }
   .el-analysis { padding: 14px 12px; }
   .el-analysis :is(th, td) { padding: 4px 2px; }
 }
+.ending-main h3 {display:flex;align-items:center;min-height:34px;flex-wrap:wrap}
+.ending-main h3 button {order:1;margin-left:auto;font:inherit;font-size:14px;letter-spacing:0;padding:8px 12px;cursor:pointer;background:#091937;border:1px solid #559aff;color:#bcdcff}
+#ending-log-open {background:transparent;color:#8FC1FF;border-color:#3D8BFF;padding:7px 10px}
+.ending-space.ending-archive {background:#7bb2e9;color:#041638;box-shadow:inset 0 0 0 2px #5999dc;text-shadow:none}
+#ending-log-open:hover,#ending-log-open:focus-visible {background:#1450D8;color:#DCE6FF}
+.ending-main h3 button:hover,.ending-main h3 button:focus-visible {filter:brightness(1.3)}
+.ending-book {background:transparent;border:none;padding:0;width:min(800px,94vw);max-height:92dvh;color:#e3eeff;font:inherit}
+.ending-book::backdrop {background:#00091dcc;backdrop-filter:blur(6px)}
+.ending-book .el-win {max-height:86dvh}
+.ending-book p {margin:14px 16px;font-size:14px;color:#99c8ff}
+.ending-book .el-tabs {flex-wrap:wrap}
+.book-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:9px;padding:0 14px 16px;overflow:auto}
+.book-card {display:flex;align-items:center;gap:14px;background:linear-gradient(105deg,#0a1c40,#040b1c);border:1px solid #224986;min-height:88px;padding:12px;font-size:16px;line-height:1.5;word-break:keep-all}
+.book-card small {display:block;color:#a8ccff;margin-top:4px;font-size:14px}
+.book-card i {flex:none;display:grid;place-items:center;width:36px;height:41px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#ffc358;color:#171324;font: bold 20px sans-serif}
+.book-card.locked {background:#090e18;border-color:#252e3d;justify-content:center}
+.book-card.locked i {background:#515968}
+#archive-state,.retry-choice {flex-basis:100%;color:#b9d7ff;font-size:14px;text-align:center;line-height:1.45}
+#archive-state:empty {display:none}
