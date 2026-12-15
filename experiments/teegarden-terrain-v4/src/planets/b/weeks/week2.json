@@ -200,7 +200,7 @@
       "label": "전기를 만들 방법을 골라 주세요",
       "choices": [
         {
-          "id": "P1",
+          "id": "P1", "faceStats": { "activityMET": 0.15 },
           "label": "태양광 발전 단지",
           "flowVary": 0.7,
           "line": "별빛으로 전기를 만들어요.",
@@ -259,7 +259,7 @@
           ]
         },
         {
-          "id": "S2",
+          "id": "S2", "faceStats": { "activityMET": 0.2 },
           "label": "구역별 비상 배터리",
           "line": "구역마다 배터리를 두어 정전에 대비해요.",
           "gain": "정전이 나도 일부 구역은 계속 불이 켜져 있어요",

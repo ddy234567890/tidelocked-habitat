@@ -71,12 +71,22 @@ export function collectMorphMeshes(root) {
  * @param {THREE.Mesh[]} meshes @param {Object<string,string|null>} map @param {Object<string,number>} weights
  */
 export function applyWeights(meshes, map, weights) {
+  // 턱과 입술의 반대 동작이 겹치지 않도록 치아와 얼굴에 같은 턱 값을 적용한다.
+  const jaw = Math.min(.4, Math.max(0, weights.jawOpen || 0));
+  const closed = 1 - jaw / .4;
+  const lipScale = .5 + .5 * closed;
   for (const m of meshes) {
     const inf = m.morphTargetInfluences, dict = m.morphTargetDictionary;
     for (const c in map) {
       const target = map[c]; if (!target) continue;
       const i = dict[target]; if (i === undefined) continue;
-      inf[i] = Math.min(1, Math.max(0, weights[c] || 0));
+      let v = Math.min(1, Math.max(0, weights[c] || 0));
+      if (c === 'jawOpen') v = jaw;
+      else if (c.startsWith('jaw')) v = Math.min(.12, v) * lipScale;
+      else if (/^mouth(Press|Roll|Shrug|Close)/.test(c)) v = Math.min(.34, v) * closed;
+      else if (/^mouth(Stretch|LowerDown|UpperUp)/.test(c)) v = Math.min(.32, v) * lipScale;
+      else if (c.startsWith('mouth')) v = Math.min(.5, v) * lipScale;
+      inf[i] = v;
     }
   }
 }

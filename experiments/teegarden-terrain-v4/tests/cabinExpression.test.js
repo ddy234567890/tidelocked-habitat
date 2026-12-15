@@ -45,3 +45,18 @@ const out = { weights:{},fx:{} };
 face(p,out,t,.05);
 assert.deepEqual(out.weights,{});
 console.log('PASS C indoor temperature, pressure, effort and face');
+
+const pressureFace = createCabinExpression();
+const bias = () => ({weights:{},fx:{},pitch:0});
+const early = bias(), late = bias();
+const testCrew = new Person(0,0);
+testCrew.place = 'home';
+testCrew.step(cabin(['stdp']),.05);
+const low = cabin(['lowp']);
+for (let i=0;i<20;i++) testCrew.step(low,.05);
+pressureFace(testCrew,early,1,.05);
+for (let i=0;i<300;i++) testCrew.step(low,.05);
+pressureFace(testCrew,late,16,.05);
+assert.ok(early.weights.eyeBlinkLeft > early.weights.eyeBlinkRight);
+assert.ok(late.weights.eyeBlinkLeft < early.weights.eyeBlinkLeft);
+assert.ok(coldFace.weights.mouthPressLeft > heavy.weights.mouthPressLeft);

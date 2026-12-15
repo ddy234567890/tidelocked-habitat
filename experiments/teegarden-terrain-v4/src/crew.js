@@ -85,7 +85,7 @@ const LOOK = {
   tired: { weights: { browDownLeft: 0.3, browDownRight: 0.3, eyeSquintLeft: 0.35, eyeSquintRight: 0.35, jawOpen: 0.15, browInnerUp: 0.2 }, pitch: 0.06, fx: { tired: 0.5 } },
 };
 const blend = { down: 0, tired: 0 }; let blendAt = null, blendWho = null;
-const cabinExpression = PLANET.id === 'c' ? createCabinExpression() : null;
+const cabinExpression = createCabinExpression();
 function faceBias() {
   const now = performance.now() / 1000, dt = blendAt === null ? 0 : Math.min(0.1, now - blendAt); blendAt = now;
   if (person !== blendWho) { blendWho = person; for (const k in blend) blend[k] = person?.status === k ? 1 : 0; }   // 사람을 바꾸면 그 사람 상태로 바로
@@ -97,7 +97,7 @@ function faceBias() {
     out.pitch += look.pitch * a;
     for (const f in look.fx) out.fx[f] = Math.max(out.fx[f] ?? 0, look.fx[f] * a);
   }
-  cabinExpression?.(person, out, now, dt);
+  cabinExpression(person, out, now, dt);
   applyWear(person, out);
   Object.assign(out, headMotion(person, dt, now));
   out.pitch += out.motionPitch; delete out.motionPitch;

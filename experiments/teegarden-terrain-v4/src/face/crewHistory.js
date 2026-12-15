@@ -14,7 +14,8 @@ export function crewHistory(selection, decided, week, events = []) {
       count++;
       picks[step.id] = choice.id;
       done[step.id] = true;
-      for (const [key, delta] of Object.entries(choice.stats ?? {})) stats[key] = (stats[key] ?? 0) + delta;
+      // faceStats는 체감 온도와 작업 부담 연출 전용. 생존 판정은 stats만 사용한다.
+      for (const [key, delta] of Object.entries(choice.faceStats ?? choice.stats ?? {})) stats[key] = (stats[key] ?? 0) + delta;
     }
     if (!count) break;
     const w = history.length + 1;
@@ -66,16 +67,26 @@ export function updateWear(person, history, dt) {
 
 export function applyWear(person, out) {
   if (!person?.wear || person.status === 'down') return;
-  const { fatigue, hunger } = person.wear;
-  const add = (key, amount) => { out.weights[key] = unit((out.weights[key] ?? 0) + amount); };
+  // 약한 흔적은 일찍 드러나고, 강한 표정은 끝에서 포화시킨다.
+  const shape = x => x * (1.85 - .85 * x);
+  const fatigue = shape(person.wear.fatigue), hunger = shape(person.wear.hunger);
+  const add = (key, amount) => {
+    const base = out.weights[key] ?? 0;
+    out.weights[key] = unit(base + (1 - base) * amount);
+  };
   for (const side of ['Left', 'Right']) {
-    add('eyeBlink' + side, .23 * fatigue);
-    add('mouthFrown' + side, .14 * fatigue + .16 * hunger);
-    add('mouthPress' + side, .14 * hunger);
+    add('eyeBlink' + side, .35 * fatigue);
+    add('eyeLookDown' + side, .19 * fatigue);
+    add('mouthFrown' + side, .16 * fatigue + .34 * hunger);
+    add('mouthPress' + side, .26 * hunger);
+    const smile = 'mouthSmile' + side;
+    if (out.weights[smile]) out.weights[smile] *= 1 - .72 * Math.max(hunger, fatigue);
   }
-  add('browInnerUp', .23 * fatigue);
-  add('shapeCheekHollow', .48 * hunger);
-  out.pitch += .105 * fatigue;
+  add('mouthRollLower', .22 * hunger);
+  add('browInnerUp', .26 * fatigue + .12 * hunger);
+  if (out.weights.shapeCheekFull) out.weights.shapeCheekFull *= 1 - hunger;
+  add('shapeCheekHollow', .88 * hunger);
+  out.pitch += .155 * fatigue;
   out.fx.tired = Math.max(out.fx.tired ?? 0, fatigue);
-  out.fx.pallor = Math.max(out.fx.pallor ?? 0, .24 * fatigue + .24 * hunger);
+  out.fx.pallor = Math.max(out.fx.pallor ?? 0, .26 * fatigue + .38 * hunger);
 }

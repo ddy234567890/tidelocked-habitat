@@ -139,11 +139,11 @@
       "id": "module",
       "label": "기지를 짓는 방식을 골라 주세요",
       "choices": [
-        { "id": "A1", "label": "신속 전개 모듈", "line": "반입한 모듈을 그대로 펼쳐 바로 가동해요.", "gain": "초기 전력 절감", "cost": "냉방 전력 증가, 정전에 취약", "requires": { "location": ["A"] }, "module": "tent_deploy" },
-        { "id": "A2", "label": "차폐 보강 모듈", "line": "모듈 위에 현지 흙을 덮어 열을 막아요.", "gain": "이후 냉방 전력 감소", "cost": "초기 공사 전력이 커요", "requires": { "location": ["A"] }, "module": "soil_cover" },
-        { "id": "B1", "label": "동굴 입구 거점", "line": "입구 가까이에 지어 드나들기 쉬워요.", "gain": "반입·대피가 쉽고 지상과 가까워요", "cost": "입구로 들어오는 먼지와 별 활동의 영향", "requires": { "location": ["B"] }, "module": "cave_entrance" },
-        { "id": "B2", "label": "동굴 안쪽 거점", "line": "암반 깊숙이 들어가 바깥 영향을 거의 받지 않아요.", "gain": "외부 사건에 강해요", "cost": "전선·배관이 길어 비용이 늘어요", "requires": { "location": ["B"] }, "module": "cave_deep" },
-        { "id": "C1", "label": "집약형 단지", "line": "건물을 한곳에 모아 연결을 짧게 해요.", "gain": "시공비 절감, 관리 용이", "cost": "설비 고장이 여러 동으로 번져요", "requires": { "location": ["C"] }, "module": "terrace" },
+        { "id": "A1", "faceStats": { "tempC": 1.5, "activityMET": -0.1 }, "label": "신속 전개 모듈", "line": "반입한 모듈을 그대로 펼쳐 바로 가동해요.", "gain": "초기 전력 절감", "cost": "냉방 전력 증가, 정전에 취약", "requires": { "location": ["A"] }, "module": "tent_deploy" },
+        { "id": "A2", "faceStats": { "tempC": -2, "activityMET": 0.35 }, "label": "차폐 보강 모듈", "line": "모듈 위에 현지 흙을 덮어 열을 막아요.", "gain": "이후 냉방 전력 감소", "cost": "초기 공사 전력이 커요", "requires": { "location": ["A"] }, "module": "soil_cover" },
+        { "id": "B1", "faceStats": { "tempC": 1, "activityMET": -0.15 }, "label": "동굴 입구 거점", "line": "입구 가까이에 지어 드나들기 쉬워요.", "gain": "반입·대피가 쉽고 지상과 가까워요", "cost": "입구로 들어오는 먼지와 별 활동의 영향", "requires": { "location": ["B"] }, "module": "cave_entrance" },
+        { "id": "B2", "faceStats": { "tempC": -1, "activityMET": 0.3 }, "label": "동굴 안쪽 거점", "line": "암반 깊숙이 들어가 바깥 영향을 거의 받지 않아요.", "gain": "외부 사건에 강해요", "cost": "전선·배관이 길어 비용이 늘어요", "requires": { "location": ["B"] }, "module": "cave_deep" },
+        { "id": "C1", "faceStats": { "activityMET": -0.2 }, "label": "집약형 단지", "line": "건물을 한곳에 모아 연결을 짧게 해요.", "gain": "시공비 절감, 관리 용이", "cost": "설비 고장이 여러 동으로 번져요", "requires": { "location": ["C"] }, "module": "terrace" },
         { "id": "C2", "stats": { "activityMET": 0.3 }, "label": "분산형 단지", "line": "건물을 나누어 지어 사고가 번지지 않게 해요.", "gain": "한 구역의 사고가 격리돼요", "cost": "기초 공사와 연결선이 늘어요", "requires": { "location": ["C"] }, "module": "scattered" }
       ]
     },
@@ -152,8 +152,8 @@
       "label": "산소를 공급하는 방식을 골라 주세요",
       "choices": [
         { "id": "O1", "label": "중앙 산소 설비", "line": "큰 장치 한 대가 물을 전기분해해 산소를 만들어요.", "gain": "구성이 단순하고 저렴해요", "cost": "물 소비가 많고 고장 시 전체가 영향을 받아요", "overlays": ["big_machine"], "flowAmount": 1 },
-        { "id": "O2", "label": "물 회수형 산소 설비", "line": "내쉰 이산화탄소에서 물을 되찾아 다시 써요.", "gain": "매주 물을 아낄 수 있어요", "cost": "설치·정비 전력이 커요", "overlays": ["recycler"] },
-        { "id": "O3", "label": "분산형 산소 장치", "line": "작은 장치를 구역마다 두어 하나가 멈춰도 공급이 이어져요.", "gain": "고장·정전 때 공기 피해 감소", "cost": "장비가 여러 대라 초기 전력이 커요", "overlays": ["small_units"], "flowAmount": 0.4 }
+        { "id": "O2", "faceStats": { "activityMET": 0.15 }, "label": "물 회수형 산소 설비", "line": "내쉰 이산화탄소에서 물을 되찾아 다시 써요.", "gain": "매주 물을 아낄 수 있어요", "cost": "설치·정비 전력이 커요", "overlays": ["recycler"] },
+        { "id": "O3", "faceStats": { "activityMET": 0.25 }, "label": "분산형 산소 장치", "line": "작은 장치를 구역마다 두어 하나가 멈춰도 공급이 이어져요.", "gain": "고장·정전 때 공기 피해 감소", "cost": "장비가 여러 대라 초기 전력이 커요", "overlays": ["small_units"], "flowAmount": 0.4 }
       ]
     }
   ]
