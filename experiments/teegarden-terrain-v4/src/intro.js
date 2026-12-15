@@ -1,3 +1,5 @@
+// 다른 행성으로 다시 로드하면 openPrologue가 즉시 startTravel을 호출한다. 도약음과 brief:travel 리스너를 먼저 준비한다.
+import './bgm.js';
 import { loadLesson } from './replay.js';
 const lastLesson = loadLesson();
 import { PLANET } from './planets/index.js';
