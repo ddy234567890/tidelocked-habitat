@@ -1,7 +1,7 @@
 {
   "notes": {
     "ready": "false 면 화면에서 고를 수 없다",
-    "difficulty": "설명은 planets/b/planet.json notes. 두 행성은 사건 기본 피해가 달라 배수를 서로 비교하지 않는다. scripts/balance.mjs 로 잰 값: 아무거나 생존 실패 약 13%, 신중 안정적 이주 약 7%"
+    "difficulty": "설명은 planets/b/planet.json notes. 두 행성은 사건 기본 피해가 달라 배수를 서로 비교하지 않는다. scripts/balance.mjs 로 잰 값: 아무거나 생존 실패 약 13%, 신중 안정적 이주 목표 18~30%"
   },
   "id": "c",
   "name": "Teegarden c",
@@ -15,10 +15,9 @@
       ]
     },
     "신중": {
-      "E5": [
-        5,
-        10
-      ]
+      "E3": [12, 23],
+      "E4": [30, 50],
+      "E5": [18, 30]
     }
   },
   "events": {

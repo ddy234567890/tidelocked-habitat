@@ -1,3 +1,4 @@
+import { saveLesson } from './replay.js';
 import { endingGesture } from './crewGestures.js';
 // 엔딩 (2026-11-16 체험판 → 2026-11-23 결말 5개). 1~5주차는 가상 대원으로 준비하는 단계이고,
 // 5주차 마지막 단계(입주 방법 M1/M2)를 결정하면 진짜 이주민이 들어와 엔딩이 시작된다.
@@ -149,8 +150,8 @@ function followFallen() {
   }, 300);
 }
 let story = null;   // 지금 틀고 있는 이야기 (cue 가 결말·이주 방식·고장 게이지를 본다)
+const supply = { air: 'oxygen', food: 'crop', water: PLANET.id === 'c' ? 'keep' : 'share', power: 'storage' };
 function stageOperations(name) {
-  const supply = { air: 'oxygen', food: 'crop', water: 'source', power: 'power' };
   const maintenance = ['shock','shockSmall','inspect','repair','watch'].includes(name);
   const step = maintenance ? story.incident.step : supply[story.key];
   const ids = targetLayers(step, story.selection);
@@ -166,20 +167,25 @@ function stageOperations(name) {
     if (name === 'inspect' || name === 'watch') focus();
     if (name === 'repair') lookAtCrew(4.5);
   }
-  if (name === 'allocation' || name === 'inventory') {
-    dispatch('inspect', 3);
-    focus();
-  }
-  if (name === 'queue' || name === 'reserve') {
-    dispatch(name === 'queue' ? 'queue' : 'tend', name === 'queue' ? 5 : 3);
-    if (name === 'queue') lookAtCrew(4);
+  if (story.code === 'E4' && !maintenance && ['allocation','inventory','queue','reserve','gather','balance'].includes(name)) {
+    const key = story.key;
+    if (name === 'allocation' || name === 'inventory') {
+      dispatch('inspect', key === 'air' ? 2 : 3);
+      focus();
+    } else if (name === 'queue' || name === 'reserve') {
+      if (key === 'food' || key === 'water') {
+        dispatch('queue', key === 'food' ? 5 : 7);
+        focus();
+      } else {
+        if (key === 'power') body.dataset.endingDim = '2';
+        window.people?.dispatchCrew(['module'], 'walk', 6);
+        lookAtCrew(3.6);
+      }
+    } else if (key === 'power') shots()?.release();
+    else if (key === 'air') shots()?.spotlight({ step:'module', selection:story.selection, good:true });
+    else if (key === 'food') lookAtCrew(3.2);
     else focus();
   }
-  if (name === 'gather') {
-    window.people?.dispatchCrew([], 'walk', 6);
-    lookAtCrew(3.5);
-  }
-  if (name === 'balance') shots()?.release();
 }
 function cue(name) {
   stageOperations(name);
@@ -516,6 +522,7 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
   const analysis = log.querySelector('.el-analysis');
   log.querySelector('[data-tab="map"]').hidden = !notes?.hasData();
   log.querySelector('[data-tab="analysis"]').hidden = hidden;
+  saveLesson(story);
   if (!hidden) {
     const previous = previousRun(SEEN_KEY + '.previous.v1', code, rv, preview);
     renderAnalysis(analysis, story, previous);
@@ -649,6 +656,11 @@ function crewStage(code) {
 function causePhoto(code) {
   const cause = story?.cause, selection = story?.selection, shot = window.terrainEnding?.shotOf, stage = crewStage(code);
   if (!shot) return null;
+  if (code === 'E4' && selection) {
+    const step = story.j.weakBy === 'test' ? story.incident.step :
+      supply[story.key];
+    return shot(targetLayers(step, selection), stage) ?? shot(['module'], stage) ?? null;
+  }
   if ((code === 'E1' || code === 'E3') && selection) {
     for (const stepId of EMPTY_SHOT[story.key] ?? []) {
       if (!selection[stepId]) continue;

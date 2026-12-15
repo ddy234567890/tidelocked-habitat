@@ -1,3 +1,4 @@
+import { fragileScene } from './replay.js';
 // 화면과 분리해 실제 판정, 날짜, 인원, 문장을 함께 검증한다.
 import { WEEKS } from './choices.js';
 import { effectsFor, GAUGE_KEYS, GAUGE_LABELS } from './gauges.js';
@@ -132,12 +133,14 @@ export function planStory({ selection, start, ease = 0, failed = null, move: req
     add(dayLabel(3), at(3), [steady], 'calm', 3);
     if (j.code === 'E4') {
       const scenes = E.paths[j.weakBy];
-      for (const [i, scene] of scenes.entries()) {
+      const path = fragileScene(j.weakBy === 'test' ? 'test' : key);
+      for (const [i, cue] of scenes.entries()) {
         const day = 14 + i * 7;
-        add(dayLabel(day), at(day), [fill(scene.text, testValues)], scene.cue, day);
-        beats.at(-1).status = scene.title;
+        const [status, text] = path.cuts[i];
+        add(dayLabel(day), at(day), [text], cue, day);
+        beats.at(-1).status = status;
       }
-      final = { tag: 'ORI · 입주 후 4주 · 정착 유지', title: STORY.final.E4.title[j.weakBy], line: fill(STORY.final.E4.line[j.weakBy], testValues), cost: STORY.final.E4.cost };
+      final = { tag: 'ORI · 입주 후 4주 · 정착 유지', title: path.title, line: fill(STORY.final.E4.line[j.weakBy], testValues), cost: path.cost };
     } else {
       add(dayLabel(14), at(14), [fill(E.week, testValues)], 'calm', 14);
       add(dayLabel(21), at(21), [E.drill], 'calm', 21);

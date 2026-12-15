@@ -4,8 +4,13 @@ globalThis.startParams = '?planet=' + planet;
 const { planStory, buildHiddenStory } = await import('../src/endingStory.js');
 const { GAUGE_KEYS, gaugeState } = await import('../src/gauges.js');
 const { ALL_STEPS, availableChoices, choose } = await import('../src/choices.js');
-const { SHOCK } = await import('../src/endingJudge.js');
+const { ACCEPT, MARGIN, SHOCK, END_MIN } = await import('../src/endingJudge.js');
+const { PLANET } = await import('../src/planets/index.js');
+assert.deepEqual([ACCEPT, MARGIN, SHOCK, END_MIN], planet === 'b' ? [40,46,12,10] : [37,44,16,12]);
+assert.ok(PLANET.story.hint.E2.includes(String(ACCEPT)));
+for (const n of [MARGIN, SHOCK, END_MIN]) assert.ok(PLANET.story.hint.E5.includes(String(n)));
 const decided = Object.fromEntries(ALL_STEPS.map(step => [step.id, true]));
+const { fragileScene } = await import('../src/replay.js');
 const codes = new Set(), stages = new Set(), incidents = new Set();
 let checked = 0;
 function check(r) {
@@ -23,6 +28,10 @@ function check(r) {
     for (const k of GAUGE_KEYS) assert.ok(Number.isFinite(b.values[k]) && b.values[k] >= 0);
   }
   if (code === 'E4') {
+    const path = fragileScene(j.weakBy === 'test' ? 'test' : j.key);
+    assert.equal(final.title, path.title);
+    assert.deepEqual(beats.filter(b => b.elapsed >= 14 && b.cue !== 'landing').map(b=>b.status),path.cuts.map(c=>c[0]));
+    assert.doesNotMatch(PLANET.story.epilogue.E4,/두 번째 팀/);
     const cuts = { low: ['allocation','queue','gather'], test: ['inspect','repair','watch'], end: ['inventory','reserve','balance'] };
     assert.deepEqual(beats.slice(-3).filter(b => b.cue !== 'landing').map(b => b.cue), cuts[j.weakBy]);
     assert.ok(beats.at(-1).status);
@@ -64,9 +73,12 @@ for (let i = 0; i < 500; i++) {
   const { values, failed } = gaugeState(selection, decided, 5);
   check(planStory({ selection, start: values, failed }));
   check(buildHiddenStory({ selection, start: values }));
-  for (const base of [39,40,49,50,75,100]) {
+  for (const base of [ACCEPT-1,ACCEPT,MARGIN-1,MARGIN,75,100]) {
     const start = Object.fromEntries(GAUGE_KEYS.map(k => [k, base]));
-    check(planStory({ selection, start, ease: i % 2 ? 8 : 0 }));
+    const result = planStory({ selection, start, ease: i % 2 ? 8 : 0 });
+    assert.equal(result.code === 'E2', base < ACCEPT);
+    if (base >= ACCEPT) assert.equal(result.code === 'E3', !result.j.H.ok);
+    check(result);
   }
   for (const key of GAUGE_KEYS) check(planStory({ selection, start: values, failed: { key, week: 3 } }));
 }
