@@ -96,7 +96,7 @@ export function createFaceController({ random = Math.random, reducedMotion = fal
     // 더위를 "느끼는" 정도: 심부 체온(heat)은 몇 분에 걸쳐 천천히 오르지만, 덥다는 느낌·얼굴 붉어짐은 피부 온도로 바로 와요.
     // 느끼는 기온 30~42°C, 습구온도가 높을수록(땀이 안 마름) 더 세게 [GAME 근사]
     const hotFeel = body && body.eff ? smooth('HF', ss(30, 42, body.eff.tempC) * (0.55 + 0.45 * ss(20, 30, body.wetBulbC ?? 20)), dt, 0.5) : 0;
-    const Qx = union(Q, 0.75 * hotFeel);   // 표정에 쓰는 더위
+    const Qx = union(Q, 0.92 * hotFeel);   // 표정에 쓰는 더위
     const motion = reducedMotion ? 0.25 : 1;
 
     // 숨: 들숨이 날숨보다 짧아요 (쉴 때 대략 1:2). 숨이 가쁠수록 1:1에 가까워져요 [GAME 근사]
@@ -134,21 +134,23 @@ export function createFaceController({ random = Math.random, reducedMotion = fal
     //  · 더위: 찡그리며 눈을 가늘게(AU4+6+7), 눈꺼풀이 무겁고, 입으로 숨쉬기
     //  · 추위: 찡그림(AU4+7), 코 찡그림(AU9), 입술 꽉(AU24) + 턱끝(AU17), 이 딱딱, 몸 움츠림
     const fear = H * (1 - 0.55 * sev), effort = H * b;
+    // 산소 부족은 들숨 때 눈썹과 콧방울, 더위는 눈꺼풀과 혈색 위주로 표현한다.
+    const airPull = H * (1 - H) * (1.2 + .8 * b);
     blinkUrge = clamp(0.8 * H + 0.5 * C + 0.4 * Qx);
     const tg = {
-      1: union(0.6 * fear + 0.15 * effort, 0.15 * Qx, 0.3 * F, 0.35 * yawn),
+      1: union(0.6 * fear + 0.15 * effort, .5 * airPull, 0.15 * Qx, 0.3 * F, 0.35 * yawn),
       2: union(0.4 * fear + 0.1 * effort, 0.3 * yawn),
       4: [union(0.45 * H, 0.45 * Qx, 0.45 * C, 0.8 * P, 0.6 * wince), union(0.45 * H, 0.45 * Qx, 0.45 * C, 0.35 * P, 0.4 * wince)],
-      5: union(0.65 * fear + 0.2 * effort * (1 - sev)),
+      5: union(.55 * airPull, 0.65 * fear + 0.2 * effort * (1 - sev)),
       6: [union(0.1 * H, 0.35 * Qx, 0.25 * C, 0.6 * P, 0.8 * wince), union(0.1 * H, 0.35 * Qx, 0.25 * C, 0.2 * P, 0.4 * wince)],
       7: [union(0.3 * H, 0.5 * Qx, 0.5 * C, 0.85 * P, 0.7 * wince), union(0.3 * H, 0.5 * Qx, 0.5 * C, 0.3 * P, 0.4 * wince)],
-      41: union(0.55 * F, 0.4 * sev, 0.3 * Qx),
+      41: union(0.55 * F, 0.4 * sev, 0.53 * Qx),
       43: union(0.75 * yawn, 0.85 * wince),
-      38: union(H * (0.3 + 0.7 * b), 0.3 * Qx * b, 0.25 * F * b * inhaling),
+      38: union(.65 * airPull, H * (0.3 + 0.7 * b), 0.3 * Qx * b, 0.25 * F * b * inhaling),
       9: [union(0.2 * effort, 0.25 * C, 0.3 * P, 0.5 * wince), union(0.2 * effort, 0.25 * C, 0.12 * P, 0.3 * wince)],
       10: [union(0.15 * Qx, 0.15 * H, 0.25 * P, 0.4 * wince), union(0.15 * Qx, 0.15 * H, 0.1 * P, 0.25 * wince)],
       25: union(ss(0.12, 0.35, H), ss(0.25, 0.6, Qx), 0.25 * S, yawn, 0.3 * F),
-      26: union(H * (0.2 + 0.5 * b), Qx * (0.1 + 0.3 * b), chatter, 0.6 * wiggle, 0.12 * F),
+      26: union(.43 * airPull, H * (0.2 + 0.5 * b), Qx * (0.19 + 0.31 * b), chatter, 0.6 * wiggle, 0.12 * F),
       27: union(sev * b * 0.8, yawn),
       22: union(0.3 * H * (1 - b) * (1 - sev)),
       20: [union(0.4 * fear, 0.2 * Qx, 0.35 * C, 0.3 * S, 0.45 * P, 0.5 * wince), union(0.4 * fear, 0.2 * Qx, 0.35 * C, 0.3 * S, 0.15 * P, 0.3 * wince)],
@@ -236,7 +238,7 @@ export function createFaceController({ random = Math.random, reducedMotion = fal
     };
     const spo2 = body ? body.spo2Pct : 98;
     const fx = {
-      sweat: clamp(Math.max(W, 0.6 * hotFeel)), gloss: clamp(0.06 + 0.9 * Math.max(W, 0.6 * hotFeel)), flush: clamp(union(0.9 * Q, 0.8 * hotFeel) + 0.15 * W * (1 - C)),
+      sweat: clamp(Math.max(W, 0.6 * hotFeel)), gloss: clamp(0.06 + 0.9 * Math.max(W, 0.6 * hotFeel)), flush: clamp(union(0.9 * Q, hotFeel) + 0.15 * W * (1 - C)),
       pallor: clamp(0.35 * H + 0.4 * C + 0.25 * F), tired: clamp(F + 0.3 * sev), cyanosis: clamp(ss(88, 70, spo2) + 0.35 * C),
     };
     // 화면 표시용 AU (좌우는 평균)

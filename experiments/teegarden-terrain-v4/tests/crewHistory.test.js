@@ -39,3 +39,35 @@ assert.deepEqual(face.weights, {});
 applyWear(slow, face);
 assert.ok(face.fx.tired > 0 && face.weights.shapeCheekHollow > 0);
 console.log('PASS weekly crew history', process.argv[2], accumulated(last, 1));
+
+function expression(fatigue, hunger) {
+  const out = { weights: {}, fx: {}, pitch: 0 };
+  applyWear({ wear: { fatigue, hunger }, status: 'ok' }, out);
+  assert.ok(Object.values(out.weights).every(x => x >= 0 && x <= 1));
+  return out;
+}
+const sleepy = expression(.7,0), hungry = expression(0,.7);
+assert.ok(sleepy.weights.eyeBlinkLeft > hungry.weights.eyeBlinkLeft);
+assert.ok(hungry.weights.shapeCheekHollow > sleepy.weights.shapeCheekHollow);
+assert.ok(expression(1,1).weights.eyeBlinkLeft < .5);
+assert.equal(expression(0,0).pitch, 0);
+
+if (process.argv[2] === 'b') {
+  const choices = WEEKS.flatMap(w => w.steps.flatMap(s => s.choices)).filter(c => !c.hidden);
+  assert.equal(choices.length, 37);
+  assert.ok(choices.filter(c => c.stats || c.faceStats).length === 31);
+  const {createCabinExpression} = await import('../src/face/cabinExpression.js');
+  function react(snapshot, place='home'){
+    const p = {place, status:'ok', env:{tempC:26,activityMET:1.5},wear:{history:[snapshot]}};
+    const out = {weights:{},fx:{}};
+    createCabinExpression()(p,out,1,.1);
+    return out;
+  }
+  const housing = WEEKS[0].steps[1].id;
+  const withHome = id => crewHistory({...selection,[housing]:id},done,1)[0];
+  assert.ok(react(withHome('A2')).fx.flush < react(withHome('A1')).fx.flush);
+  assert.ok(react(withHome('A2')).weights.jawOpen > react(withHome('A1')).weights.jawOpen);
+  assert.deepEqual(react(withHome('A1'),'outside'),react(withHome('A2'),'outside'));
+  assert.ok(withHome('A2').stats.tempC < withHome('A1').stats.tempC);
+  assert.ok(withHome('A2').stats.activityMET > withHome('A1').stats.activityMET);
+}
