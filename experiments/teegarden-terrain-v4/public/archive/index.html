@@ -98,8 +98,8 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
 
   </style>
   <div id="cmd" class="box">
-    <label for="nick">내 카드 찾기</label><input id="nick" maxlength="10" placeholder="닉네임 입력">
-    <button id="add">찾기</button>
+    <label for="nick">기록 검색</label><input id="nick" maxlength="10" placeholder="닉네임">
+    <button id="add">찾기</button><button id="lastPNG" hidden>내 최근 결과 PNG ↓</button>
   </div>
 
   <style>
@@ -118,7 +118,7 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
     <canvas id="pCv" width="1080" height="1350" aria-label="기록 카드"></canvas>
     <small id="sceneNote" hidden>해당 행성의 결말 대표 장면</small>
     <blockquote id="pQuote"></blockquote>
-    <div class="acts"><button id="logBtn">되돌아보기</button><button id="close">닫기</button></div>
+    <div class="acts"><button id="cardPNG">PNG ↓</button><button id="logBtn">되돌아보기</button><button id="close">닫기</button></div>
   </div>
 
   <style>
@@ -176,6 +176,13 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
     <div class="stage" id="lStage"><svg id="lSvg"></svg><div class="info" id="lInfo"></div><div class="tabs" id="lTabs"></div></div>
 
 </div>
+<script>
+{const $=id=>document.getElementById(id);
+function downloadPNG(url){const a=document.createElement('a');a.download='tidelocked.png';a.href=url;a.click();}
+$('cardPNG').onclick=()=>downloadPNG($('pCv').toDataURL('image/png'));
+try {const png=sessionStorage.getItem('tidelocked.lastPNG');if(png?.startsWith('data:image/png;base64,')){ $('lastPNG').hidden=false; $('lastPNG').onclick=()=>downloadPNG(png); }} catch {}
+}
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const ENDINGS=[

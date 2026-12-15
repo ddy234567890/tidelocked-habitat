@@ -18,11 +18,11 @@ try {
     await page.locator('.ending-'+code+' #ending-title').waitFor();
   }
   await open('b');
-  await page.evaluate(()=>{window.hiddenSignal.show()});
+  await page.evaluate(()=>{window.hiddenSignal.selection.module='B2';window.hiddenSignal.show()});
   assert.equal(await page.locator('.hx-signal').count(),0,'첫 판 신호 차단');
   await page.evaluate(()=>localStorage.setItem('tidelocked.endings.seen','["E5","EX"]'));
   await open('c');
-  await page.evaluate(()=>{window.hiddenSignal.show()});
+  await page.evaluate(()=>{window.hiddenSignal.selection.location='B';window.hiddenSignal.show()});
   assert.equal(await page.locator('.hx-signal').count(),0,'기존 수집 기록은 해금에 사용하지 않음');
   await open('c','&ending=EX');
   await skip('EX');
@@ -35,9 +35,13 @@ try {
   assert.equal(await page.evaluate(()=>localStorage.getItem('tidelocked.hidden.completed.v1')),'1');
   for (const planet of ['b','c']) {
     await open(planet);
+    await page.waitForFunction(()=>document.querySelectorAll('#brief-tabs .tab').length===5);
     await page.evaluate(id=>{
       const signal=window.hiddenSignal;
-      Object.assign(signal.selection,id==='b'?{module:'B2'}:{location:'B'});
+      const [stepId,choiceId]=id==='b'?['module','B2']:['location','B'];
+      window.dispatchEvent(new CustomEvent('habitat-decided',{detail:{stepId,choiceId}}));
+      if (!signal.isHiddenRoute()) throw Error('히든 경로 누락');
+      document.querySelector('#intro').hidden=true;
       document.querySelector('#brief-tabs').innerHTML='<span class="tab on">2주차</span>';
       document.querySelector('#intro-brief').hidden=false;
       document.querySelector('#intro').hidden=false;

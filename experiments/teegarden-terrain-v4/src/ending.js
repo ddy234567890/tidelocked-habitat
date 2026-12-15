@@ -21,9 +21,9 @@ import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
 import { cameraTo, closeUp, drift, stopDrift } from './settlement.js';
 import { snapshot, drawCard, attachCard } from './shareCard.js';
-import { isArmed, isGuest, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
+import { isArmed, isHiddenRoute, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
 import { setupBook } from './endingBook.js';
-import { archiveConfig, sendToArchive, nickname } from './archive.js';
+import { sendToArchive, nickname } from './archive.js';
 import { instaConfig, postToInsta } from './instaPost.js';
 import { ICONS, iconOf } from './hexIcons.js';
 import { targetLayers } from './eventStage.js';
@@ -358,9 +358,9 @@ function makeClock(key) {
   const count = () => {
     const list = window.people?.list ?? [], down = list.filter(p => p.status === 'down').length;
     if (story) { story.peakDown = Math.max(story.peakDown ?? 0, down); story.headcount = list.length; }
-    // 게스트면 인원이 가끔 한 명 많게 보인다 (히든 결말 복선). 히든 결말의 '인원 점검' 장면부터는 자주
+    // 히든 경로면 인원이 가끔 한 명 많게 보인다 (히든 결말 복선). 히든 결말의 '인원 점검' 장면부터는 자주
     tick += 1;
-    const ghost = isGuest() && list.length > 0 && (story?.code === 'EX' && document.body.dataset.endingDim >= '2' ? tick % 3 === 0 : tick % 17 === 0);
+    const ghost = (isHiddenRoute() || story?.code === 'EX') && list.length > 0 && (story?.code === 'EX' && document.body.dataset.endingDim >= '2' ? tick % 3 === 0 : tick % 17 === 0);
     ppl.classList.toggle('hx-ghost', ghost);
     ppl.textContent = `기지 인원 ${list.length + (ghost ? 1 : 0)}명${down ? ` · 쓰러짐 ${down}` : ''}`;
   };
@@ -524,10 +524,10 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
   const slots = Object.entries(ENDINGS).map(([c, e]) => seen.includes(c)
     ? `<li class="got${c === code ? ' now' : ''}"><b>${e.n}</b>${esc(e.name)}</li>`
     : `<li class="locked" title="${esc(STORY.hint[c])}"><b>${e.n}</b>???<small>${esc(STORY.hint[c])}</small></li>`).join('')
-    // 여섯 번째 칸: 본 적 있으면 이름이, 게스트면 깨진 칸이 보인다. 그 밖에는 칸 자체가 없다
+    // 여섯 번째 칸: 본 적 있으면 이름이, 히든 경로면 깨진 칸이 보인다. 그 밖에는 칸 자체가 없다
     + (!HIDDEN ? '' : seen.includes('EX')
       ? `<li class="got hx${code === 'EX' ? ' now' : ''}"><b>?</b>${endingNameHtml('EX')}</li>`
-      : isGuest() ? `<li class="locked hx" title="${esc(HIDDEN.hint)}"><b>?</b>▒▒▒<small>${esc(HIDDEN.hint)}</small></li>` : '');
+      : isHiddenRoute() ? `<li class="locked hx" title="${esc(HIDDEN.hint)}"><b>?</b>▒▒▒<small>${esc(HIDDEN.hint)}</small></li>` : '');
   const seenCount = seen.filter(c => ENDINGS[c]).length;
   const root = document.createElement('div');
   root.className = `ending ending-${code}`; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'ending-title');
@@ -544,16 +544,16 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
       <div class="ending-main">
         <div class="ending-badges-box rv" style="--d:3.2s"><h3><button id="book-open">업적 도감 ▸</button>얻은 칭호 <b>${badges.length}</b></h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.4 + n * 0.45}s"><span class="eb-medal" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 2L37 12V32L20 42L3 32V12Z"/><path d="M20 9L31 15.5V28.5L20 35L9 28.5V15.5Z"/><path d="M20 14L22.6 19.6L28.5 20.2L24 24.2L25.3 30L20 27L14.7 30L16 24.2L11.5 20.2L17.4 19.6Z"/></svg></span><span class="eb-text"><b>${esc(title)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul></div>
         <div class="ending-collect rv" style="--d:4.4s">
-          <h3>결말 모으기 <b>${seenCount} / 5</b></h3>
+          <h3><button id="ending-log-open">▤ 설계 리포트</button>결말 모으기 <b>${seenCount} / 5</b></h3>
           <ul>${slots}</ul>
         </div>
       </div>
       <div class="ending-actions" hidden>
         <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
-        <button type="button" class="ending-space ending-log-open" id="ending-log-open">설계 리포트 ▸</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
-        <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
-        <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 기록 남기기 ▸</button>
+        <a class="ending-space ending-archive" id="ending-archive" href="./archive/">아카이브 ▸</a>
+        <small id="archive-state" role="status"></small>
+        <label class="retry-choice"><input type="checkbox" id="retry-public"> 다시 하기 시 다음 판의 행성·선택·평가·일반 결말 자동 공개에 동의 (선택)</label>
         <div class="ending-insta" hidden>
           <label class="ei-ok"><input type="checkbox" id="ending-insta-ok"> 인스타 공동 계정에 내 결과 올리기</label>
           <button type="button" class="ending-space" id="ending-insta-post" disabled>올리기</button>
@@ -624,19 +624,17 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
   if (!preview) markCompletedRun();
   // 다시 하기: 같은 행성을 접속 화면 없이 1주차부터 (이름은 이어 쓴다). 우주로 돌아가기: 접속 화면(우주)부터 새로
   root.querySelector('#ending-restart').addEventListener('click', () => {
-    try { if (window.prologue) sessionStorage.setItem('tidelocked.prologue', JSON.stringify(window.prologue)); } catch { /* 이름 없이 */ }
+    try { if (window.prologue) sessionStorage.setItem('tidelocked.prologue', JSON.stringify({...window.prologue,archive:root.querySelector("#retry-public")?.checked===true})); } catch { /* 이름 없이 */ }
     const params = new URLSearchParams(restartQuery);
     params.set('prologue', '0');
     location.href = location.pathname + '?' + params;
   });
   root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
   if (preview) {
-    root.querySelector('.ending-collect').remove();
-    root.querySelector('#ending-share').remove();
     root.querySelector('#ending-archive').remove();
+    root.querySelector('.retry-choice').remove();
     root.querySelector('.ending-insta').remove();
   } else {
-    root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
     // 인스타 공동 계정에 올리기 (2026-12-12 사용자 요청): 체크박스로 동의한 사람만, 단추를 누르면 바로 올린다. 주소가 없으면 상자를 숨긴다
     const insta = root.querySelector('.ending-insta'), instaOk = insta.querySelector('#ending-insta-ok'), instaBtn = insta.querySelector('#ending-insta-post');
     instaConfig().then(c => {
@@ -666,23 +664,24 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
         instaBtn.textContent = error?.message === 'daily-limit' ? '오늘은 더 올릴 수 없어요' : '올리지 못했어요 · 다시 올리기';
       }
     });
-    // 엔딩 아카이브 (2026-12-06 사용자 요청): 이번 판 기록을 공개 아카이브(우주의 결과 카드 은하)에 남긴다. 주소가 없으면 단추를 숨긴다
-    const archiveBtn = root.querySelector('#ending-archive');
-    archiveConfig().then(c => { if (c?.endpoint) archiveBtn.hidden = false; });
-    archiveBtn.addEventListener('click', async () => {
-      archiveBtn.disabled = true; archiveBtn.textContent = '기록 보내는 중…';
-      try {
-        const id = await sendToArchive({ selection, j, decorate: record => {
-          attachCard(record, cardOptions({ code, final, values: story.report.values, lowest }), ICONS);
-        } });
-        const link = document.createElement('a');
-        link.className = 'ending-space ending-archive'; link.href = './archive/#' + id; link.target = '_blank'; link.rel = 'noopener';
-        link.textContent = '아카이브에서 내 카드 보기 ▸';
-        archiveBtn.replaceWith(link);
-      } catch {
-        archiveBtn.disabled = false; archiveBtn.textContent = '보내지 못했어요 · 다시 보내기';
-      }
-    });
+    const status = root.querySelector('#archive-state');
+    const link = root.querySelector('#ending-archive');
+    const publish = window.prologue?.archive === true && !hidden;
+    status.textContent = publish ? '익명 기록 전송 중…' : '비공개 · 이 탭에서만 이미지 저장 가능';
+    if (publish) sendToArchive({ selection, j, decorate: record => {
+      attachCard(record, cardOptions({ code, final, values: rv, lowest }), ICONS);
+    } }).then(id=>{
+      link.href='./archive/#'+id;
+      status.textContent='익명 기록 공개 완료';
+    }).catch(()=>{status.textContent='공개 저장을 확인하지 못했습니다. 아카이브에서 확인하세요.';});
+    try { sessionStorage.removeItem('tidelocked.lastPNG'); } catch {}
+    makeCard({code,final,values:rv,lowest}).then(blob=>{
+      if (!blob) throw Error();
+      const reader=new FileReader();
+      reader.onload=()=>{try { sessionStorage.setItem('tidelocked.lastPNG',reader.result); }
+        catch { link.textContent='아카이브 · 원본 저장 불가'; }};
+      reader.readAsDataURL(blob);
+    }).catch(()=>{link.textContent='아카이브 · 원본 생성 실패';});
   }
   // 글이 다 뜨고 약 5초 뒤 단추가 나타난다
   const actions = root.querySelector('.ending-actions');
@@ -769,23 +768,6 @@ function cardOptions(r, { url = location.host + location.pathname, researcher = 
     short: r.code === 'E2' && story?.j ? { key: story.key, value: Math.max(0, Math.round(story.j.M)), need: ACCEPT } : null,
   };
 }
-async function shareCard(button, r) {
-  const old = button.textContent;
-  button.textContent = '이미지 만드는 중…'; button.disabled = true;
-  const blob = await makeCard(r);
-  button.disabled = false; button.textContent = old;
-  if (!blob) return;
-  const file = new File([blob], `teegarden-ending-${r.code === 'EX' ? 'x' : ENDINGS[r.code].n}.png`, { type: 'image/png' });
-  const words = `${endingInfo(r.code).name} — ${r.final.title}`;
-  try {
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: words, text: `${words} · ${location.origin + location.pathname}` }); return; }
-  } catch (error) { if (error?.name === 'AbortError') return; }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  button.textContent = '이미지를 저장했어요'; setTimeout(() => { button.textContent = old; }, 2400);
-}
-
 // 기록 남기기 (2026-12-09): 결과 카드를 팀 인스타그램에 올린다 (src/instaPost.js → 구글 Apps Script → 인스타 API).
 // 실수로 올라가지 않게 두 번 누르게 한다: 처음 누르면 안내, 한 번 더 누르면 업로드. 한 판에 한 번만 올릴 수 있다.
 function cardInfo(r) {

@@ -1,13 +1,13 @@
 // 히든 결말의 복선과 계기 (2026-12-12 사용자 요청: 코스믹 호러 히든 엔딩, 게스트 접속은 복선만 주고 발동은 플레이 중 행동으로).
 //   1) 게스트로 접속하면(접속 화면 prologue-access.html 이 guest: true 를 보낸다) 접속 화면에 '신원 미상 · 확인 불가'가 뜨고,
-//      게임 중 가끔 ORI 기록에 이상한 한 줄이 섞인다. 엔딩 위 시계의 기지 인원도 가끔 한 명 많게 보인다 (ending.js).
-//   2) (게스트만) 2주차부터 브리핑에서 한 번, 잘 설명하던 ORI 가 말 도중에 지직거리며 사라졌다가 몇 초 뒤 아무 일 없던 듯 돌아온다.
+//      히든 경로를 확정하면 가끔 ORI 기록에 이상한 한 줄이 섞인다. 엔딩 위 시계의 기지 인원도 가끔 한 명 많게 보인다 (ending.js).
+//   2) (히든 경로만) 2주차부터 브리핑에서 한 번, 잘 설명하던 ORI 가 말 도중에 지직거리며 사라졌다가 몇 초 뒤 아무 일 없던 듯 돌아온다.
 //      그다음 브리핑에서 한 번 더, ORI 표정이 통신 오류 난 듯 깨졌다가 돌아온다 (2026-12-13 사용자 요청, glitchOri).
 //      (2026-12-12 사용자: 신호 창만으로는 애매하다 → ORI 가 갑자기 사라지게)
 //   3) 한 판을 마친 뒤 다음 판에서 게스트가 땅속 깊은 곳(planets/<행성>/ending-story.json hidden.requires)을 골랐으면, 다음 브리핑에서 ORI 가 사라진 자리에
 //      기지 아래에서 온 신호가 뜬다. '응답하기'를 누른 채 입주까지 가면 결말 1~5 대신 히든 결말이 나온다 (ending.js).
 //      '무시'하면 다음 주 브리핑에서 다시 온다 (세 번까지).
-// main.js · intro.js 는 건드리지 않는다: 화면(육각형 판의 고른 칸, 결정 버튼, 브리핑 창)만 읽는다.
+// main.js에서 확정한 결정만 기록한다. 위치를 다시 고르면 기록도 초기화한다.
 // 개발용: 주소 뒤 ?guest=1 이면 게스트로 친다. 콘솔에서 hiddenSignal.vanish() 로 ORI 사라짐을, hiddenSignal.show() 로 신호를 바로 띄우고,
 //   hiddenSignal.arm() 으로 응답한 것으로 친다.
 import { PLANET } from './planets/index.js';
@@ -41,17 +41,18 @@ function updateEcho() {
   if (depth > 0 && week >= 5) slot.dataset.echo = 'ORI-07 · 연결 끊김';
 }
 
-export const isArmed = () => Boolean(H) && unlocked && armed;
+export const isArmed = () => armed && unlocked && isHiddenRoute();
 export const HIDDEN = H;
 
-const selection = {};   // 지금까지 결정한 칸 { 단계id: 선지id } (육각형 판에는 지금 주차만 있어서 결정할 때마다 모은다)
+const selection = {};
+export const isHiddenRoute = () => Boolean(H?.requires && isGuest() && meets(H.requires, selection));
 let decisions = 0, signals = 0, whispered = 0, vanished = false, errored = false, box = null, running = false;
 const WHISPER_AT = [2, 6, 10];     // 몇 번째 결정 뒤에 이상한 한 줄이 섞이나
 const MAX_SIGNALS = 3;
 const handledWeeks = new Set();    // 브리핑은 주차 탭으로 다시 열 수 있어서, 한 주에 한 번만
 
 const busy = () => document.body.classList.contains('ending-mode') || document.body.classList.contains('event-alert') || Boolean(box);
-const signalDue = () => unlocked && isGuest() && !armed && signals < MAX_SIGNALS && meets(H.requires, selection);
+const signalDue = () => unlocked && isHiddenRoute() && !armed && signals < MAX_SIGNALS;
 
 // 화면 아래쪽 ORI 기록 한 줄. 몇 초 뒤 사라진다
 function whisper(text) {
@@ -70,7 +71,7 @@ async function typeInto(el, text, ms = 26) {
 
 /** 기지 아래에서 온 신호. 응답하면 히든 결말이 걸린다. 창이 닫히면 { responded } 로 끝나는 Promise */
 export function showSignal() {
-  if (!unlocked || !H || box) return Promise.resolve({ responded: false });
+  if (!unlocked || !isHiddenRoute() || box) return Promise.resolve({ responded: false });
   const S = H.signal;
   signals += 1;
   box = document.createElement('section');
@@ -185,7 +186,7 @@ export async function glitchOri() {
   }
 }
 
-// 2주차부터 브리핑이 열리면: 땅속을 골랐으면 ORI 가 사라지고 신호가, 아니면 한 번만 ORI 가 잠깐 사라졌다 돌아온다
+// 히든 경로에서만 2주차부터 복선을 보여주고, 한 판을 마친 뒤에는 신호에 응답할 수 있다.
 // 2주차부터는 브리핑 칸(#intro-brief)은 열린 채이고 바깥 화면(#intro)만 숨겼다 보였다 한다 (intro.js openBriefing) → 둘 다 지켜본다
 const introEl = $('#intro'), briefEl = $('#intro-brief');
 if (briefEl && H) {
@@ -195,7 +196,7 @@ if (briefEl && H) {
   for (const el of [introEl, briefEl]) if (el) watch.observe(el, { attributes: true, attributeFilter: ['hidden'] });
 }
 function onBriefing() {
-  if (introEl?.hidden || briefEl.hidden || !isGuest()) return;
+  if (introEl?.hidden || briefEl.hidden || !isHiddenRoute()) return;
   if (armed) { updateEcho(); return; }
   if (running) return;
   const week = currentWeek();
@@ -206,24 +207,35 @@ function onBriefing() {
   else if (!errored) { errored = true; glitchOri(); }   // 그다음 브리핑에서 한 번 더: 표정이 깨지는 수신 오류
 }
 
-// 결정 버튼을 누를 때마다: 고른 칸을 모으고, 게스트면 몇 번째 결정 뒤에 이상한 한 줄을 띄운다
-document.addEventListener('click', event => {
-  if (!H || !event.target.closest('.hb-decide')) return;
-  for (const node of document.querySelectorAll('.hb-node.s-chosen')) selection[node.dataset.step] = node.dataset.id;
-  if (!isGuest() || selection.arrive) return;   // 마지막 입주 결정 뒤에는 엔딩이 시작된다
+let generation = 0;
+window.addEventListener('habitat-reset', () => {
+  generation++;
+  for (const key of Object.keys(selection)) delete selection[key];
+  decisions = signals = whispered = responseWeek = 0;
+  armed = vanished = errored = false;
+  handledWeeks.clear();
+  document.body.classList.remove('hx-armed');
+  delete document.body.dataset.signalDepth;
+  document.querySelectorAll('.hx-whisper').forEach(el => el.remove());
+});
+
+window.addEventListener('habitat-decided', ({ detail: { stepId, choiceId } }) => {
+  selection[stepId] = choiceId;
   decisions += 1;
+  if (!isHiddenRoute() || selection.arrive) return;
+  const run = generation;
   const line = WHISPER_AT[whispered] <= decisions ? H.whispers[whispered] : null;
   if (!line) return;
   setTimeout(async () => {
     await window.gameEvents?.settled?.();   // 돌발 사건이 끝난 뒤에
     await wait(1200);
-    if (busy() || !$('#intro-brief')?.hidden) return;   // 브리핑 · 사건 · 엔딩 중에는 다음 차례로
+    if (run !== generation || !isHiddenRoute() || selection.arrive || line !== H.whispers[whispered] || busy() || !$('#intro-brief')?.hidden) return;   // 브리핑 · 사건 · 엔딩 중에는 다음 차례로
     whispered += 1; whisper(line);
   }, 2400);
-}, true);
+});
 
 // 개발용
 window.hiddenSignal = {
-  show: showSignal, vanish: vanishOri, glitch: glitchOri, arm: () => { if (!unlocked) return; armed = true; document.body.classList.add('hx-armed'); },
-  isGuest, isArmed, selection,
+  show: showSignal, vanish: vanishOri, glitch: glitchOri, arm: () => { if (!unlocked || !isHiddenRoute()) return; armed = true; document.body.classList.add('hx-armed'); },
+  isGuest, isArmed, isHiddenRoute, selection,
 };
