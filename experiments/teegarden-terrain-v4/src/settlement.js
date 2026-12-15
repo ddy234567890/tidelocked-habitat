@@ -69,3 +69,25 @@ export async function closeUp(center, ms, reduced) {
   await cameraTo(center.clone().addScaledVector(flat, reach).addScaledVector(up, unit * 1.6), ms, reduced);
   return true;
 }
+
+// ── 장면마다 천천히 다가가며 도는 카메라 (2026-12-15 사용자: 엔딩이 글만 바뀌어 지루하다) ──
+// 자막 한 줄이 떠 있는 동안 지금 보는 곳(회전 중심)을 둘레로 조금 돌고(turn, 라디안) 조금 다가간다(push, 0~1).
+// 장면 컷 카메라(main.js focus, 1.4초)가 끝난 뒤(delay)에 시작한다. 다음 줄이 오면 stopDrift 로 멈춘다
+let driftId = 0;
+export function stopDrift() { driftId++; }
+export async function drift({ ms = 6000, turn = 0.14, push = 0.14, delay = 1500, reduced = false } = {}) {
+  const id = ++driftId;
+  if (reduced) return;
+  await new Promise(resolve => setTimeout(resolve, delay));
+  const camera = stage()?.camera, center = window.terrainEnding?.orbitTarget?.();
+  if (id !== driftId || !camera || !center) return;
+  const { up } = localAxes(), start = camera.position.clone().sub(center), t0 = performance.now(), off = new THREE.Vector3();
+  for (;;) {
+    if (id !== driftId) return;
+    const k = Math.min(1, (performance.now() - t0) / ms), e = 1 - (1 - k) * (1 - k);   // 처음엔 조금 빠르고 끝에서 멈추듯
+    off.copy(start).applyAxisAngle(up, turn * e).multiplyScalar(1 - push * e);
+    camera.position.copy(center).add(off);
+    if (k >= 1) return;
+    await frame();
+  }
+}

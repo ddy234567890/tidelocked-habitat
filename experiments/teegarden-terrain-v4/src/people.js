@@ -58,15 +58,16 @@ const SPEED = { walk: 0.7, run: 1.9, sprint: 2.6, crawl: 0.32, carry: 0.5 };   /
 const TIRED_PACE = 0.6;      // 힘들 때 걸음 배율
 const WANDER = 1.3;          // 처음 놓인 자리에서 이만큼 안에서 돌아다닌다
 const HELP_RANGE = 4;        // 쓰러진 사람을 보고 도우러 가는 거리
+const HELP_GROW = 1.5;       // 쓰러진 채 1초 지날 때마다 알아채는 거리가 이만큼 늘어난다 (몇 초 뒤엔 기지 어디서든 누군가 온다)
 const FIT = [0.6, 1.9];      // 버티는 힘 범위 (사람마다 다르게)
 const FADE = 0.25;           // 동작 사이 섞는 시간 (초)
-const ACT_NAMES = { idle: '서 있음', talk: '이야기하는 중', walk: '걷는 중', home: '집으로 가는 중', out: '밖으로 나가는 중', door: '문 여는 중', work: '일하는 중', rest: '숨 고르는 중', flinch: '숨이 막혀 움찔', run: '집으로 뛰어가는 중', sprint: '집으로 전력 질주', crawl: '기어서 피하는 중', help: '쓰러진 사람을 돌보는 중', carry: '쓰러진 사람을 부축해 데려가는 중', carried: '부축받는 중', shove: '밀치고 먼저 가는 중', shoved: '밀려서 휘청', down: '쓰러짐', getup: '일어나는 중', tend: '장치 손보러 가는 중', fix: '장치 고치는 중', operate: '장치 다루는 중', inspect: '새로 세운 장치를 보러 가는 중', look: '새 장치 살펴보는 중', movein: '새 집에 들어가 보는 중' };
+const ACT_NAMES = { idle: '서 있음', talk: '이야기하는 중', walk: '걷는 중', home: '집으로 가는 중', out: '밖으로 나가는 중', door: '문 여는 중', work: '일하는 중', rest: '숨 고르는 중', flinch: '숨이 막혀 움찔', run: '집으로 뛰어가는 중', sprint: '집으로 전력 질주', crawl: '기어서 피하는 중', help: '쓰러진 사람을 돌보는 중', carry: '쓰러진 사람을 부축해 데려가는 중', carried: '부축받는 중', shove: '밀치고 먼저 가는 중', shoved: '밀려서 휘청', down: '쓰러짐', getup: '일어나는 중', tend: '장치 손보러 가는 중', fix: '장치 고치는 중', operate: '장치 다루는 중', inspect: '새로 세운 장치를 보러 가는 중', look: '새 장치 살펴보는 중', movein: '새 집에 들어가 보는 중', gather: '모이는 중', line: '줄 서러 가는 중', queue: '줄 서서 기다리는 중', cheer: '기뻐하는 중', gaze: '먼 곳을 바라보는 중', leave: '떠나는 중' };
 const DEVICE_ACTS = new Set(['tend', 'fix', 'operate', 'inspect', 'look']);
 const INSPECT_RANGE = 8;     // 새 장치가 세워지면 이 거리 안의 사람이 보러 간다
 const INSPECT_MAX = 3;       // 새 장치 하나를 보러 가는 사람 수
 // 선지 id → 장치 이름 (그 장치를 세운 선지 이름)
 const DEVICE_NAMES = new Map(WEEKS.flatMap(w => w.steps.flatMap(st => st.choices.flatMap(c => (c.overlays ?? []).map(id => [id, c.label])))));
-const MOVE_CLIP = { walk: 'Walk_Loop', home: 'Walk_Loop', out: 'Walk_Loop', run: 'Jog_Fwd_Loop', sprint: 'Sprint_Loop', crawl: 'Crouch_Fwd_Loop', help: 'Jog_Fwd_Loop', carry: 'Walk_Loop', tend: 'Walk_Loop', inspect: 'Walk_Loop', movein: 'Walk_Loop' };
+const MOVE_CLIP = { walk: 'Walk_Loop', home: 'Walk_Loop', out: 'Walk_Loop', run: 'Jog_Fwd_Loop', sprint: 'Sprint_Loop', crawl: 'Crouch_Fwd_Loop', help: 'Jog_Fwd_Loop', carry: 'Walk_Loop', tend: 'Walk_Loop', inspect: 'Walk_Loop', movein: 'Walk_Loop', gather: 'Walk_Loop', line: 'Walk_Loop', leave: 'Walk_Loop' };
 const SCARED = 30;           // 바깥에서 힘들었던 사람이 다시 밖에 나가지 않는 시간 (초)
 const SELFISH = 0.35;        // 급한 성격(길을 막으면 밀치고 먼저 감)인 사람의 비율
 const moveSpeed = act => SPEED[act] ?? SPEED.walk;
@@ -411,6 +412,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
       p.device = device;
       if (task === 'queue') {
         go(p, { x: dest.x + dest.r + 0.35, z: dest.z + i * 0.38 }, 'walk');
+        p.then = { act: 'queue', clip: 'Idle_Loop', seconds: 8, face: { x: dest.x + dest.r + 0.35, z: dest.z - 1 } };   // 줄에 닿으면 흩어지지 않고 앞을 보며 기다린다
       } else if (device) {
         go(p, besideDevice(p, device), task);
       } else {
@@ -426,11 +428,40 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     const act = p.danger > 0.7 ? 'crawl' : p.danger > 0.35 || p.cause === '더위' ? 'sprint' : 'run';
     go(p, inside(near.h), act);
   }
+  // 2026-12-15 사용자: 더위로 쓰러졌는데 시간이 지나도 아무도 구하러 오지 않음. 원인 셋을 고친다
+  //  1) 돕던 사람이 자기도 쓰러지거나 지쳐 피하면 '돕는 중' 표시가 남아, 다른 사람이 오지 않았다 → 실제로 돕고 있는 사람만 센다
+  //  2) 가까이(HELP_RANGE)에 아무도 없으면 영영 혼자였다 → 오래 쓰러져 있을수록 더 먼 사람도 알아채고 달려간다
+  //  3) 이미 집 안에 있는 사람은 부축하지 않는다 (집 안이면 곧 숨을 돌린다)
+  const rescuing = h => h.status !== 'down' && !h.notice && (h.act === 'help' || h.act === 'carry' || h.carrying);
+  const tended = o => o.carriedBy || people.some(h => h !== o && h.helping === o && rescuing(h));
+  const reach = o => HELP_RANGE + (o.downFor ?? 0) * HELP_GROW;
+  function needsHelp(p) {
+    let best = null, bestD = Infinity;
+    for (const o of people) {
+      if (o === p || o.status !== 'down' || tended(o)) continue;
+      if (o.place === 'home' && (o.downFor ?? 0) < 6) continue;   // 집 안: 보통 스스로 깨어난다. 오래 그대로면 곁을 지키러 간다
+      const d = Math.hypot(o.x - p.x, o.z - p.z);
+      if (d < reach(o) && d < bestD) { best = o; bestD = d; }
+    }
+    return best;
+  }
+  // 쓰러진 사람이 있으면 쉬거나 걷던 괜찮은 사람이 하던 일을 멈추고 바로 달려간다 (다음 행동을 고를 때까지 기다리지 않는다)
+  const INTERRUPT = new Set(['idle', 'walk', 'talk', 'work', 'rest', 'look', 'tend', 'fix', 'operate', 'home', 'out', 'movein']);
+  let helpClock = 0;
+  function callForHelp() {
+    for (const p of people) {
+      if (p.status !== 'ok' || p.carrying || p.carriedBy || p.pause || p.helping || !INTERRUPT.has(p.act)) continue;
+      const fallen = needsHelp(p);
+      if (!fallen) continue;
+      p.helping = fallen; const a = rand() * Math.PI * 2;
+      go(p, { x: fallen.x + Math.cos(a) * 0.28, z: fallen.z + Math.sin(a) * 0.28 }, 'help');
+    }
+  }
   function decide(p) {
     if (p.status === 'tired') return flee(p);
     const near = nearestHome(p), roll = rand();
     // 근처에 쓰러진 사람이 있고 돌보는 사람이 없으면 달려가 돌본다
-    const fallen = people.find(o => o !== p && o.status === 'down' && !o.carriedBy && !people.some(h => h.helping === o) && Math.hypot(o.x - p.x, o.z - p.z) < HELP_RANGE);
+    const fallen = needsHelp(p);
     if (fallen) { p.helping = fallen; const a = rand() * Math.PI * 2; return go(p, { x: fallen.x + Math.cos(a) * 0.28, z: fallen.z + Math.sin(a) * 0.28 }, 'help'); }
     if (near && p.place === 'outside' && roll < 0.25) return go(p, inside(near.h), 'home');
     if (near && p.place === 'home' && roll < 0.3 && !p.scared) { const a = rand() * Math.PI * 2, d = near.h.r + 0.6 + rand() * 1.2; return go(p, { x: near.h.at[0] + Math.cos(a) * d, z: near.h.at[2] + Math.sin(a) * d }, 'out'); }
@@ -499,6 +530,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     if (p.status === 'down') {
       p.pause = null; p.knock = null;
       if (p.carrying) dropCarry(p);
+      p.helping = null;   // 돕다가 자기도 쓰러지면 돕던 사람을 놓아준다 (다른 사람이 오게)
       if (p.carriedBy) return;
       if (p.act !== 'down') { p.act = 'down'; p.target = null; p.notice = null; play(p, 'Death01', { once: true }); }
       return;
@@ -546,6 +578,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
       p.timer -= dt;
       if (dist < 0.05 || p.timer <= 0) {
         if (p.act === 'carry') return dropCarry(p, true);
+        if (p.then) { const t = p.then; p.then = null; if (t.face) v.heading = Math.atan2(t.face.x - p.x, t.face.z - p.z); return settle(p, t.act, t.clip, t.seconds); }
         if ((p.act === 'tend' || p.act === 'inspect') && p.device) {
           v.heading = Math.atan2(p.device.x - p.x, p.device.z - p.z);
           if (p.act === 'inspect') { p.act = 'look'; p.target = null; p.timer = 2.5 + rand() * 1.5; play(p, 'Interact', { once: true, speed: 0.8 }); return; }
@@ -560,7 +593,12 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     p.timer -= dt;
     if (p.timer <= 0) {
       // 곁에서 살핀 뒤: 바깥이면 일으켜 집으로 데려가고, 집 안이면 깨어날 때까지 곁에 남는다
-      if (p.act === 'help' && p.helping?.status === 'down') { if (!startCarry(p)) p.timer = 2; return; }
+      if (p.act === 'help' && p.helping?.status === 'down') {
+        if (startCarry(p)) return;
+        // 데려갈 집이 아직 없으면 곁에서 자기 우주복의 산소·냉각을 나눠 준다 (조금씩 숨을 돌려 결국 일어난다)
+        if (!homes.length) p.helping.outside = Math.max(0, (p.helping.outside ?? 0) - 6);
+        p.timer = 2; return;
+      }
       p.helping = null;
       decide(p);
     }
@@ -596,7 +634,8 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     // 기지(집)가 있으면 집 안에, 아직 없으면 착륙 자리 둘레 바깥에 우주복을 입고 서 있다가(SUIT_TIME 만큼 버티다 서서히 지침),
     // 집이 생기면 moveIn 으로 걸어 들어간다. (예전에는 바로 바깥 환경을 겪어 몇 초 만에 모두 쓰러져서, 2026-11-18 에는 집이 생긴 뒤에만 세웠다)
     if (!people.length && !evacuated) spawnCrew(s.homes ?? []);
-    for (const p of people) think(p, dt);
+    for (const p of people) { p.downFor = p.status === 'down' ? (p.downFor ?? 0) + dt : 0; think(p, dt); }
+    helpClock -= dt; if (helpClock <= 0) { helpClock = 0.5; callForHelp(); }
     // 부축받는 사람은 데려가는 사람 오른쪽에 붙어 같은 쪽을 본다
     for (const p of people) if (p.carrying) {
       const o = p.carrying, h = p.view.heading;
@@ -623,7 +662,9 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
       v.mark.geometry = p === pinned && p.status === 'ok' ? RINGS.pick : p === focused && p.status === 'ok' ? RINGS.focus : RINGS[p.status];   // 얼굴로 보고 있는 대원은 발밑 고리가 크림색
       v.mark.scale.setScalar(p.status === 'ok' ? 1 : 1 + 0.25 * (0.5 + 0.5 * Math.sin(now * (p.status === 'down' ? 5 : 3) + v.phase)));   // 힘들거나 쓰러지면 발밑 고리가 맥박처럼
       v.points.rotation.set(p.act === 'carried' ? 0.35 : 0, v.heading, 0, 'YXZ');   // 부축받는 사람은 앞으로 기울어 끌려가듯
-      v.holder.position.set(p.x, floorAt(site, p.x, p.z), p.z);
+      // 기뻐하기(엔딩): 제자리에서 사람마다 다른 박자로 통통 뛴다
+      const hop = p.act === 'cheer' && p.status === 'ok' ? Math.abs(Math.sin(now * (5.5 + v.phase * 1.5) + v.phase * 9)) * 0.07 : 0;
+      v.holder.position.set(p.x, floorAt(site, p.x, p.z) + hop, p.z);
     }
     if (focused) {   // 이름표를 머리 위에
       const at = screenOf(focused), r = box.getBoundingClientRect();
@@ -645,6 +686,53 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
   };
   const resumeClock = () => { paused = false; last = null; };
   // 철수 (엔딩, src/ending.js): 모두 떠나고 다시 세우지 않는다
+  // ---- 엔딩 연출 (2026-12-15 사용자: 엔딩이 글만 바뀌어 지루하다 → 자막 내용에 맞는 움직임, 사람마다 · 결과마다 다르게) ----
+  // ending.js 가 자막 한 줄마다 부른다. 쓰러지지 않은 사람 가운데 share 만큼만 따르고 (힘들어하는 사람도 지친 채 따른다), 나머지는 하던 일을 계속한다. 사람마다 조금씩 늦게 · 다르게 움직인다.
+  // kind: sit 둘러앉기(집 안 식탁) · gather 모여 이야기 · line 한 줄로 서기 · rest 주저앉아 쉬기 · still 말없이 서 있기 · fix 장치 고치기 · check 장치 살피기 ·
+  //       harvest 무릎 꿇고 거두기 · gaze 한쪽 바라보기 · home 집 안으로 들어가기 · cheer 기뻐 뛰기 · leave 한 줄로 걸어 나가기
+  // at: { x, z } 지역 좌표. 돌려주는 값: 움직이는 사람 수와 그들이 가는 곳의 가운데 { n, x, z } (카메라가 그곳을 비춘다)
+  function order(kind, { at = null, share = 1, seconds = 7 } = {}) {
+    const free = people.filter(p => p.status !== 'down' && !p.carrying && !p.carriedBy && !p.helping && !['help', 'carry'].includes(p.act));
+    if (!free.length) return { n: 0 };
+    const mid = { x: people.reduce((t, p) => t + p.x, 0) / people.length, z: people.reduce((t, p) => t + p.z, 0) / people.length };
+    const home = nearestHome(mid)?.h;
+    // 둘러앉기 · 모이기는 집 안 가운데(식탁 자리)에서, 그 밖에는 사람들 가운데에서
+    const indoor = ['sit', 'gather', 'cheer'].includes(kind) && home && !at;
+    const cx = at?.x ?? (indoor ? home.at[0] : mid.x), cz = at?.z ?? (indoor ? home.at[2] : mid.z);
+    const roomR = indoor ? home.r * 0.7 : 1.2;
+    let chosen = free.filter(() => rand() < share).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz));
+    if (kind === 'sit' || kind === 'gather') chosen = chosen.slice(0, 8);   // 한 식탁 · 한 무리는 여덟 명까지 (나머지는 하던 일)
+    const hold = () => seconds * (0.85 + rand() * 0.4);
+    const n = chosen.length, ring = (i, r) => { const a = (i / Math.max(1, n)) * Math.PI * 2 + 0.3; return { x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r }; };
+    const plans = chosen.map((p, i) => {
+      if (kind === 'sit') return { p, to: ring(i, Math.min(roomR, 0.32 + 0.05 * n)), act: 'gather', then: { act: 'talk', clip: 'Crouch_Idle_Loop', face: { x: cx, z: cz } } };
+      if (kind === 'gather') return { p, to: ring(i, Math.min(roomR, 0.4 + 0.05 * n)), act: 'gather', then: { act: 'talk', clip: i % 3 === 2 ? 'Idle_Loop' : 'Idle_Talking_Loop', face: { x: cx, z: cz } } };
+      if (kind === 'cheer') return { p, to: ring(i, Math.min(roomR + 0.6, 0.45 + 0.05 * n)), act: 'gather', then: { act: 'cheer', clip: i % 2 ? 'Idle_Talking_Loop' : 'Interact', face: { x: cx, z: cz } } };
+      if (kind === 'line') { const r = 0.35 + i * 0.27; return { p, to: { x: cx + Math.cos(0.9) * r, z: cz + Math.sin(0.9) * r }, act: 'line', then: { act: 'queue', clip: 'Idle_Loop', face: { x: cx, z: cz } } }; }
+      if (['fix', 'check', 'harvest'].includes(kind) && devices.length) {
+        const d = at ? devices.reduce((b, x) => Math.hypot(x.x - cx, x.z - cz) < Math.hypot(b.x - cx, b.z - cz) ? x : b) : devices[i % devices.length];
+        p.device = d;
+        const clip = kind === 'check' ? 'Interact' : 'Fixing_Kneeling';
+        return { p, to: besideDevice(p, d), act: 'tend', then: { act: kind === 'check' ? 'operate' : 'fix', clip, face: { x: d.x, z: d.z } } };
+      }
+      if (kind === 'home' && home) return { p, to: inside(nearestHome(p).h), act: 'home', then: { act: 'idle', clip: 'Idle_Loop' } };
+      if (kind === 'leave') { const side = (i % 3 - 1) * 0.18; return { p, to: { x: cx + side, z: cz - side }, act: 'leave' }; }
+      if (kind === 'gaze') return { p, face: { x: cx, z: cz }, act: 'gaze', clip: 'Idle_Loop' };
+      if (kind === 'still') return { p, face: { x: cx, z: cz }, act: 'idle', clip: 'Idle_Loop' };
+      if (kind === 'rest' || kind === 'harvest' || kind === 'fix' || kind === 'check') return { p, act: kind === 'rest' ? 'rest' : 'work', clip: kind === 'rest' ? 'Crouch_Idle_Loop' : 'Fixing_Kneeling' };
+      return null;
+    }).filter(Boolean);
+    plans.forEach((plan, i) => setTimeout(() => {
+      const { p } = plan;
+      if (p.status === 'down' || p.carrying || p.carriedBy || p.helping || !people.includes(p)) return;
+      p.pause = null; p.then = null; p.notice = null;
+      if (plan.to) { go(p, plan.to, plan.act); if (kind === 'leave') p.timer = 60; if (plan.then) p.then = { ...plan.then, seconds: hold() }; }
+      else { if (plan.face) p.view.heading = Math.atan2(plan.face.x - p.x, plan.face.z - p.z) + (rand() - 0.5) * 0.4; settle(p, plan.act, plan.clip, hold()); }
+    }, i * (kind === 'leave' ? 260 : 150) + rand() * 400));
+    const spots = plans.map(x => x.to ?? { x: x.p.x, z: x.p.z });
+    if (!spots.length) return { n: 0 };
+    return { n: spots.length, x: spots.reduce((t, q) => t + q.x, 0) / spots.length, z: spots.reduce((t, q) => t + q.z, 0) / spots.length };
+  }
   let evacuated = false;
   const evacuate = () => { evacuated = true; clear(); };
   // 결과 카드 사진 (2026-12-13 사용자: 사람을 활용해 더 재밌게): 시뮬레이션과 상관없는 임시 대원을 정한 자리 · 자세로 세운다.
@@ -673,7 +761,7 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     gesture = kind;
     gestureStart = performance.now() / 1000;
   }
-  window.people = { react, dispatchCrew, focused: () => focused, pinned: () => pinned, pin, add, addGroup, clear, evacuate, list: people, screenOf, advance, resumeClock, devices: () => devices, stage: { camera, parent }, photoCrew, clips: () => model?.clips.map(c => c.name) ?? [] };
+  window.people = { react, dispatchCrew, focused: () => focused, pinned: () => pinned, pin, add, addGroup, clear, evacuate, order, list: people, screenOf, advance, resumeClock, devices: () => devices, stage: { camera, parent }, photoCrew, clips: () => model?.clips.map(c => c.name) ?? [] };
   // stage: 엔딩(src/ending.js)이 마지막 장면에서 카메라를 사람들 쪽으로 옮길 때 쓴다 (2026-12-01)
   // 지금 서 있는 사람 자리 (지역 좌표). 돌발 사건 연출(eventStage.js)이 대원 위에 땀·숨을 띄울 때 쓴다
   const spots = () => people.filter(o => o.status !== 'down').map(o => ({ x: o.x, z: o.z }));

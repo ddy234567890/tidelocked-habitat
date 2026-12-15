@@ -16,7 +16,7 @@ export const OUTSIDE_MET = 4;                                             // cre
 export const DOWN_AFTER = 2.5;    // 위험한 상태가 이만큼(초) 이어지면 쓰러진다 (사람마다 버티는 힘 fit 을 곱한다)
 export const UP_AFTER = 3;        // 쓰러진 뒤 위험이 사라지고 이만큼(초) 지나면 다시 일어난다 (fit 으로 나눈다)
 // 행동별 활동량 (MET): 바깥에서 쓰는 값. 뛰면 산소를 더 쓰고 몸이 더 더워진다
-export const ACT_MET = { idle: 1.8, walk: 3, home: 3, out: 3, door: 2, work: 4, rest: 1.4, flinch: 2, run: 7, sprint: 9, crawl: 3.5, help: 3.5, carry: 5.5, carried: 1, shove: 6, shoved: 2, down: 1, getup: 1.5, talk: 1.6, tend: 3, inspect: 3, movein: 3, look: 1.8, fix: 4, operate: 2 };
+export const ACT_MET = { idle: 1.8, walk: 3, home: 3, out: 3, door: 2, work: 4, rest: 1.4, flinch: 2, run: 7, sprint: 9, crawl: 3.5, help: 3.5, carry: 5.5, carried: 1, shove: 6, shoved: 2, down: 1, getup: 1.5, talk: 1.6, tend: 3, inspect: 3, movein: 3, look: 1.8, fix: 4, operate: 2, gather: 3, line: 3, queue: 1.6, cheer: 4, gaze: 1.6, leave: 3 };
 export const STATUS_NAMES = { ok: '괜찮음', tired: '힘들어함', down: '쓰러짐' };
 const CAUSES = [['hypoxia', '숨이 참'], ['heat', '더위'], ['cold', '추위'], ['pressure', '압력'], ['fatigue', '지침']];
 

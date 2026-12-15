@@ -376,3 +376,23 @@ body.bs-wide #canvas-host{-webkit-mask-image:radial-gradient(ellipse 62% 68% at 
    대사 칸 왼쪽 = 가운데 + (ORI 너비 + 사이 간격 − 대사 칸 680px) / 2 (위 '시안 B' 의 크기와 같은 식) */
 #intro-brief:has(.bx-ori.has-holo) .brief-picks{justify-content:flex-start;
   padding-left:max(24px,calc(50% + min(380px,58vh) * .4 + clamp(40px,5vw,96px) / 2 - 340px));padding-right:24px}
+
+/* ── 2026-12-15 사용자 요청: 지난 선택 토큰 레이아웃 ──
+   토큰이 화면 가로로 흩어져 위아래로 빈 곳이 많고 여백이 애매했다.
+   → 주차마다 테두리 칸(WEEK n) 하나에 모으고, 칸들을 대사 글자 시작 자리에 맞춰 한 줄로 촘촘히 놓는다. 토큰은 조금 크게 */
+#intro-brief .brief-picks{gap:10px!important;align-items:stretch;bottom:22px;padding-right:16px!important}
+#intro-brief .brief-picks .pick-week{display:flex;flex-direction:column;gap:6px;padding:8px 8px 10px;
+  border:1px solid rgba(30,79,176,.85);background:linear-gradient(180deg,rgba(10,26,68,.62),rgba(3,8,26,.5));
+  box-shadow:inset 0 0 18px rgba(30,110,255,.08);animation:holo-fill .5s ease-out backwards;animation-delay:calc(var(--w) * 90ms)}
+#intro-brief .brief-picks .pw-head{font-size:11px;font-weight:400;letter-spacing:.14em;color:#8FC1FF;padding-left:2px;border-bottom:1px solid rgba(30,79,176,.6);padding-bottom:4px}
+#intro-brief .brief-picks .pw-row{display:flex;gap:2px;align-items:flex-start}
+#intro-brief .brief-picks .pick{width:62px!important}
+#intro-brief .brief-picks .pick.new-week{margin-left:0!important}
+#intro-brief .brief-picks svg{width:54px!important;height:54px!important}
+#intro-brief .brief-picks span{font-size:12px;min-height:30px}
+/* 가장 최근 주차 칸은 조금 밝게 (지난 주에 고른 것이 바로 이어지는 결정이라) */
+#intro-brief .brief-picks .pick-week:last-child{border-color:#3D8BFF;box-shadow:inset 0 0 18px rgba(30,110,255,.16),0 0 14px rgba(30,110,255,.18)}
+@media (max-width:1100px){#intro-brief .brief-picks .pick{width:58px!important}#intro-brief .brief-picks svg{width:46px!important;height:46px!important}#intro-brief .brief-picks span{font-size:11px}}
+/* 2026-12-15 직접 해 보는 안내 장(guide.js act): 고른 결과가 현장 화면에 바로 보이게 바깥을 흐리지 않고 살짝만 어둡게 */
+.guide.guide-doing .ck-guide-blur{display:none}
+.guide.guide-doing .guide-spot{box-shadow:0 0 0 9999px rgba(2,4,12,.3),0 0 24px rgba(242,235,219,.45),inset 0 0 0 1px rgba(242,235,219,.5)!important;animation:none}

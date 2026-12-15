@@ -54,7 +54,7 @@ button:not(:disabled),select,a[href],label,summary{cursor:var(--cur-pointer)}
   <h1 id="title">이제는 더 이상 물러날 곳이 없다!</h1>
   <aside id="side">
     <div class="box"><div class="h">기록</div>
-      <dl><dt>전체</dt><dd id="oTotal">—</dd><dt>실제 플레이</dt><dd id="oReal">—</dd><dt>예시</dt><dd id="oSample">—</dd><dt>Teegarden b</dt><dd id="oB">—</dd><dt>Teegarden c</dt><dd id="oC">—</dd></dl></div>
+      <dl><dt>전체</dt><dd id="oTotal">—</dd><dt>실제 플레이</dt><dd id="oReal">—</dd><dt id="oSampleT">예시</dt><dd id="oSample">—</dd><dt>Teegarden b</dt><dd id="oB">—</dd><dt>Teegarden c</dt><dd id="oC">—</dd></dl></div>
     <div class="box"><div class="h">결말</div><div id="bars"></div></div>
     <div class="box" id="feed"><div class="h">최근 기록</div><ol id="feedList"></ol></div>
   </aside>
@@ -409,6 +409,7 @@ async function fetchReal(){
   catch{offline=true;return [];}
 }
 function note(real){
+  if(CFG.showSamples===false){$('oSampleT').hidden=$('oSample').hidden=true;$('note').textContent=offline?'기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.':real?'':'아직 기록이 없어요. 첫 기록을 남겨 보세요.';return;}
   $('note').textContent=offline?'기록을 불러오지 못했어요. 지금은 예시만 보여요.':!CFG.endpoint||!real?'SAMPLE 카드는 예시예요.':'RECORD는 실제 플레이, SAMPLE은 예시예요.';
 }
 boot(Promise.all([getJSON('steps.json'),getJSON('config.json').catch(()=>({})),document.fonts.load('15px NeoDunggeunmo').catch(()=>0)]).then(async([steps,cfg])=>{

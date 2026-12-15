@@ -262,6 +262,18 @@ body.ending-mode #stage-ui .right-tools, body.ending-mode #local-nav, body.endin
   transition: opacity 1.2s ease, visibility 0s linear 1.2s;
 }
 
+/* 2026-12-15 사용자: 엔딩이 글만 바뀌어 지루하다 → 영화처럼 위아래 검은 띠(ending.js .ending-bars), 자막은 한 자씩 찍히며 끝에 커서가 깜빡인다 */
+.ending-bars { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+.ending-bars::before, .ending-bars::after { content: ""; position: absolute; left: 0; right: 0; height: 7vh; background: #000;
+  animation: ending-bars 1.2s cubic-bezier(.2,.7,.2,1) both; transition: transform 1s ease; }
+.ending-bars::before { top: 0; transform-origin: top; }
+.ending-bars::after { bottom: 0; transform-origin: bottom; }
+.ending-bars.out::before, .ending-bars.out::after { animation: none; transform: scaleY(0); }
+@keyframes ending-bars { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.ending-sub.typing::after { content: "▍"; margin-left: 2px; color: #8FC1FF; animation: ending-caret .6s steps(1) infinite; }
+@keyframes ending-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ending-bars::before, .ending-bars::after { animation: none; } }
+
 /* 경보에서 복구로 넘어갈 때만 짧게 조도가 변한다. */
 body.ending-mode[data-shot^="shock"] #canvas-host { transition: filter .45s ease; filter: brightness(.61) saturate(.72); }
 body.ending-mode[data-shot="restore"] #canvas-host { transition: filter 1.8s ease; filter: brightness(1.08); }

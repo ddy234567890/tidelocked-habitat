@@ -1,6 +1,8 @@
 // 화면 안내 (2026-11-13 요청): 1주차 행성 강의가 끝나고 처음 선지를 고르기 전에, 화면의 칸을 하나씩 밝혀 가며
 // 어떤 칸인지 · 사용자가 무엇을 하면 되는지 알려 준다. 아무 데나 누르거나 Enter·→ 를 누르면 다음 칸, Esc 는 건너뛰기.
 // 행성 정보 · 대원 상태는 □ 확대 버튼을 직접 눌러 보게 하고(press), 뜬 큰 창을 밝혀 무엇이 나오는지 알려 준 뒤 닫는다(close).
+// 2026-12-15 사용자 요청: 버튼 소개만 하지 말고 1주차 선지를 직접 눌러 보며 익히게. 같은 날 다시: 결정까지 해 버리면 곤란하니 첫 선지 고르기만 직접 해 본다.
+// 직접 하는 장(act)에서는 안내가 화면을 막지 않고 눌러야 할 육각형이 반짝이며, 골랐는지 화면(DOM)을 보고 알아서 다음 장으로 간다. 결정 버튼은 그동안 눌리지 않는다.
 // main.js 는 건드리지 않는다: #intro 가 닫히는 순간(브리핑 끝)을 지켜보다가 한 번만 띄운다.
 // 주소 뒤 ?intro=0 이면 브리핑이 없으므로 안내도 없다 (?guide=1 을 함께 붙이면 바로 띄운다).
 import { PLANET } from './planets/index.js';
@@ -16,14 +18,15 @@ const $ = selector => document.querySelector(selector);
 // press: 밝힌 버튼을 사용자가 직접 눌러야 다음으로 간다 (다른 곳을 누르면 버튼이 깜빡여 알려 준다)
 // close: 큰 창을 보여 주는 장. 이 장을 떠날 때 그 창의 닫기 버튼을 대신 누른다
 // 2026-12-02 사용자 요청: ORI 강의 바로 뒤라 짧게. 11단계 → 6단계 (확대 창 장 4개는 대원 상태 장의 한 줄 안내로, 지금 할 일 + 선지는 한 장으로)
+// 2026-12-15 사용자 요청: 직접 눌러 보며 익히기. act: 사용자가 해냈으면 true (0.2초마다 본다). 그 장은 다음 버튼 없이 해내면 넘어간다
+const weekSteps = PLANET.weeks[0].steps;
+const stepName = k => weekSteps[k]?.boardName ?? weekSteps[k]?.short ?? ['위치', '짓는 방식', airName][k];
+/** 그 단계(k)에서 육각형을 하나 골랐는가 */
+const picked = k => Boolean(weekSteps[k] && document.querySelector(`.hb-node.s-chosen[data-step="${CSS.escape(weekSteps[k].id)}"]`));
 const STEPS = [
   {
     target: ['.p-left'], title: '탐사 상태',
     say: ['공기 · 물 · 식량 · 전력 게이지예요. 하나라도 0이 되면 실패해요.'],
-  },
-  {
-    target: ['.p-stage'], title: '현장 화면',
-    say: ['고른 선지가 여기에 지어져요. 끌어서 돌려 볼 수 있어요.'],
   },
   {
     target: ['.p-crew'], title: '대원 상태',
@@ -31,13 +34,18 @@ const STEPS = [
     todo: '□ 를 누르면 행성 정보 · 대원 상태를 크게 볼 수 있어요.',
   },
   {
-    target: ['.hb-view', '.p-decision .sites'], title: '선지',
-    say: ['육각형 하나가 선지 하나예요. 1 위치 → 2 짓는 방식 → 3 ' + airName + ' 순서로 정해요.'],
-    todo: '결정하기 전까지는 마음껏 눌러 봐도 돼요.',
+    target: ['.hb-view', '.p-decision .sites'], title: '직접 해 보기',
+    say: ['육각형 하나가 선지 하나예요. 마우스를 올리면 얻는 것 · 감수할 것이 보여요.'],
+    todo: '반짝이는 위치 육각형 하나를 눌러 보세요.',
+    act: () => picked(0),
+  },
+  {
+    target: ['.p-stage'], title: '현장 화면',
+    say: ['고른 곳이 현장 화면에 바로 보여요. 결정하기 전에는 다른 육각형을 눌러 마음껏 바꿔 봐도 돼요.'],
   },
   {
     target: ['.hb-decide'], title: '결정 버튼',
-    say: ['고른 선지를 확정해요. 이제 위치 A · B · C 중 하나를 골라 보세요.'],
+    say: ['마음이 정해지면 결정 버튼으로 확정해요. 한 주는 1 위치 → 2 ' + stepName(1) + ' → 3 ' + stepName(2) + ' 순서로 정하고, 다 정하면 다음 주로 넘어가요.', '5주 동안 게이지가 0이 되지 않게 기지를 키우면 이주민이 도착해요.'],
   },
 ];
 
@@ -49,9 +57,9 @@ function visible(selector) {
 }
 const targetOf = step => step.target.map(visible).find(Boolean) ?? null;
 // 큰 창 장은 바로 앞 확대 버튼 장에서 버튼을 눌러야만 들어간다 (그냥 넘기거나 뒤로 갈 때는 건너뛴다)
-const reachable = step => !step.close && targetOf(step);
+const reachable = step => !step.close && (step.act || targetOf(step));
 
-let root = null, spot = null, card = null, index = -1, current = null;
+let root = null, spot = null, card = null, index = -1, current = null, watching = 0;
 
 function build() {
   root = document.createElement('div');
@@ -80,6 +88,7 @@ function build() {
   root.querySelector('.guide-skip').addEventListener('click', event => { event.stopPropagation(); close(); });
   root.querySelector('.guide-next').addEventListener('click', event => { event.stopPropagation(); forward(); });
   root.addEventListener('click', event => {
+    if (STEPS[index]?.act) return;   // 직접 해 보는 장: 카드를 눌러도 넘어가지 않는다 (해내면 넘어간다)
     // 확대 버튼 장: 밝힌 버튼 자리를 눌러야 버튼이 눌린다. 다른 곳을 누르면 버튼이 깜빡여 알려 준다
     if (STEPS[index]?.press) {
       const box = current.getBoundingClientRect(), pad = 8;
@@ -126,7 +135,21 @@ function go(next, { fromPress = false, back = false } = {}) {
   // 큰 창은 넓은 화면에서 왼쪽으로 비켜 서서, 안내 카드가 오른쪽 옆에 설 자리를 만든다 (guide.css)
   document.body.classList.toggle('guide-modal', Boolean(step.close));
   current = targetOf(step);
-  current.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  // 직접 해 보는 장: 화면을 막지 않고(guide-doing), 해냈는지 0.2초마다 본다. 밝힌 칸이 움직이거나 잠깐 사라져도 따라간다
+  clearInterval(watching);
+  root.classList.toggle('guide-doing', Boolean(step.act));
+  document.body.classList.toggle('guide-acting', Boolean(step.act));   // 눌러야 할 육각형이 반짝이고 결정 버튼은 잠긴다 (guide.css)
+  if (step.act) {
+    watching = setInterval(() => {
+      const now = targetOf(step);
+      if (now !== current) { current = now; }
+      spot.hidden = !current;
+      if (current) place();
+      if (step.act()) { clearInterval(watching); setTimeout(() => (root.hidden ? null : go(index + 1)), 650); }
+    }, 200);
+  }
+  spot.hidden = !current;
   root.querySelector('#guide-title').textContent = step.title;
   root.querySelector('.guide-say').replaceChildren(...(step.say ?? []).map(text => Object.assign(document.createElement('p'), { textContent: text })));
   root.querySelector('.guide-list').replaceChildren(...(step.list ?? []).map(item => {
@@ -143,19 +166,19 @@ function go(next, { fromPress = false, back = false } = {}) {
   const last = !STEPS.slice(index + 1).some(reachable);
   // 확대 버튼 장에는 다음 버튼이 없다: 깜빡이는 테두리 속 버튼을 직접 눌러야 넘어간다 (키보드는 Enter 로도 누를 수 있다)
   root.querySelector('.guide-next').textContent = last ? '시작하기 ▶' : '다음 ▶';
-  root.querySelector('.guide-next').hidden = Boolean(step.press);
+  root.querySelector('.guide-next').hidden = Boolean(step.press || step.act);
   root.classList.toggle('guide-pressing', Boolean(step.press));
   spot.classList.remove('guide-nudge');
   card.classList.remove('guide-in'); void card.offsetWidth; card.classList.add('guide-in');
   place();
   // 창이 비켜 서는 움직임이 끝난 뒤 자리를 다시 잰다
   if (step.close) setTimeout(place, 60);
-  root.querySelector(step.press ? '.guide-skip' : '.guide-next').focus({ preventScroll: true });
+  if (!step.act) root.querySelector(step.press ? '.guide-skip' : '.guide-next').focus({ preventScroll: true });
 }
 
 /** 밝힌 칸 둘레에 빛 테두리, 카드는 칸 옆 빈 곳에 (오른쪽 → 왼쪽 → 아래 → 위 순서로 자리를 찾는다) */
 function place() {
-  if (!current) return;
+  if (!current || !root || root.hidden) return;
   const box = current.getBoundingClientRect(), pad = STEPS[index]?.press ? 4 : 6, gap = 18, edge = 12;
   Object.assign(spot.style, { left: box.left - pad + 'px', top: box.top - pad + 'px', width: box.width + 2 * pad + 'px', height: box.height + 2 * pad + 'px' });
   const w = card.offsetWidth, h = card.offsetHeight, W = innerWidth, H = innerHeight;
@@ -171,6 +194,13 @@ function place() {
 
 function onKey(event) {
   if (!root || root.hidden) return;
+  // 직접 해 보는 장에서는 게임의 ◀ ▶ 선택 키를 그대로 넘긴다. Esc 는 안내를 닫는다
+  // (Enter · Space 는 결정 버튼이 되므로 막는다: 튜토리얼에서는 고르기까지만)
+  if (STEPS[index]?.act) {
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
+    else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); }
+    return;
+  }
   // 안내가 떠 있는 동안 게임의 키(◀ ▶ 선택, Enter 확정, 큰 창의 Esc)는 막는다
   event.stopPropagation();
   if (event.key === 'Escape') { event.preventDefault(); close(); }
@@ -196,6 +226,7 @@ function open() {
 function close() {
   if (!root) return;
   leave();
+  clearInterval(watching); root.classList.remove('guide-doing'); document.body.classList.remove('guide-acting');
   root.hidden = true; current = null;
   removeEventListener('keydown', onKey, true);
   removeEventListener('resize', place);

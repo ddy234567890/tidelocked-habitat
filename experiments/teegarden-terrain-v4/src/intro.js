@@ -219,17 +219,31 @@ document.querySelector('.brief-view canvas.scene')?.addEventListener('painted', 
 
 // 2026-12-02 (사용자 요청): 다음 주차 브리핑에서 아래 칸 바로 위에 지금까지 고른 토큰을 주차 차례대로 보인다
 const HEX = Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i + Math.PI / 6; return `${(26 * Math.cos(a)).toFixed(1)},${(26 * Math.sin(a)).toFixed(1)}`; }).join(' ');
+// 2026-12-15 사용자 요청: 육각형이 화면에 흩어져 남는 공간·애매한 여백이 많았다 → 주차별로 묶은 칸(WEEK n)에 모아 한 줄로 놓는다
 function showPicks(picks = []) {
   const box = $('#brief-picks');
   box.hidden = !picks.length;
-  box.replaceChildren(...picks.map(({ week, choice }, i) => {
-    const item = document.createElement('div');
-    item.className = 'pick' + (i && picks[i - 1].week !== week ? ' new-week' : '');
-    item.style.setProperty('--i', i);
-    item.title = `WEEK ${week} · ${choice.label}`;
-    item.innerHTML = `<svg viewBox="-30 -30 60 60" aria-hidden="true"><polygon points="${HEX}"/><g transform="translate(-12 -12)">${ICONS[iconOf(choice.id)]}</g></svg><small>W${week}</small><span></span>`;
-    item.querySelector('span').textContent = choice.label;
-    return item;
+  const weeks = [];
+  picks.forEach(pick => { if (weeks.at(-1)?.week !== pick.week) weeks.push({ week: pick.week, items: [] }); weeks.at(-1).items.push(pick); });
+  let i = 0;
+  box.replaceChildren(...weeks.map(({ week, items }, w) => {
+    const group = document.createElement('div');
+    group.className = 'pick-week';
+    group.style.setProperty('--w', w);
+    const head = Object.assign(document.createElement('b'), { className: 'pw-head', textContent: 'WEEK ' + week });
+    const row = document.createElement('div');
+    row.className = 'pw-row';
+    row.append(...items.map(({ choice }) => {
+      const item = document.createElement('div');
+      item.className = 'pick';
+      item.style.setProperty('--i', i++);
+      item.title = `WEEK ${week} · ${choice.label}`;
+      item.innerHTML = `<svg viewBox="-30 -30 60 60" aria-hidden="true"><polygon points="${HEX}"/><g transform="translate(-12 -12)">${ICONS[iconOf(choice.id)]}</g></svg><span></span>`;
+      item.querySelector('span').textContent = choice.label;
+      return item;
+    }));
+    group.append(head, row);
+    return group;
   }));
 }
 

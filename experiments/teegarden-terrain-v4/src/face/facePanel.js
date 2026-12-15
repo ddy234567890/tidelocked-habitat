@@ -23,7 +23,7 @@ function dropTexture() {
   body.addColorStop(0, 'rgba(255,240,232,0.45)'); body.addColorStop(0.6, 'rgba(230,200,190,0.5)'); body.addColorStop(0.85, 'rgba(90,45,38,0.7)'); body.addColorStop(1, 'rgba(90,45,38,0)');
   g.fillStyle = body; g.beginPath(); g.arc(32, 34, 28, 0, Math.PI * 2); g.fill();
   const hl = g.createRadialGradient(24, 22, 0, 24, 22, 10);
-  hl.addColorStop(0, 'rgba(255,255,255,1)'); hl.addColorStop(0.5, 'rgba(255,255,255,0.6)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+  hl.addColorStop(0, 'rgba(255,255,255,0.8)'); hl.addColorStop(0.5, 'rgba(255,255,255,0.35)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = hl; g.beginPath(); g.arc(24, 22, 10, 0, Math.PI * 2); g.fill();
   g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(40, 46, 3, 0, Math.PI * 2); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -159,33 +159,53 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
   function setupDrops(headMesh, height) {
     const fx = headMesh.geometry.getAttribute('fxMask'), pos = headMesh.geometry.getAttribute('position'), nrm = headMesh.geometry.getAttribute('normal');
     const wn = worldPN(headMesh).n;
-    const cand = []; for (let i = 0; i < pos.count; i++) if (fx.getZ(i) > 0.25 && wn[3 * i + 2] > 0.1) cand.push(i);
+    const cand = []; for (let i = 0; i < pos.count; i++) if (fx.getZ(i) > 0.45 && wn[3 * i + 2] > 0.25) cand.push(i);   // 이마 가운데·관자놀이처럼 땀이 잘 맺히는 앞쪽 피부만
     // 메시 안쪽 좌표에서의 '아래' 방향과 크기 (눕혀 둔 모델도 땀이 아래로 흐르게)
     const inv = new THREE.Matrix4().copy(headMesh.matrixWorld).invert(), unit = 1 / headMesh.matrixWorld.getMaxScaleOnAxis();
     const down = new THREE.Vector3(0, -1, 0).transformDirection(inv);
     const N = 140, geo = new THREE.BufferGeometry(), arr = new Float32Array(N * 3), al = new Float32Array(N), ps = new Float32Array(N);
-    for (let k = 0; k < N; k++) ps[k] = 0.5 + Math.random() * Math.random() * 1.6;   // 작은 방울이 많고 큰 방울은 드물게
+    for (let k = 0; k < N; k++) ps[k] = 0.45 + Math.random() * Math.random() * 1.1;   // 작은 방울이 많고 큰 방울은 드물게
     geo.setAttribute('position', new THREE.BufferAttribute(arr, 3)); geo.setAttribute('alpha', new THREE.BufferAttribute(al, 1)); geo.setAttribute('psize', new THREE.BufferAttribute(ps, 1));
-    const mat = new THREE.PointsMaterial({ size: height * unit * 0.07, map: dropTexture(), transparent: true, depthWrite: false, sizeAttenuation: true });
+    const mat = new THREE.PointsMaterial({ size: height * unit * 0.05, map: dropTexture(), transparent: true, depthWrite: false, sizeAttenuation: true });
     mat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float alpha;\nattribute float psize;\nvarying float vA;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = alpha;').replace('gl_PointSize = size;', 'gl_PointSize = size * psize;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <premultiplied_alpha_fragment>', 'gl_FragColor.a *= vA;\n#include <premultiplied_alpha_fragment>');
     };
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.name = 'SweatDrops'; headMesh.add(pts);
     const d = Array.from({ length: N }, (_, k) => ({ v: cand.length ? cand[(k * 7919) % cand.length] : 0, life: Math.random(), speed: 0.4 + Math.random() * 0.8 }));
-    return { pts, d, pos, nrm, cand, height, arr, al, down, unit };
+    // 2026-12-15 사용자: 추가된 대원 얼굴에서 땀이 이마에 붙지 않고 이상하게 떠 보임 → 땀방울도 얼굴 모양·표정 블렌드셰이프를 따라 움직이게
+    const morphs = headMesh.geometry.morphAttributes.position ?? [], relative = headMesh.geometry.morphTargetsRelative;
+    return { pts, d, pos, nrm, cand, height, arr, al, down, unit, morphs, relative, mesh: headMesh };
   }
+  // 정점 v 의 지금 위치 (기본 모양 + 켜져 있는 블렌드셰이프만큼 옮긴 자리)
+  const MORPH_MIN = 1e-3;
+  function morphedAt(v, out) {
+    const { pos, morphs, relative, mesh } = drops, inf = mesh.morphTargetInfluences;
+    let x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
+    if (inf && morphs.length) {
+      for (let i = 0; i < morphs.length; i++) {
+        const w = inf[i]; if (!w || Math.abs(w) < MORPH_MIN) continue;
+        const m = morphs[i];
+        if (relative) { x += w * m.getX(v); y += w * m.getY(v); z += w * m.getZ(v); }
+        else { x += w * (m.getX(v) - pos.getX(v)); y += w * (m.getY(v) - pos.getY(v)); z += w * (m.getZ(v) - pos.getZ(v)); }
+      }
+    }
+    out[0] = x; out[1] = y; out[2] = z; return out;
+  }
+  const at = [0, 0, 0];
   function updateDrops(dt, amount) {
     if (!drops || !drops.cand.length) return;
-    const { d, pos, nrm, arr, al, height, cand, down, unit } = drops, active = Math.round(amount * d.length);
+    // 2026-12-15: 땀이 반짝이 점처럼 너무 많이 보여서, 같은 땀 정도에서 방울 수를 줄이고 이마 위주로 천천히 맺혔다 흘러내리게
+    const { d, nrm, arr, al, height, cand, down, unit } = drops, active = Math.round(amount * d.length * 0.55);
     d.forEach((p, k) => {
       if (k >= active) { al[k] = 0; return; }
-      p.life += dt * 0.12 * p.speed;
+      p.life += dt * 0.08 * p.speed;
       if (p.life >= 1) { p.life = 0; p.v = cand[Math.floor(Math.random() * cand.length)]; p.speed = 0.4 + Math.random() * 0.8; }
-      const slide = height * unit * 0.07 * Math.max(0, p.life - 0.35) ** 1.6;   // 처음엔 맺혔다가 천천히 흘러내림
-      const o = height * unit * 0.006;
-      arr[k * 3] = pos.getX(p.v) + nrm.getX(p.v) * o + down.x * slide; arr[k * 3 + 1] = pos.getY(p.v) + nrm.getY(p.v) * o + down.y * slide; arr[k * 3 + 2] = pos.getZ(p.v) + nrm.getZ(p.v) * o + down.z * slide;
-      al[k] = Math.min(1, p.life * 5) * (1 - Math.max(0, p.life - 0.8) / 0.2) * clamp(amount * 1.4);
+      const slide = height * unit * 0.05 * Math.max(0, p.life - 0.45) ** 1.6;   // 처음엔 맺혔다가 천천히 흘러내림
+      const o = height * unit * 0.004;   // 피부에 거의 붙어 있게 (떠 보이지 않게)
+      morphedAt(p.v, at);
+      arr[k * 3] = at[0] + nrm.getX(p.v) * o + down.x * slide; arr[k * 3 + 1] = at[1] + nrm.getY(p.v) * o + down.y * slide; arr[k * 3 + 2] = at[2] + nrm.getZ(p.v) * o + down.z * slide;
+      al[k] = Math.min(1, p.life * 4) * (1 - Math.max(0, p.life - 0.8) / 0.2) * clamp(amount * 1.2) * 0.85;
     });
     drops.pts.geometry.attributes.position.needsUpdate = true; drops.pts.geometry.attributes.alpha.needsUpdate = true;
   }

@@ -1,5 +1,5 @@
 // ORI 별가루 (2026-12-13 사용자 요청, 2026-12-15부터 픽셀 점 · 네모 모양): 파닥파닥 · 빙글 돌 때는 ORI 둘레로 반짝이가 퍼지고,
-// 글씨를 짚을 때는 ORI 에서 그 줄까지 별가루가 날아가 줄 위에서 반짝이다 사라진다.
+// 글씨를 짚을 때는 그 줄 위에 별가루가 뿌려져 반짝이다 사라진다 (2026-12-15: ORI 에서 날아가는 줄기는 토하는 것 같아 뺐다).
 // 화면 전체를 덮는 투명 캔버스 하나에 그리고(누르는 데 방해 없음), 반짝이가 다 사라지면 그리기를 멈춘다.
 // 색은 화면 토큰: 크림 #E8DFC8 · 하이라이트 #8FC1FF · 밝은 파랑 #D1E6FF. 움직임 줄이기 설정이면 아무것도 하지 않는다.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -62,7 +62,7 @@ function frame(now) {
       const mx = (p.x0 + p.to.x) / 2, my = Math.min(p.y0, p.to.y) - p.arc;
       p.x = (1 - e) ** 2 * p.x0 + 2 * (1 - e) * e * mx + e * e * p.to.x;
       p.y = (1 - e) ** 2 * p.y0 + 2 * (1 - e) * e * my + e * e * p.to.y;
-    } else { p.vy += 40 * dt; p.vx *= 0.97; p.vy *= 0.97; p.x += p.vx * dt; p.y += p.vy * dt; }
+    } else { if (!p.soft) p.vy += 40 * dt; p.vx *= 0.97; p.vy *= 0.97; p.x += p.vx * dt; p.y += p.vy * dt; }
     const twinkle = 0.55 + 0.45 * Math.sin(p.t * p.tw + p.ph);
     const a = Math.min(1, p.t / 0.12) * (1 - k) ** 1.3 * twinkle;
     if (PIXEL()) pixel(p.x, p.y, p.s, a > 0.35 ? a : a * 0.6, PIX_COLORS[p.ci ?? 0], p.hollow);
@@ -90,18 +90,27 @@ export function burst(host, strength = 1) {
   }
   start();
 }
-/** ORI 에서 글 줄(target)까지 별가루가 날아가고, 줄 위에 흩어져 반짝인다 */
+/** 글 줄(target)을 짚을 때: 별가루가 줄 위에 왼쪽부터 차례로 내려앉아 반짝인다.
+ *  2026-12-15 사용자: ORI 얼굴 가운데에서 줄줄이 뿜어져 나가 '토하는 것' 같다 → ORI 에서 날아가는 줄기를 없앴다.
+ *  ORI 쪽은 팔(옆 날개) 끝에서 작게 반짝이기만 하고, 가루는 글 위쪽에서 살살 뿌려지듯 떨어진다 */
 export function trail(host, target) {
   if (reduced || !host || !target) return;
   const c = centerOf(host), r = target.getBoundingClientRect();
   if (!c || !r.width) return;
   ensure();
-  const n = 34;
+  // ORI 팔 끝 (글 쪽 옆구리)에서 작은 반짝임 몇 개
+  const side = r.left + r.width / 2 >= c.x ? 1 : -1, hx = c.x + side * c.w * 0.4, hy = c.y + c.h * 0.08;
+  for (let i = 0; i < 6; i++) {
+    const ang = rnd(0, Math.PI * 2), sp = rnd(15, 45);
+    sparks.push({ x: hx + rnd(-6, 6), y: hy + rnd(-6, 6), vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 20,
+      t: -rnd(0, 0.15), life: rnd(0.6, 0.9), s: rnd(3, 6), c: COLORS[i % 3], ci: i % 3, hollow: i % 4 === 0, tw: rnd(12, 22), ph: rnd(0, 6), rot: rnd(0, 1), spin: rnd(-2, 2) });
+  }
+  // 글 줄 위: 왼쪽에서 오른쪽으로 쓸듯이, 줄 조금 위에서 나타나 천천히 내려앉는다
+  const width = Math.min(r.width, 420), n = 26;
   for (let i = 0; i < n; i++) {
-    const fly = rnd(0.55, 0.85);
-    sparks.push({ x0: c.x + rnd(-14, 14), y0: c.y + rnd(-14, 14), x: c.x, y: c.y,
-      to: { x: r.left + rnd(0, Math.min(r.width, 420)), y: r.top + r.height * rnd(0.15, 0.95) }, arc: rnd(30, 90), fly,
-      t: -i * 0.03, life: fly + rnd(0.6, 1.1), s: rnd(4, 8), c: COLORS[i % 3], ci: i % 3, hollow: i % 4 === 0, tw: rnd(12, 24), ph: rnd(0, 6), rot: rnd(0, 1), spin: rnd(-2, 2) });
+    const u = (i + rnd(0, 1)) / n;
+    sparks.push({ x: r.left + u * width, y: r.top + r.height * rnd(-0.2, 0.6), vx: rnd(-6, 6), vy: rnd(4, 14),
+      t: -(0.15 + u * 0.55), life: rnd(0.8, 1.3), s: rnd(3.5, 7), c: COLORS[i % 3], ci: i % 3, hollow: i % 4 === 0, tw: rnd(12, 24), ph: rnd(0, 6), rot: rnd(0, 1), spin: rnd(-2, 2), soft: true });
   }
   start();
 }
