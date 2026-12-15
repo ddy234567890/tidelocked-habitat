@@ -118,6 +118,9 @@ function paragraphs(texts, cls) {
  *  줄을 찍기 시작할 때마다 'ori:line' 을 보내 ORI 표정 · 짚기를 바꾼다 (holo-intro.js). 다 찍히면 onDone. 누르면 settle 로 바로 끝 */
 function typeLines(items, onDone, startAt = 0) {
   let at = startAt;
+  // 2026-12-16: 다 찍혔을 때의 높이를 미리 잡아 둔다 — 줄이 늘 때마다 위의 WEEK 탭 · 지난 선택 칸이 밀려 올라가지 않게
+  items.forEach(({ el, text }) => { const now = el.textContent; el.textContent = text; el.style.minHeight = el.offsetHeight + 'px'; el.textContent = now; });
+  const release = () => items.forEach(({ el }) => { el.style.minHeight = ''; });
   items.forEach(({ el, text }, n) => {
     const chars = [...text];
     later(at, () => {
@@ -133,8 +136,8 @@ function typeLines(items, onDone, startAt = 0) {
   });
   // 다 찍히면(또는 눌러서 끝내면) 'ori:talk-end': ORI 는 말하는 몸짓을 멈추고, 설명 판은 다 그려진다 (holo-intro.js · brief-board.js)
   const talkEnd = () => document.dispatchEvent(new CustomEvent('ori:talk-end'));
-  later(at, () => { settle = null; talkEnd(); onDone?.(); });
-  settle = () => { items.forEach(({ el, text }) => { el.textContent = text; el.classList.remove('wait', 'typing'); }); talkEnd(); onDone?.(); };
+  later(at, () => { settle = null; release(); talkEnd(); onDone?.(); });
+  settle = () => { release(); items.forEach(({ el, text }) => { el.textContent = text; el.classList.remove('wait', 'typing'); }); talkEnd(); onDone?.(); };
 }
 function setButton(start) {
   nextButton.textContent = start ? NEXT_HINT_START : NEXT_HINT; // 2026-12-10: 버튼 대신 구석의 작은 안내 (빈 곳을 눌러 넘긴다)
