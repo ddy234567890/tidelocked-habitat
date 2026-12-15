@@ -12,7 +12,7 @@ try {
   const base=server.resolvedUrls.local[0];
   await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
   await page.addInitScript(()=>{
-    localStorage.setItem('tidelocked.endings.seen','["E2"]');
+    localStorage.setItem('tidelocked.hidden.completed.v1','1');
     window.low=[];
     const start=OscillatorNode.prototype.start;
     OscillatorNode.prototype.start=function(...args) {
@@ -33,7 +33,10 @@ try {
   await page.locator('.hx-respond').click();
   await page.locator('.hx-signal').waitFor({state:'detached'});
   await tab(4);
-  await page.waitForSelector('#intro-brief .bx-ori[data-echo*="2명"]',{state:'attached',timeout:5000});
+  assert.equal(await page.locator('#intro-brief .bx-ori[data-echo]').count(),0);
+  const ori = page.locator('#intro-brief .bx-ori canvas');
+  await ori.waitFor({state:'visible'});
+  assert.equal(await ori.evaluate(el=>getComputedStyle(el).filter.includes('grayscale')),false);
   await tab(5);
   await page.waitForSelector('#intro-brief.hx-offline .bx-ori[data-echo*="끊김"]',{state:'attached',timeout:5000});
   await page.waitForFunction(()=>document.querySelector('#brief-bubble').textContent.includes('게스트'));

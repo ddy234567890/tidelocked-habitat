@@ -28,7 +28,7 @@ let armed = false;
 let responseWeek = 0;
 const currentWeek = () => Number($('#brief-tabs .tab.on')?.textContent.replace(/\D/g, '') || 0);
 
-// 응답한 주엔 화면 잡음만, 다음 주부터 송신자가 바뀐다. 이미 지난 주의 기록은 그대로 둔다.
+// 대원 화면 잡음은 단계적으로 길어지고 5주차에 송신자가 바뀐다. 이미 지난 주의 기록은 그대로 둔다.
 function updateEcho() {
   if (!armed) return;
   const week = currentWeek(), depth = week - responseWeek;
@@ -38,7 +38,7 @@ function updateEcho() {
   if (depth < 0) return;
   const level = week >= 5 ? 3 : Math.min(2, depth + 1);
   document.body.dataset.signalDepth = Math.max(level, Number(document.body.dataset.signalDepth || 0));
-  if (depth > 0) slot.dataset.echo = level === 3 ? 'ORI-07 · 연결 끊김' : '얼굴 대조 · 2명 일치';
+  if (depth > 0 && week >= 5) slot.dataset.echo = 'ORI-07 · 연결 끊김';
 }
 
 export const isArmed = () => Boolean(H) && unlocked && armed;

@@ -30,3 +30,4 @@
 - 2026-12-16 · 440f63a. 1246×938에서 C 결말 5 제목의 마지막 글자가 줄바꿈됨(본문 폭 696px, 제목 703px). 제목 영역은 프레임 내에서 내용에 맞춰 확장하고 본문만 너비 제한. tests/endingTitle.browser.mjs로 320~1920px 7개 화면에서 낱말 분리와 넘침 없음 확인. npm test, 빌드 통과.
 - 2026-12-16 · 636b478. 첫 판에도 신호 창이 열리던 동작을 변경. 판 시작 때 두 행성의 실제 결말(E1~E5, EX) 기록을 확인하고 미리보기 판정은 분리했다. tests/replay.test.js에서 누락·손상·차단·기존 기록, tests/hiddenReplay.browser.mjs에서 첫 판 차단, EX 미리보기 미저장, B 생존 실패 뒤 B·C 신호 응답과 입주 시 EX 저장 확인. npm test 및 빌드 통과.
 - 2026-12-16 · 03a27b8. 게스트 승인 저음은 첫 승인 한 번만, 히든 신호 응답 후 대원 교체는 이전 얼굴 복사 없이 잡음과 재연결만 표시. tests/hiddenEcho.browser.mjs로 저음 횟수, 4·5주차 ORI 변화와 이전 주 복원, 단일 캔버스 및 애니메이션 종료 확인. tests/hiddenReplay.browser.mjs로 첫 판 차단과 두 행성 EX 저장 확인. 전체 테스트와 빌드 통과.
+- 2026-12-16 · e242e48. 이전 E5·EX 수집 기록만 있어도 첫 판 신호가 열려 수업용 기록을 tidelocked.hidden.completed.v1로 분리. 미리보기를 제외한 실제 결말 화면 표시 후 기록하며 이전 수집 목록은 유지. 3·4주차 ORI 대조 문구와 회색 처리 제거. npm test, 빌드, hiddenEcho 및 hiddenReplay 브라우저 검사 통과.

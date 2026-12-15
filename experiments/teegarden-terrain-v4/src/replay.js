@@ -1,16 +1,17 @@
-import { PLANET, PLANETS } from './planets/index.js';
+import { PLANET } from './planets/index.js';
 import { GAUGE_LABELS } from './gauges.js';
 
 import { ALL_STEPS } from './choices.js';
 
-// 실제 결말 화면에서만 기록한 목록을 두 행성에 걸쳐 확인한다. 기존 EX 기록도 인정한다.
+// 수업용 해금은 두 행성이 공유한다. 이전 결말 수집 내역은 옮겨 오지 않는다.
+const completedKey = 'tidelocked.hidden.completed.v1';
 export function hasCompletedRun(storage) {
-  return Object.values(PLANETS).some(planet => {
-    try {
-      const seen = JSON.parse((storage ?? window.localStorage).getItem(planet.storage.endings));
-      return Array.isArray(seen) && seen.some(code => typeof code === 'string' && /^E[1-5X]$/.test(code));
-    } catch { return false; }
-  });
+  try { return (storage ?? window.localStorage).getItem(completedKey) === '1'; }
+  catch { return false; }
+}
+export function markCompletedRun(storage) {
+  try { (storage ?? window.localStorage).setItem(completedKey, '1'); }
+  catch { /* 저장 차단 시에도 결말 화면은 정상 진행한다. */ }
 }
 
 const key = PLANET.storage.endings + '.lesson.v1';

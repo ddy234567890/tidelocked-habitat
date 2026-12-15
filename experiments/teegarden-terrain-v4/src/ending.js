@@ -1,4 +1,4 @@
-import { saveLesson } from './replay.js';
+import { markCompletedRun, saveLesson } from './replay.js';
 import { endingGesture } from './crewGestures.js';
 // 엔딩 (2026-11-16 체험판 → 2026-11-23 결말 5개). 1~5주차는 가상 대원으로 준비하는 단계이고,
 // 5주차 마지막 단계(입주 방법 M1/M2)를 결정하면 진짜 이주민이 들어와 엔딩이 시작된다.
@@ -618,6 +618,7 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
   log.addEventListener('click', event => { if (event.target === log) closeLog(); });
   log.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeLog(); } });
   document.body.append(root);
+  if (!preview) markCompletedRun();
   // 다시 하기: 같은 행성을 접속 화면 없이 1주차부터 (이름은 이어 쓴다). 우주로 돌아가기: 접속 화면(우주)부터 새로
   root.querySelector('#ending-restart').addEventListener('click', () => {
     try { if (window.prologue) sessionStorage.setItem('tidelocked.prologue', JSON.stringify(window.prologue)); } catch { /* 이름 없이 */ }

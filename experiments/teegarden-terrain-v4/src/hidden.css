@@ -100,7 +100,6 @@ body.ending-mode.hx-final[data-ending-dim] #canvas-host { filter: brightness(.5)
   font-size:clamp(11px,1.2vw,16px); color:#ffbd79; white-space:nowrap;
   background:#02040ce8; border-block:1px solid #ff993d66; padding:6px 10px;
 }
-#intro-brief:not(.hx-offline) .bx-ori[data-echo] > :is(canvas,svg) { filter:grayscale(.8); opacity:.55; }
 #intro-brief.hx-offline .bx-ori > :is(canvas,svg) { visibility:hidden!important; }
 #intro-brief.hx-offline .bx-ori[data-echo]::after { bottom:44%; }
 #intro-brief.hx-offline #brief-bubble { color:#ffca92!important; }

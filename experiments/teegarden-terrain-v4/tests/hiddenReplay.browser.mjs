@@ -20,13 +20,19 @@ try {
   await open('b');
   await page.evaluate(()=>{window.hiddenSignal.show()});
   assert.equal(await page.locator('.hx-signal').count(),0,'첫 판 신호 차단');
+  await page.evaluate(()=>localStorage.setItem('tidelocked.endings.seen','["E5","EX"]'));
+  await open('c');
+  await page.evaluate(()=>{window.hiddenSignal.show()});
+  assert.equal(await page.locator('.hx-signal').count(),0,'기존 수집 기록은 해금에 사용하지 않음');
   await open('c','&ending=EX');
   await skip('EX');
   assert.equal(await page.evaluate(()=>localStorage.getItem('tidelocked.c.endings.seen')),null);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('tidelocked.hidden.completed.v1')),null);
   await open('b');
   await page.evaluate(()=>{document.querySelector('#fail').hidden=false});
   await skip('E1');
-  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('tidelocked.endings.seen'))),['E1']);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('tidelocked.endings.seen'))),['E5','EX','E1']);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('tidelocked.hidden.completed.v1')),'1');
   for (const planet of ['b','c']) {
     await open(planet);
     await page.evaluate(id=>{
