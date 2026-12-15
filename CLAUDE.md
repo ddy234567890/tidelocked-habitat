@@ -7,6 +7,7 @@
 - 작업판: https://claude.ai/artifact/YSmSDPCnznSeZDhcusw6Rw
 - 게임 사이트: https://ddy234567890.github.io/tidelocked-habitat/ (main 에 합쳐지면 `.github/workflows/pages.yml` 이 자동으로 올린다)
   - 게임은 그대로 `…/tidelocked-habitat/`, 소개 홈페이지(`experiments/teegarden-terrain-v4/site/index.html`)는 `…/home.html`, 엔딩 아카이브는 `…/archive/` (2026-12-09)
+  - 2026-12-16부터 팀이 알리는 소개 링크는 **https://nowhereleft.github.io** (따로 있는 저장소의 한 줄짜리 페이지가 곧바로 `…/home.html` 로 넘겨 준다). 모바일에서 게임 시작을 막는 코드는 `home.html` 머리에 있으니 그 페이지만 고치면 된다. 제작 노트는 `…/making.html` (`site/making.html`)
 - 사용자가 "작업판 열어줘"라고 하면 Artifact 도구의 `open` 동작으로 이 링크를 옆 화면에 연다.
 - 팀원 대부분이 git이 처음이다. 브랜치·커밋·PR은 사용자가 말로 요청하면 대신 처리하고, 결과를 쉬운 말로 알려 준다.
 
