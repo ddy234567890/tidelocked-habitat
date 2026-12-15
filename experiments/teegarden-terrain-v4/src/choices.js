@@ -139,7 +139,8 @@ export function placeAt(site, position, crest = false) {
 
 // 산소 장치 자리 찾기: 원하는 자리에서 가까운 순으로 살펴, 주거 모듈 점·지형과 겹치지 않는 첫 자리를 쓴다.
 // footprint 는 장치의 바닥 반지름 r 과 높이 h (지역 단위)
-const CELL = 0.25, CLEARANCE = 0.5, SEARCH = 8, CAVE_SEARCH = 16, STEP = 0.4, SLOPES = [0.3, 0.6, 1.0];
+const CELL = 0.25, CLEARANCE = 0.5, SEARCH = 8, CAVE_SEARCH = 16, STEP = 0.4, SLOPES = [0.3, 0.5, 0.75, 1.0];
+const RISE = 0.3; // 받침 위에 올라가며 조금 더 높아질 수 있는 여유 (placement.js levelOn)
 /** 모듈 점들이 차지한 칸: (x, z) 칸마다 높이 범위 */
 export function occupancy(positions) {
   const cells = new Map();
@@ -150,34 +151,45 @@ export function occupancy(positions) {
   }
   return cells;
 }
-function clearOf(cells, x, y, z, { r, h }) {
-  const reach = r + CLEARANCE, n = Math.ceil(reach / CELL);
+export function isClear(cells, x, y, z, { r, h, clear = CLEARANCE }, low = y) {
+  const reach = r + clear, n = Math.ceil(reach / CELL);
   for (let i = -n; i <= n; i++) for (let k = -n; k <= n; k++) {
     const cx = Math.floor(x / CELL) + i, cz = Math.floor(z / CELL) + k;
     if (Math.hypot((cx + 0.5) * CELL - x, (cz + 0.5) * CELL - z) > reach + CELL) continue;
     const c = cells.get(cx + ',' + cz);
-    if (c && c[0] < y + h && c[1] > y - 0.1) return false;
+    if (c && c[0] < y + h + RISE && c[1] > low - 0.1) return false;
   }
   return true;
 }
 /** 장치를 (x, z) 에 둘 수 있는지: 지형이 장치를 뚫지 않고(바닥 높이 차), B 는 동굴 안 바닥·천장·기둥·절개면 뒤 */
 export function fitsAt(site, x, z, footprint, cells, slope = SLOPES[0]) {
-  const { r, h } = footprint, y = floorAt(site, x, z);
-  if (!Number.isFinite(y)) return false;
+  const ground = groundUnder(site, x, z, footprint.r);
+  return Boolean(ground) && ground.high - ground.low <= slope && freeAt(site, x, z, footprint, cells, ground);
+}
+// 그 자리 바닥의 가장 낮은 곳과 높은 곳
+function groundUnder(site, x, z, r) {
+  const y = floorAt(site, x, z);
+  if (!Number.isFinite(y)) return null;
   let low = y, high = y;
   for (let a = 0; a < 8; a++) {
     const f = floorAt(site, x + Math.cos(a * Math.PI / 4) * r, z + Math.sin(a * Math.PI / 4) * r);
     low = Math.min(low, f); high = Math.max(high, f);
   }
-  if (high - low > slope) return false;
+  return { y, low, high };
+}
+// 비탈 말고 나머지 조건: 동굴 벽·천장·기둥, 지형 범위, 다른 장치
+function freeAt(site, x, z, footprint, cells, { low, high }) {
+  const { r, h } = footprint;
   if (site === 'lavaTube') {
     const s = caveSection(x, definitions.lavaTube), f = tubeFrame(x);
     if (!s || z > -(r + 0.1) || Math.abs(z) + r > f.width * 0.9) return false;
     const ceiling = f.center + f.height * Math.sqrt(Math.max(0, 1 - ((Math.abs(z) + r) / f.width) ** 2));
-    if (y + h > ceiling - 0.1) return false;
+    if (high + h > ceiling - 0.1) return false;
     if (PILLAR_SPOTS.some(([px, pz]) => Math.hypot(x - px, z - pz) < r + 0.6)) return false;
   } else if (Math.hypot(x / 14, z / 11) > 0.8) return false; // 촘촘한 지정 지형 안에 둔다
-  return clearOf(cells, x, y, z, footprint);
+  // extra: 장치 옆 물웅덩이·얼음이 차지하는 원 (placement.js shaped)
+  // 비탈이면 장치를 높은 곳에 맞춰 올리고 낮은 곳까지 받침을 대므로, 그 높이 전체가 비어 있어야 한다
+  return isClear(cells, x, high, z, footprint, low) && (footprint.extra ?? []).every(e => isClear(cells, x + e.dx, high, z + e.dz, { r: e.r, h, clear: footprint.clear }, low));
 }
 /** 원하는 자리에서 가장 가까운 빈 자리 [x, y, z]. 못 찾으면 원하는 자리 (strict 면 null) */
 export function findSpot(site, preferred, footprint, cells = new Map(), strict = false) {
@@ -186,7 +198,14 @@ export function findSpot(site, preferred, footprint, cells = new Map(), strict =
   for (let dx = -reach; dx <= reach; dx += STEP) for (let dz = -reach; dz <= reach; dz += STEP) candidates.push([px + dx, pz + dz]);
   candidates.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz));
   // 평평한 자리부터 찾고, 주차가 쌓여 자리가 모자라면 조금 비탈진 곳까지 넓힌다
-  for (const slope of SLOPES) for (const [x, z] of candidates) if (fitsAt(site, x, z, footprint, cells, slope)) return [x, floorAt(site, x, z), z];
+  // 후보마다 땅은 한 번만 재고, 막힌 자리는 다시 보지 않는다 (비탈 단계마다 다시 재면 느리다)
+  const grounds = candidates.map(() => undefined);
+  for (const slope of SLOPES) if (slope <= (footprint.steep ?? Infinity)) for (const [i, [x, z]] of candidates.entries()) {
+    const ground = grounds[i] === undefined ? (grounds[i] = groundUnder(site, x, z, footprint.r)) : grounds[i];
+    if (!ground || ground.high - ground.low > slope) continue;
+    if (freeAt(site, x, z, footprint, cells, ground)) return [x, ground.y, z];
+    grounds[i] = null;
+  }
   if (strict) return null;
   // 모듈과 겹치지 않는 자리가 없으면, 지형 조건만 맞는 자리 중 모듈 점에서 가장 먼 곳
   let best = null, far = -1;

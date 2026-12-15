@@ -47,15 +47,15 @@
         "faceStar": true,
         "parts": [
           {
-            "asset": "solar-panel",
+            "asset": "solar-panel", "ground": "own",
             "offset": [
-              -1.2,
+              -1.6,
               0
             ],
             "scale": 1.6
           },
           {
-            "asset": "solar-panel",
+            "asset": "solar-panel", "ground": "own",
             "offset": [
               0,
               0
@@ -63,9 +63,9 @@
             "scale": 1.6
           },
           {
-            "asset": "solar-panel",
+            "asset": "solar-panel", "ground": "own",
             "offset": [
-              1.2,
+              1.6,
               0
             ],
             "scale": 1.6
@@ -73,8 +73,8 @@
         ],
         "outside": {
           "B": [
-            -11.5,
-            -5.5
+            -10.5,
+            -7.8
           ]
         },
         "scaleAt": {

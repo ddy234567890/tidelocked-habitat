@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { choiceData, placeAt, overlaySpot, surfaceSpot, findSpot, occupancy, siteLetter, overlayDef } from './choices.js';
+import { choiceData, placeAt, overlaySpot, surfaceSpot, floorAt, findSpot, isClear, occupancy, siteLetter, overlayDef } from './choices.js';
 import { buildCaveSeal } from './lavaTube.js';
 import { toneColors, cream, blue, orange, gray } from './palette.js';
 import { PLANET } from './planets/index.js';
@@ -85,6 +85,10 @@ export const TINT = { new: { color: cream, range: [0.3, 0.25], weight: 0.75 }, o
 export const LAYER_POINTS = { seal: 9000, coat: 1800 };
 const DEVICE_GAP = 0.9, MIN_DEVICE_H = 0.6;
 const SHRINK = [1, 0.85, 0.7, 0.55, 0.45, 0.35]; // 자리가 없을 때 장치를 줄여 보는 배율 차례
+
+// 자리를 찾는 차례: [빈칸 지도, 줄여 볼 배율, 허용하는 비탈, 최소 틈]
+// 완만한 땅(조금 줄여서라도) → 비탈진 땅 → 간격 없이 겹치지만 않는 자리 → 틈이 거의 없는 자리 (2026-12-16: 받침이 높아지지 않게 완만한 땅부터)
+const SEARCHES = (cells, tight) => [[cells, [1, 0.85, 0.7], 0.5], [tight, [1, 0.85, 0.7], 0.5], [cells, SHRINK], [tight, SHRINK], [tight, SHRINK, undefined, 0.12]];
 
 /** 점마다의 밝기(levels)를 role('new' 방금 더한 선지, 'old' 그 전 선지) 색으로 칠한다 */
 export function tintLayer(levels, role) {
@@ -270,12 +274,49 @@ export async function buildModule(site, id, view) {
 async function footprintOf(parts) {
   if (!parts.length) return { r: 0, h: 0.3 }; // 모델 없이 점으로만 그리는 장치 (평원 물웅덩이)
   const all = new THREE.Box3();
-  for (const part of parts) {
-    const box = new THREE.Box3().setFromObject(await partModel(part)), s = realScale(part), [dx, dz] = part.offset ?? [0, 0];
-    const shift = new THREE.Vector3(dx, part.lift ?? 0, dz);
-    all.union(new THREE.Box3(box.min.clone().multiplyScalar(s).add(shift), box.max.clone().multiplyScalar(s).add(shift)));
-  }
+  // 돌려 놓은 부품은 돌린 모양 그대로 잰다 (2026-12-16: 돌리기 전 크기로 재서 옆 장치와 겹치는 일이 있었다)
+  for (const part of parts) all.union(new THREE.Box3().setFromObject(await partModel(part)).applyMatrix4(placement(null, part, [0, 0, 0])));
   return { r: Math.max(Math.abs(all.min.x), all.max.x, Math.abs(all.min.z), all.max.z) * 1.05, h: all.max.y };
+}
+
+const FOOTING = 0.12; // 자리의 높낮이 차이가 이보다 크면 장치 밑에 받침을 둔다
+/** 비탈에 놓인 장치가 땅에 파묻히지 않게 한다 (2026-12-16): 장치를 바닥 중 가장 높은 곳에 맞춰 올리고, 낮은 쪽에 생긴 틈은 받침 상자 하나로 메운다.
+ * 부품의 ground: 'own' 은 저마다 제 자리 땅에 맞추고(따로 떨어진 천막·거울), 'stand' 는 받침 없이 제 자리 땅에 선다(사람).
+ * 반환: { spot, parts, deep } (deep 은 자리 높이에서 받침 바닥까지의 깊이) */
+async function levelOn(heightAt, parts, spot) {
+  const boxes = new Map();
+  for (const part of parts) boxes.set(part, new THREE.Box3().setFromObject(await partModel(part)).applyMatrix4(placement(null, { ...part, lift: 0 }, [0, 0, 0])));
+  // 상자 바닥 아래 땅의 가장 낮은 곳과 높은 곳
+  const range = box => {
+    let low = Infinity, high = -Infinity;
+    for (let i = 0; i <= 6; i++) for (let k = 0; k <= 6; k++) {
+      const y = heightAt(spot[0] + box.min.x + (box.max.x - box.min.x) * i / 6, spot[2] + box.min.z + (box.max.z - box.min.z) * k / 6);
+      if (Number.isFinite(y)) { low = Math.min(low, y); high = Math.max(high, y); }
+    }
+    return { low, high };
+  };
+  const base = parts.filter(p => !p.ground && !p.lift), all = base.reduce((box, p) => box.union(boxes.get(p)), new THREE.Box3());
+  const under = base.length ? range(all) : null, top = under && Number.isFinite(under.high) ? under.high : spot[1], out = [];
+  let deep = 0;
+  const footing = (box, low, y, part) => {
+    deep = Math.max(deep, top - low);
+    if (y - low <= FOOTING) return;
+    // 부품 하나의 받침은 그 부품과 같은 방향으로 돌려 놓는다 (비스듬히 늘어선 거울·패널의 받침끼리 겹치지 않게)
+    if (part) out.push({ box: [part.size.x, y - low, part.size.z], offset: part.offset, rotation: part.rotation, lift: low - top });
+    else out.push({ box: [box.max.x - box.min.x, y - low, box.max.z - box.min.z], offset: [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2], lift: low - top });
+  };
+  for (const part of parts) {
+    const [dx, dz] = part.offset ?? [0, 0];
+    if (part.ground === 'stand') out.push({ ...part, lift: heightAt(spot[0] + dx, spot[2] + dz) - top });
+    else if (part.ground === 'own') {
+      const { low, high } = range(boxes.get(part));
+      out.push({ ...part, lift: high - top });
+      const size = new THREE.Box3().setFromObject(await partModel(part)).getSize(new THREE.Vector3()).multiplyScalar(realScale(part));
+      footing(null, low, high, { size, offset: part.offset, rotation: part.rotation });
+    } else out.push(part);
+  }
+  if (under) footing(all, under.low, top);
+  return { spot: [spot[0], top, spot[2]], parts: out, deep };
 }
 
 /** 산소 오버레이 레이어. moduleData 는 지금 주거 모듈 레이어({ positions, homes, blocks }).
@@ -333,12 +374,14 @@ export async function buildOverlay(site, id, moduleData = {}, placed = []) {
       // faceTilt: 모델 앞면이 원래 하늘로 들린 각. 별 높이만큼만 남도록 세워 앞면이 별을 똑바로 마주 보게 한다
       const tilt = def.faceStar && p.faceTilt != null ? p.faceTilt - definitions[site].star.elevation : p.tilt;
       // 쌓는 상자(stage)는 띄우는 높이도 함께 줄인다 (아래 상자 위에 얹혀야 한다)
-      const lift = p.stage && p.lift ? p.lift * k : p.lift;
+      const lift = (p.stage || p.stack) && p.lift ? p.lift * k : p.lift;
       return { ...p, scale: (p.scale ?? 1) * k, offset: [dx * c + dz * s, -dx * s + dz * c], rotation: (p.rotation ?? 0) + turn, tilt, lift };
     });
     const footprint = await footprintOf(parts);
     // reserve·물웅덩이: 모델 없이 점으로 그리는 부분까지 자리를 비워 둔다
     footprint.r = Math.max(footprint.r, (def.reserve ?? 0) * k, water?.type === 'pool' ? water.r * k : 0);
+    // 장치 옆으로 비켜 그리는 물웅덩이·얼음 자리도 함께 비운다 (2026-12-16: 얼음 위에 다른 장치가 놓였다)
+    if (water?.offset && water.r) footprint.extra = [{ dx: water.offset[0] * k, dz: water.offset[1] * k, r: water.r * k }];
     // 납작한 장치(물웅덩이 등)도 옆 장치와 높이가 겹치는 것으로 쳐서, 같은 바닥에 포개지지 않게 한다
     footprint.h = Math.max(footprint.h, MIN_DEVICE_H);
     return { parts, footprint, f };
@@ -348,19 +391,25 @@ export async function buildOverlay(site, id, moduleData = {}, placed = []) {
   // DEVICE_GAP: 장치끼리 이만큼 더 떨어뜨린다 (붙어 보이지 않게, 2026-11-11 사용자 요청). 좁은 지대는 장치 배율만큼 줄인다
   // tight 은 간격 없이 장치 자리만 막은 칸이다. 간격까지 두고는 자리가 없을 때(꽉 찬 동굴) 겹치지만 않게 쓴다
   const tight = new Map(cells);
-  const reserve = (spot, { r: r0, h }) => {
+  const reserve = (spot, { r: r0, h, deep = 0, extra = [] }) => {
+    for (const { dx, dz, r } of extra) reserve([spot[0] + dx, spot[1], spot[2] + dz], { r, h, deep });
     for (const [into, r] of [[cells, r0 + DEVICE_GAP * k0], [tight, r0]]) {
-      const disc = [];
-      for (let x = -r; x <= r; x += 0.2) for (let z = -r; z <= r; z += 0.2)
-        if (Math.hypot(x, z) <= r) disc.push(spot[0] + x, spot[1], spot[2] + z, spot[0] + x, spot[1] + h, spot[2] + z);
-      for (const [key, range] of occupancy(Float32Array.from(disc))) into.set(key, range);
+      // 아주 작은 장치(배터리·물통)도 가운데 점이 꼭 들어가게 가운데에서 양쪽으로 센다 (2026-12-16: 한 칸도 막지 못해 그 위에 배관이 놓였다)
+      const disc = [], n = Math.ceil(r / 0.2), step = n ? r / n : 1;
+      for (let i = -n; i <= n; i++) for (let k = -n; k <= n; k++) { const x = i * step, z = k * step;
+        if (Math.hypot(x, z) <= r + 1e-6) disc.push(spot[0] + x, spot[1] - deep, spot[2] + z, spot[0] + x, spot[1] + h, spot[2] + z); }
+      for (const [key, range] of occupancy(Float32Array.from(disc))) {
+        // 이미 찬 칸이면 높이 범위를 합친다 (2026-12-16: 덮어써서, 지붕에 올린 장치 밑의 집이 빈자리로 보였다)
+        const old = into.get(key);
+        into.set(key, old ? [Math.min(old[0], range[0]), Math.max(old[1], range[1])] : range);
+      }
     }
   };
   for (const layer of placed) for (const [i, spot] of (layer.spots ?? []).entries()) reserve(spot, layer.footprints?.[i] ?? layer.footprint);
   // hold: 그 장치를 위해 처음부터 비워 두는 자리 (동굴 안쪽 방은 큰 물웅덩이 자리). 다른 장치는 그곳을 피한다
   for (const [other, od] of Object.entries(choiceData.layers.overlay)) {
     const hold = od.hold?.[letter];
-    if (hold && other !== id) reserve(placeAt(site, hold.at), { r: hold.r, h: MIN_DEVICE_H });
+    if (hold && other !== id) reserve(placeAt(site, hold.at), { r: hold.r, h: MIN_DEVICE_H + 1, deep: 1 });
   }
   // 집마다 하나씩: 집 자리에서 가장 가까운 빈자리. 앞서 놓은 장치 자리도 막아서 서로 겹치지 않게 한다.
   // 집 벽에서 ROOF_REACH 안에 평평한 빈자리가 없으면(동굴 비탈 등) 그 집 지붕 위에 올린다
@@ -377,14 +426,19 @@ export async function buildOverlay(site, id, moduleData = {}, placed = []) {
   // like: 키운 장치는 원래 장치가 있던 자리 그대로에서 커진다 (자리를 새로 찾지 않는다)
   const raw = choiceData.layers.overlay[id], grownFrom = raw.like && lastSpots.get(raw.like);
   const spots = [], chunks = [], footprints = [];
+  // room: 나중에 제자리에서 커지는 장치(like)가 있으면 커질 자리까지 빈 곳을 먼저 찾는다 (농장 크게 키우기)
+  const room = Math.max(1, ...Object.values(choiceData.layers.overlay).filter(d => d.like === id).map(d => d.grow));
+  const heightAt = outside ? (x, z) => surfaceSpot(site, [x, z])[1] : (x, z) => floorAt(site, x, z);
   let shrink = 1, animate = null;
   if (grownFrom?.site === site) {
     const shape = await shaped(grownFrom.shrink);
     shrink = grownFrom.shrink;
-    spots.push(grownFrom.spot); footprints.push(shape.footprint);
-    reserve(grownFrom.spot, shape.footprint);
-    chunks.push(await sampleParts(site, shape.parts, 'overlay', grownFrom.spot, 7002, def));
-    animate = growMotion(grownFrom.spot, 1 / raw.grow);
+    const { spot, parts, deep } = await levelOn(heightAt, shape.parts, grownFrom.spot);
+    shape.footprint.deep = deep;
+    spots.push(spot); footprints.push(shape.footprint);
+    reserve(spot, shape.footprint);
+    chunks.push(await sampleParts(site, parts, 'overlay', spot, 7002, def));
+    animate = growMotion(spot, 1 / raw.grow);
   } else if (host) {
     // 기대는 장치마다 그 자리에 그대로 넣는다. 자리는 이미 그 장치가 차지했으니 따로 비워 두지 않는다
     const shape = await shaped(1);
@@ -396,28 +450,38 @@ export async function buildOverlay(site, id, moduleData = {}, placed = []) {
   if (!host && !chunks.length) for (const [k, home] of wanted.entries()) {
     const wish = away ? placeAt(site, away) : home.at;
     let fit = null;
-    // 간격을 둔 자리 → 줄여서라도 간격을 둔 자리 → 간격 없이 겹치지만 않는 자리 순으로 찾는다
-    if (!outside) for (const grid of [cells, tight]) {
-      for (const f of SHRINK) {
-        const shape = await shaped(f), at = findSpot(site, wish, shape.footprint, grid, true);
-        if (at) { fit = { ...shape, spot: at }; break; }
+    if (!outside) search: for (const grow of room > 1 ? [room, 1] : [1]) for (const [grid, sizes, steep, clear] of SEARCHES(cells, tight)) {
+      for (const f of sizes) {
+        const shape = await shaped(f), at = findSpot(site, wish, { ...shape.footprint, r: shape.footprint.r * grow, h: shape.footprint.h * grow, steep, clear }, grid, true);
+        if (at) { fit = { ...shape, spot: at }; break search; }
       }
-      if (fit) break;
     }
     const found = Boolean(fit);
     if (!fit) { const shape = await shaped(1); fit = { ...shape, spot: outside ? surfaceSpot(site, outside) : findSpot(site, wish, shape.footprint, cells) }; }
-    const { parts, footprint } = fit;
-    let spot = fit.spot;
+    let { parts, footprint, spot } = fit, roofed = false;
     if (k === 0) shrink = fit.f;
     // 집 근처에 빈자리가 없으면(못 찾았거나 너무 멀면) 그 집 지붕 위에 올린다
     if (!away && !outside && home.top != null && (!found || Math.hypot(spot[0] - home.at[0], spot[2] - home.at[2]) > home.r + ROOF_REACH)) {
-      // 지붕에 앞서 올린 장치가 있으면 옆으로 비켜 놓는다
-      // 지붕 위 앞 장치들의 반지름만큼 차례로 비켜서 포개지지 않게 한다
-      const roof = placed.flatMap(layer => (layer.spots ?? []).map((s, i) => [s, (layer.footprints?.[i] ?? layer.footprint).r]))
-        .filter(([s]) => Math.abs(s[1] - home.top) < 0.01 && Math.hypot(s[0] - home.at[0], s[2] - home.at[2]) < home.r);
-      const edge = roof.length ? Math.max(...roof.map(([s, r]) => s[0] - home.at[0] + r)) + footprint.r + 0.1 : 0;
-      spot = [home.at[0] + edge, home.top, home.at[2]];
+      // 지붕 안에서 앞서 올린 장치·더 높은 옆집과 겹치지 않는 자리를 가운데부터 찾는다. 좁으면 장치를 줄인다
+      // (2026-12-16: 옆으로만 비켜서 지붕 밖으로 나가거나 옆집 속에 들어갔다)
+      const roof = placed.flatMap(layer => (layer.spots ?? []).map((s, i) => [s, (layer.footprints?.[i] ?? layer.footprint).r])).filter(([s]) => Math.abs(s[1] - home.top) < 0.01);
+      const roofSpot = r => {
+        const reach = Math.max(0, Math.min(home.r - r, home.r * 0.6)), tries = [], house = occupancy(blocks);
+        for (let x = -reach; x <= reach + 1e-6; x += 0.1) for (let z = -reach; z <= reach + 1e-6; z += 0.1) tries.push([x, z]);
+        if (!reach) tries.push([0, 0]);
+        tries.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+        const free = tries.find(([dx, dz]) => {
+          const x = home.at[0] + dx, z = home.at[2] + dz;
+          return roof.every(([s, q]) => Math.hypot(s[0] - x, s[2] - z) >= q + r + 0.1) && isClear(house, x, home.top + 0.15, z, { r, h: MIN_DEVICE_H, clear: 0 });
+        });
+        return free && [home.at[0] + free[0], home.top, home.at[2] + free[1]];
+      };
+      for (const f of SHRINK) {
+        const shape = await shaped(f), at = roofSpot(shape.footprint.r);
+        if (at) { ({ parts, footprint } = shape); spot = at; roofed = true; if (k === 0) shrink = f; break; }
+      }
     }
+    if (!roofed) ({ spot, parts, deep: footprint.deep } = await levelOn(heightAt, parts, spot));
     spots.push(spot); footprints.push(footprint);
     reserve(spot, footprint);
     chunks.push(await sampleStaged(site, parts, spot, 7002 + k, def));
