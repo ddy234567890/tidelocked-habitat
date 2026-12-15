@@ -178,12 +178,18 @@ section{position:relative;z-index:1}
 <style>
 /* 실제 데이터 출처 (2026-12-13 사용자 요청): '어디서 가져왔는지'가 가장 먼저 보이게. 출처 카드는 항상 보이고, 자세한 값만 토글로 펼친다.
    숫자는 NASA 외계행성 아카이브 · 논문 값만 (데이터 담당 정리) */
-.truth{max-width:1080px;margin:clamp(48px,7vw,88px) auto 0;padding:0 max(6vw,24px);position:relative;z-index:2}
+/* 2026-12-15: 물속 구간(플레이 방법 → 두 행성 사이)으로 옮김. 배경에는 잠긴 고층 건물이 깔리고, 카드는 점 무늬로 하나씩 맺히며 드러난다 */
+#sunk{position:relative;z-index:1;padding:55vh 0 110vh}
+.truth{max-width:1080px;margin:0 auto;padding:0 max(6vw,24px);position:relative;z-index:2}
+.truth .lead h2{flex-basis:100%;font-weight:normal;font-size:clamp(26px,3.1vw,40px);line-height:1.3;color:var(--t1);text-wrap:balance;margin-top:6px}
+.truth .lead p{font-size:clamp(15px,1.4vw,17px)!important;color:var(--t2)!important}
+.rv{--rv:0;transform:translateY(calc((1 - var(--rv)) * 18px))}
+.rv[data-m]{-webkit-mask-size:32px 32px;mask-size:32px 32px;-webkit-mask-repeat:repeat;mask-repeat:repeat}
 .truth .lead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
 .truth .badge{font-size:13px;letter-spacing:.12em;color:var(--k0);background:var(--t1);padding:2px 10px}
 .truth .lead p{font-size:clamp(17px,1.7vw,20px);color:var(--t1)}
-.truth .srcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--k2);border:1px solid var(--k2);margin-top:22px}
-.truth .srcs a,.truth .srcs div{display:flex;flex-direction:column;gap:6px;background:rgba(0,0,8,.88);padding:20px 20px 18px;text-decoration:none;color:inherit}
+.truth .srcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:22px} /* 칸 사이 선은 카드 그림자로: 카드가 점 무늬로 맺힐 때 선도 같이 맺힌다 */
+.truth .srcs a,.truth .srcs div{display:flex;flex-direction:column;gap:6px;background:rgba(0,0,8,.88);box-shadow:0 0 0 1px var(--k2);padding:20px 20px 18px;text-decoration:none;color:inherit}
 .truth .srcs small{font-size:12px;letter-spacing:.06em;color:var(--t3)}
 .truth .srcs h3{font-weight:normal;font-size:18px;line-height:1.35;color:var(--t1)}
 .truth .srcs p{font-size:14px;line-height:1.6;color:var(--t2);flex:1}
@@ -207,30 +213,24 @@ section{position:relative;z-index:1}
 @media(max-width:560px){.truth .srcs{grid-template-columns:minmax(0,1fr)}.truth .srcs a,.truth .srcs div{padding:16px}
   .truth .body{padding:2px 14px 18px}.truth th,.truth td{padding:7px 5px}.truth table{font-size:13px}.truth th.s,.truth td.s{display:none}}
 </style>
-<section id="planets" class="film">
-  <div class="scene">
-    <canvas id="cvTwo" class="px" aria-label="Teegarden b와 Teegarden c"></canvas>
-    <div class="over"><span class="tag">두 행성</span><h2>같은 별을 도는 두 후보지</h2></div>
-    <div class="names"><div class="pb"><small>쉬움</small><h3>Teegarden b</h3></div><div class="pc hard"><small>어려움</small><h3>Teegarden c</h3></div></div>
-  </div>
-  <div class="cap"><p class="pb">지구와 가장 닮은 후보예요. 처음이라면 여기서 시작하세요.</p><p class="pc">훨씬 춥고 거친 곳이에요. 대신 버텨 내면 얻는 것도 커요.</p></div>
+<section id="sunk" aria-label="실제 데이터">
   <div class="truth" aria-labelledby="truthLead">
-    <div class="lead"><span class="badge">실제 데이터 기반</span><p id="truthLead">두 행성은 실제로 관측된 행성이에요. 게임 속 숫자는 아래 자료에서 가져왔어요.</p></div>
+    <div class="lead rv"><span class="badge">실제 데이터 기반</span><h2 id="truthLead">이제 만날 두 행성은 실제로 관측된 행성이에요</h2><p>게임 속 숫자는 아래 자료에서 가져왔어요.</p></div>
     <div class="srcs">
-      <a href="https://exoplanetarchive.ipac.caltech.edu/overview/Teegarden" target="_blank" rel="noopener">
+      <a class="rv" href="https://exoplanetarchive.ipac.caltech.edu/overview/Teegarden" target="_blank" rel="noopener">
         <small>NASA · 미국 항공우주국</small><h3>NASA 외계행성 아카이브</h3>
         <p>두 행성의 받는 빛 · 1년 길이 · 온도 · 별까지 거리</p><span class="go">자료 보기 ↗</span></a>
-      <a href="https://arxiv.org/abs/2402.00923" target="_blank" rel="noopener">
+      <a class="rv" href="https://arxiv.org/abs/2402.00923" target="_blank" rel="noopener">
         <small>천문학 논문 · 2019, 2024</small><h3>CARMENES 관측팀 논문</h3>
         <p>2019년 b · c 발견, 2024년 다시 잰 값</p><span class="go">논문 보기 ↗</span></a>
-      <a href="https://arxiv.org/abs/2510.11940" target="_blank" rel="noopener">
+      <a class="rv" href="https://arxiv.org/abs/2510.11940" target="_blank" rel="noopener">
         <small>기후 계산 논문 · 2025</small><h3>Teegarden b의 기후</h3>
         <p>b의 낮 쪽 최고 약 66°C, 밤 쪽 약 12°C</p><span class="go">논문 보기 ↗</span></a>
-      <div>
+      <div class="rv">
         <small>NASA · 우주 생활 기준 문서</small><h3>NASA 생명 유지 기준값</h3>
         <p>한 사람이 하루에 쓰는 산소 약 0.84kg</p><span class="go">BVAD</span></div>
     </div>
-    <details>
+    <details class="rv">
       <summary>숫자 자세히 보기</summary>
       <div class="body">
         <table>
@@ -247,6 +247,15 @@ section{position:relative;z-index:1}
       </div>
     </details>
   </div>
+</section>
+
+<section id="planets" class="film">
+  <div class="scene">
+    <canvas id="cvTwo" class="px" aria-label="Teegarden b와 Teegarden c"></canvas>
+    <div class="over"><span class="tag">두 행성</span><h2>같은 별을 도는 두 후보지</h2></div>
+    <div class="names"><div class="pb"><small>쉬움</small><h3>Teegarden b</h3></div><div class="pc hard"><small>어려움</small><h3>Teegarden c</h3></div></div>
+  </div>
+  <div class="cap"><p class="pb">지구와 가장 닮은 후보예요. 처음이라면 여기서 시작하세요.</p><p class="pc">훨씬 춥고 거친 곳이에요. 대신 버텨 내면 얻는 것도 커요.</p></div>
 </section>
 
 <style>
@@ -389,10 +398,36 @@ function buildCity(W,H,base){const m=new Uint8Array(W*H),put=(x,y,v)=>{if(x>=0&&
   // 주황 등이 달린 높은 탑
   const tx=Math.floor(W*.82);for(let y=Math.floor(base-HH*(tall(W,H)?.6:.76));y<base;y++){put(tx,y,1);put(tx+1,y,1);}
   return m;}
+// 잠긴 도시 (2026-12-15, 실제 데이터 구간 배경): 물속에서 올려다본 고층 건물 세 겹(먼 · 중간 · 가까운).
+// 먼 건물일수록 물빛 안개에 묻혀 흐리고, 층마다 슬래브와 부서진 창 구멍(물이 비쳐 보임), 윗면은 위에서 오는 빛을 받는다.
+// 값: 1 몸체 · 2 창 구멍(뒤가 보임) · 3 빛 받는 윗면 · 4 희미하게 남은 불빛
+let sunkMask=null,sunkKey='',sunkV=0,sunkP=0;
+function buildSunk(W,H){let sd=7777;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,HM=Math.round(H*1.6);
+  // n: 개수, w: 너비(화면 폭 비율), top: 옥상 높이, at: 놓일 가로 자리(가운데는 비워 글이 잘 읽히게)
+  const L=[{k:.05,af:1,body:.74,edge:1.1,n:4,w:[.05,.08],top:[.14,.42],at:[.18,.4,.62,.84],slab:false},
+           {k:.13,af:1,body:.46,edge:1.25,n:2,w:[.09,.13],top:[.08,.3],at:[.1,.9],slab:false},
+           {k:.26,af:1,body:.16,edge:1.7,n:2,w:[.17,.24],top:[.0,.22],at:[-.02,1.02],slab:true}];
+  return L.map((o,li)=>{const m=new Uint8Array(W*HM);
+    for(let i=0;i<o.n;i++){
+      const w=Math.round(W*(o.w[0]+r()*(o.w[1]-o.w[0])));
+      const cx=Math.round(W*(o.at[i]+(r()-.5)*.06));
+      const x0=cx-(w>>1),top=Math.round(H*(o.top[0]+r()*(o.top[1]-o.top[0]))),fh=6+Math.floor(r()*3),win=3+Math.floor(r()*3),gap=2+Math.floor(r()*2);
+      const lean=(r()-.5)*.06; // 아주 조금 기울어진 건물
+      for(let y=top;y<HM;y++){const sh=Math.round((y-top)*lean),fl=Math.floor((y-top)/fh),fy=(y-top)%fh,brokeRow=hash(i,fl,li*13+1)<.12;
+        for(let xx=0;xx<w;xx++){const X=x0+xx+sh;if(X<0||X>=W)continue;
+          const jag=Math.floor(hash(i,xx,li*13+2)*3);if(y<top+jag)continue;            // 들쭉날쭉한 옥상
+          if(brokeRow&&hash(i,xx>>2,fl*7+li)<.5&&fy>0&&xx>1&&xx<w-2)continue;      // 무너져 뚫린 층
+          let v=1;
+          if(fy===0)v=o.slab?3:1;                                                  // 층 슬래브 윗면 (가까운 건물만 빛을 받는다)
+          else if(xx>1&&xx<w-2){const c=(xx-2)%(win+gap);if(c<win&&fy>=2&&fy<fh-1&&hash(i,fl*97+((xx-2)/(win+gap)|0),li+5)>.22){v=2;if(hash(i*31+xx,fl,li)<.01)v=4;}}
+          if(y===top+jag)v=3;
+          m[y*W+X]=v;}}}
+    return {m,HM,...o};});}
 const NB=220; // 물방울 = 나중에 별
 function bg(t){const x=fit(cvBg),W=cvBg.width,H=cvBg.height;
   if(!bgImg||bgImg.width!==W||bgImg.height!==H)bgImg=x.createImageData(W,H);
   const base=Math.round(H*(tall(W,H)?.64:.96)),key=W+'x'+H;if(maskKey!==key){cityMask=buildCity(W,H,base);maskKey=key;}
+  if(sunkKey!==key){sunkMask=buildSunk(W,H);sunkKey=key;}
   const img=bgImg,m=cityMask,sea=Math.round(H*(1-level)),{mx,my,mr}=discAt(W,H),dark=1-depth;
   // 수면 위 하늘 · 원 · 건물 밝기 (반사도 이 값을 거울처럼 가져다 쓴다)
   const sky=(xx,y)=>{if(y<0)return .04;const X=Math.max(0,Math.min(W-1,xx)),b=m[y*W+X];
@@ -421,10 +456,19 @@ function bg(t){const x=fit(cvBg),W=cvBg.width,H=cvBg.height;
       // 수면을 막 지난 직후(in≈0)에는 수면 바로 아래 물빛(.04~.07)과 같게 시작해서, 빛은 아주 옅게만 스며든다
       const inW=cl(-sea/(H*.7)),glowAmt=Math.sin(Math.PI*.5*Math.min(1,inW))*(1-depth)*.9,surfGlow=Math.exp(-by/(H*.35));
       v=(.035+.03*(1-by/H)+.07*surfGlow*glowAmt*(.75+.25*noise3(bx*.06,by*.05+t*.5,5)))*dark;
-      const ray=noise3(bx*.05+by*.02,t*.1,0);if(ray>.6)v+=(ray-.6)*.6*(1-by/H)*glowAmt*dark;}
+      const ray=noise3(bx*.05+by*.02,t*.1,0);if(ray>.6)v+=(ray-.6)*.6*(1-by/H)*glowAmt*dark;
+      if(sunkV>0){ // 잠긴 도시: 이 구간은 물빛 안개가 밝아지고(위쪽일수록), 건물은 그 앞의 어두운 그림자. 가까운 겹부터 보고, 창 구멍이면 뒤 겹이 보인다
+        const fog=v+sunkV*dark*(.05+.27*Math.pow(1-by/H,1.3)+.03*noise3(bx*.03,by*.03,t*.15));v=fog; // 위는 밝은 물빛, 아래는 깊은 어둠
+        for(const Ly of sunkMask){const my=by+Math.round(sunkP*H*Ly.k*3); /* 내려갈수록 건물이 위로 지나간다 (가까울수록 빠르게) */if(my<0||my>=Ly.HM)continue;const b=Ly.m[my*W+bx];if(!b||b===2)continue;
+          const tv=b===1?fog*Ly.body:b===3?Math.max(fog*Ly.edge,fog+.03):b===4?(Math.sin(t*1.7+bx)>-.6?.3:.18)*dark:fog*Ly.body;
+          v=fog+(tv-fog)*sunkV;break;}}}
     shade(img,xx,y,v,0);}}
   const tx=Math.floor(W*.82),ty=Math.floor(Math.round(H*(tall(W,H)?.64:.96))-(tall(W,H)?H*.4*.6:H*.76));
   if(ty<sea&&Math.sin(t*2.4)>-.2)for(let y=-1;y<=1;y++)for(let xx=-1;xx<=2;xx++)shade(img,tx+xx,ty+y,1,1);
+  // 물고기 떼: 잠긴 도시 사이를 천천히 지나간다 (가는 점 2칸)
+  if(sunkV>.05&&sea<0)for(let g=0;g<2;g++){const dir=g?-1:1,span=W*1.6,cx0=((t*(g?7:10)+g*W*.7)%span),cx=dir>0?cx0-W*.3:W*1.3-cx0,cy=H*(g?.42:.24)+Math.sin(t*.25+g)*H*.03;
+    for(let i=0;i<(g?18:34);i++){const X=Math.round(cx+(hash(i,g,21)-.5)*W*.16+Math.sin(t*1.1+i)*2),Y=Math.round(cy+(hash(i,g,22)-.5)*H*.07+Math.sin(t*.9+i*1.7)*1.5);
+      if(X<1||X>=W-1||Y<0||Y>=H)continue;const vv=(.09+hash(i,g,23)*.06)*sunkV*(1-depth);shade(img,X,Y,vv,0);shade(img,X-dir,Y,vv*.6,0);}}
   // 물방울 → 별: 물속에서는 위로 떠오르고, 깊어질수록 느려져 제자리(별 자리)에 멈춘다. 반짝임도 천천히 별처럼
   if(sea<H*.6){const under=Math.min(1,(H*.6-sea)/(H*.6));
     for(let i=0;i<NB;i++){const sx=Math.floor(hash(i,9,1)*W),sy=hash(i,9,2)*H,sp=.3+hash(i,9,3)*.7,drift=(1-depth)**2;
@@ -479,13 +523,26 @@ caps.forEach(c=>c.querySelectorAll('.t').forEach(t=>{t.dataset.full=t.textConten
 const story=document.getElementById('story'),storyCap=document.getElementById('storyCap');
 const how=document.getElementById('how'),planets=document.getElementById('planets');
 const cl=v=>Math.min(1,Math.max(0,v));
-function onScroll(){const Y=scrollY,vh=innerHeight,sTop=story.offsetTop,sEnd=sTop+story.offsetHeight-vh,pTop=planets.offsetTop-vh*.15,mid=sEnd+(pTop-sEnd)*.42;
+// 실제 데이터 카드: 화면 아래에서 올라오면 8×8 점 무늬(4px 칸)로 조금씩 채워지며 맺힌다. 끝까지 맺히면 가림막을 뗀다
+const RVT=[...Array(17)].map((_,k)=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.fillStyle='#fff';
+  for(let j=0;j<64;j++)if(B8[j]<k/16)g.fillRect((j%8)*4,(j>>3)*4,4,4);return `url(${c.toDataURL()})`;});
+const rvs=[...document.querySelectorAll('#sunk .rv')];
+function reveal_(vh){let prevTop=null,idx=0;
+  for(const el of rvs){const t=el.getBoundingClientRect().top;idx=prevTop!==null&&Math.abs(t-prevTop)<4?idx+1:0;prevTop=t;
+    const p=cl((vh*.92-t)/(vh*.34)-idx*.14),k=Math.round(p*16);el.style.setProperty('--rv',p.toFixed(3));
+    if(k>=16){if(el.dataset.m){delete el.dataset.m;el.style.maskImage=el.style.webkitMaskImage='';}}
+    else{el.dataset.m=1;el.style.maskImage=el.style.webkitMaskImage=RVT[k];}}}
+const sunk=document.getElementById('sunk');
+function onScroll(){const Y=scrollY,vh=innerHeight,sTop=story.offsetTop,sEnd=sTop+story.offsetHeight-vh,pTop=planets.offsetTop-vh*.15,
+  uTop=sunk.offsetTop,uEnd=uTop+sunk.offsetHeight,mid=uTop-vh*.5,dStart=uEnd-vh*1.4; // mid: 물이 다 차는 곳 · dStart: 우주로 어두워지기 시작
+  sunkP=cl((Y-(uTop-vh))/Math.max(1,sunk.offsetHeight));sunkV=cl((Y-(uTop-vh*1.4))/(vh*.9));
   // 세계관(붙박이): 0.07 → 0.59 · 플레이 방법 앞부분: 수면이 화면 위로 넘어감 · 그 뒤: 물속 깊이 0 → 1 (두 행성 화면에 닿을 때 우주)
   const L0=tall(innerWidth,vh)?.37:.07,L1=tall(innerWidth,vh)?.62:.59; // 휴대폰은 자막 판 바로 위(도시 발밑)에서 시작
   level=Y<sEnd?L0+(L1-L0)*cl((Y-sTop)/Math.max(1,sEnd-sTop)):L1+(1.09-L1)*cl((Y-sEnd)/Math.max(1,mid-sEnd));
-  {const k=cl((Y-mid)/Math.max(1,pTop-mid));depth=k*k*(3-2*k);}  // 부드럽게 시작하고 부드럽게 끝나게
+  {const k=cl((Y-dStart)/Math.max(1,pTop-dStart));depth=k*k*(3-2*k);}  // 부드럽게 시작하고 부드럽게 끝나게
   const arc=document.getElementById('archive');bgOn=Y>sTop-vh&&Y<arc.offsetTop+arc.offsetHeight;cvBg.style.visibility=bgOn?'visible':'hidden';
   const r=story.getBoundingClientRect();if(r.top<=vh*.05&&r.bottom>vh*.5)typeCap(storyCap);
+  reveal_(vh);
   if(reduce&&bgOn)bg(0);}
 addEventListener('scroll',onScroll,{passive:true});onScroll();bg(0);
 
