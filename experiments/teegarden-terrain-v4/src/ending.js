@@ -22,7 +22,7 @@ import { PLANET, restartQuery } from './planets/index.js';
 import { cameraTo, closeUp, drift, stopDrift } from './settlement.js';
 import { snapshot, drawCard, attachCard } from './shareCard.js';
 import { isArmed, isHiddenRoute, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
-import { setupBook } from './endingBook.js';
+import { setupBook, medal } from './endingBook.js';
 import { archiveConfig, sendToArchive, nickname } from './archive.js';
 import { instaConfig, postToInsta } from './instaPost.js';
 import { ICONS, iconOf } from './hexIcons.js';
@@ -542,7 +542,7 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
         <div class="ending-epilogue rv" style="--d:3.2s"><small>일주일 뒤</small><p>${esc(hidden ? HIDDEN.epilogue : STORY.epilogue[code])}</p></div>
       </div>
       <div class="ending-main">
-        <div class="ending-badges-box rv" style="--d:3.2s"><h3><button id="book-open">업적 도감 ▸</button>얻은 칭호 <b>${badges.length}</b></h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.4 + n * 0.45}s"><span class="eb-medal" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 2L37 12V32L20 42L3 32V12Z"/><path d="M20 9L31 15.5V28.5L20 35L9 28.5V15.5Z"/><path d="M20 14L22.6 19.6L28.5 20.2L24 24.2L25.3 30L20 27L14.7 30L16 24.2L11.5 20.2L17.4 19.6Z"/></svg></span><span class="eb-text"><b>${esc(title)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul></div>
+        <div class="ending-badges-box rv" style="--d:3.2s"><h3><button id="book-open">업적 도감 ▸</button>얻은 칭호 <b>${badges.length}</b></h3><ul class="ending-badges">${badges.map(([title, why], n) => `<li class="rv" style="--d:${3.4 + n * 0.45}s">${medal('star')}<span class="eb-text"><b>${esc(title)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul></div>
         <div class="ending-collect rv" style="--d:4.4s">
           <h3><button id="ending-log-open">▤ 설계 리포트</button>결말 모으기 <b>${seenCount} / 5</b></h3>
           <ul>${slots}</ul>
@@ -551,7 +551,7 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
       <div class="ending-actions" hidden>
         <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
-        <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
+        <div class="ending-more">
         <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 바로 공개 ▸</button>
         <a class="ending-space" id="archive-view" href="./archive/">아카이브 보기 ▸</a>
         <div class="ending-insta" hidden>
@@ -564,6 +564,7 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
             <button class="ending-space" type="button" id="ei-cancel" autofocus>취소</button>
             <button class="ending-space" type="button" id="ending-insta-post">공개 게시</button>
           </dialog>
+        </div>
         </div>
       </div>
     </div>`;
@@ -636,13 +637,15 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
     location.href = location.pathname + '?' + params;
   });
   root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
-  if (preview) {
-    root.querySelector('#ending-archive').remove();
-    root.querySelector('#ending-share').remove();
-    root.querySelector('#archive-view').remove();
-    root.querySelector('.ending-insta').remove();
-  } else {
-    root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
+  {
+    // 미리보기 엔딩에서도 단추는 똑같이 보이지만(2026-12-16 사용자 요청), 지어낸 기록이 공개되지 않게 보내기만 막는다
+    const blocked = button => {
+      if (!preview) return false;
+      const old = button.dataset.label ??= button.textContent;
+      button.textContent = '미리보기라 공개 안 돼요';
+      setTimeout(() => { button.textContent = old; }, 2000);
+      return true;
+    };
     const nick = nickname().trim().slice(0, 10);
     const insta = root.querySelector('.ending-insta');
     const previewBtn = insta.querySelector('#ending-insta-preview');
@@ -677,7 +680,7 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
       } finally { previewBtn.disabled = false; }
     };
     post.onclick = async () => {
-      if (!dialog.open || !cardBlob || post.disabled) return;
+      if (!dialog.open || !cardBlob || post.disabled || blocked(post)) return;
       post.disabled = cancel.disabled = previewBtn.disabled = true;
       post.textContent = '게시 중…';
       try {
@@ -697,8 +700,8 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
     };
     // 엔딩 아카이브 (2026-12-06 사용자 요청): 이번 판 기록을 공개 아카이브(우주의 결과 카드 은하)에 남긴다. 주소가 없으면 단추를 숨긴다
     const link = root.querySelector('#archive-view');
-    try { sessionStorage.removeItem('tidelocked.lastPNG'); } catch {}
-    makeCard({code,final,values:rv,lowest}).then(blob=>{
+    if (!preview) try { sessionStorage.removeItem('tidelocked.lastPNG'); } catch {}
+    if (!preview) makeCard({code,final,values:rv,lowest}).then(blob=>{
       if (!blob) throw Error();
       const reader=new FileReader();
       reader.onload=()=>{try { sessionStorage.setItem('tidelocked.lastPNG',reader.result); }
@@ -712,6 +715,7 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
       archiveBtn.hidden = false;
     });
     archiveBtn.addEventListener('click', async () => {
+      if (blocked(archiveBtn)) return;
       archiveBtn.disabled = true; archiveBtn.textContent = '기록 보내는 중…';
       try {
         const id = await sendToArchive({ selection, j, decorate: record => {
@@ -734,8 +738,8 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
   }, reducedMotion ? 0 : 5000);
 }
 
-// 결과 이미지 공유 (2026-12-01 사용자: 사람들끼리 결과를 공유할 수 있게, 사람이 나오게, 단순하게).
-// 카드는 src/shareCard.js 가 그린다 (결말 장면 사진 + 결말 · 제목 · 게이지). 휴대폰은 공유 창(카톡 · 인스타 등), 공유 창이 없으면 PNG 로 내려받는다
+// 결과 카드 (2026-12-01 사용자: 사람이 나오게, 단순하게). 아카이브 · 인스타 게시에 쓴다. '결과 이미지 공유' 단추는 2026-12-16 사용자 요청으로 뺐다.
+// 카드는 src/shareCard.js 가 그린다 (결말 장면 사진 + 결말 · 제목 · 게이지).
 // 카드에 짚어 줄 한 가지 (2026-12-13 사용자: 결말 카드가 다 비슷해 보인다): 1~4 는 원인이 된 선지. 5 는 한 줄 글에 기댄 것이 이미 있어 넣지 않는다
 function cardFocus(code) {
   const cause = story?.cause;
@@ -803,7 +807,7 @@ function makeCard(r, options) {
   return drawCard(cardOptions(r, options));
 }
 function cardOptions(r, { url = location.host + location.pathname, researcher = '' } = {}) {
-  // 같은 판에서 공유와 아카이브를 누르는 순서에 관계없이 같은 장면을 쓴다.
+  // 같은 판에서 인스타와 아카이브를 누르는 순서에 관계없이 같은 장면을 쓴다.
   const photo = story.cardPhoto ??= causePhoto(r.code);
   return { photo,
     planetName: PLANET.name ?? 'Teegarden', code: endingInfo(r.code), title: r.final.title, line: r.final.line,
@@ -811,23 +815,6 @@ function cardOptions(r, { url = location.host + location.pathname, researcher = 
     short: r.code === 'E2' && story?.j ? { key: story.key, value: Math.max(0, Math.round(story.j.M)), need: ACCEPT } : null,
   };
 }
-async function shareCard(button, r) {
-  const old = button.textContent;
-  button.textContent = '이미지 만드는 중…'; button.disabled = true;
-  const blob = await makeCard(r);
-  button.disabled = false; button.textContent = old;
-  if (!blob) return;
-  const file = new File([blob], `teegarden-ending-${r.code === 'EX' ? 'x' : ENDINGS[r.code].n}.png`, { type: 'image/png' });
-  const words = `${endingInfo(r.code).name} — ${r.final.title}`;
-  try {
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: words, text: `${words} · ${location.origin + location.pathname}` }); return; }
-  } catch (error) { if (error?.name === 'AbortError') return; }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  button.textContent = '이미지를 저장했어요'; setTimeout(() => { button.textContent = old; }, 2400);
-}
-
 function cardInfo(r) {
   return {
     planetName: PLANET.name ?? 'Teegarden', code: endingInfo(r.code), title: r.final.title, line: r.final.line,
