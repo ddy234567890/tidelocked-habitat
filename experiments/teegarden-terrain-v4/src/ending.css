@@ -358,6 +358,8 @@ body[data-shot="balance"] .ec-gauge.key strong { color: #ffd787; }
 .ending-more {flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .ending-more > .ending-space,.ending-insta > .ending-space {font-size:13px;line-height:20px;padding:6px 13px;background:rgba(3,8,26,.55);border-color:#1E4FB0;color:#8FC1FF;box-shadow:none}
 .ending-more > .ending-space:is(:hover,:focus-visible),.ending-insta > .ending-space:is(:hover,:focus-visible) {background:#1450D8;color:#DCE6FF}
+/* 좁은 창에서는 오른쪽 아래 BGM 단추에 가리지 않게 가운데로 */
+@media (max-width:1180px) {.ending-more {justify-content:center}}
 /* 아카이브 보기는 옅은 하늘색 채움, 바로 공개는 그 옆에 작은 밑줄 글자만 (2026-12-16 사용자 요청) */
 .ending-more {align-items:center}
 .ending-more > #archive-view {background:#7bb2e9;border-color:#7bb2e9;color:#041638;text-shadow:none}
