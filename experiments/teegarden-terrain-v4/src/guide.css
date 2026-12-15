@@ -17,17 +17,6 @@
 .guide-skip:hover{color:var(--hover)}
 .guide-next{border:2px solid var(--deep);background:var(--head);color:var(--hi);padding:6px 14px}
 .guide-next:hover{border-color:var(--edge)}
-.guide-list{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
-.guide-list li{position:relative;padding-left:14px;color:var(--hi);line-height:1.5}
-.guide-list li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;background:var(--edge)}
-.guide-list:empty{display:none}
-/* 확대 버튼 장: 버튼 둘레 테두리가 크림색으로 깜빡인다. 다른 곳을 누르면 테두리가 한 번 크게 튄다 */
-.guide-pressing .guide-spot{border:3px solid var(--cream);animation:guide-blink .9s steps(1,end) infinite}
-.guide-pressing .guide-spot.guide-nudge{animation:guide-blink .9s steps(1,end) infinite,guide-nudge .5s ease-out 2}
-@keyframes guide-blink{
- 0%{border-color:var(--cream);box-shadow:0 0 0 9999px rgba(2,4,12,.78),0 0 18px rgba(232,223,200,.9)}
- 50%{border-color:transparent;box-shadow:0 0 0 9999px rgba(2,4,12,.78)}}
-@keyframes guide-nudge{50%{transform:scale(1.5)}}
 /* 큰 창을 보여 주는 장: 넓은 화면에서는 큰 창이 왼쪽으로 비켜 서서 안내 카드가 오른쪽 옆에 선다 */
 @media (min-width:1101px){.guide-modal .data-modal,.guide-modal .crew-modal{padding-right:384px}}
 @media not all {.guide-pressing .guide-spot{animation:none}.guide-spot,.guide-card{transition:none}.guide-card.guide-in .guide-body{animation:none}}
@@ -40,9 +29,19 @@
 /* 2026-12-15 사용자: '안내 건너뛰기'가 너무 눈에 띄어 걱정 → 작고 흐리게 (마우스를 올리면 보인다) */
 .guide-skip{font-size:11px!important;color:var(--mid)!important;opacity:.45;text-decoration:none!important}
 .guide-skip:hover,.guide-skip:focus-visible{opacity:.9}
-/* 직접 해 보는 장: 눌러야 할 육각형이 크림색으로 반짝인다. 그동안 결정 버튼은 눌리지 않는다 (튜토리얼에서 결정까지 해 버리지 않게) */
+/* 직접 해 보는 장: 눌러야 할 육각형이 크림색으로 반짝인다. 확정은 실제 결정 버튼으로만 한다 */
 body.guide-acting .hb-node.can .outer{animation:guide-hex 1s ease-in-out infinite}
 body.guide-acting .hb-node.can .glow{animation:guide-hex-glow 1s ease-in-out infinite}
 @keyframes guide-hex{0%,100%{stroke:#F2EBDB;stroke-width:3}50%{stroke:#3D8BFF;stroke-width:2}}
 @keyframes guide-hex-glow{0%,100%{opacity:.9;fill:rgba(242,235,219,.35)}50%{opacity:.2}}
-body.guide-acting .hb-decide{pointer-events:none;opacity:.45}
+body.guide-ready .hb-decide{outline:2px solid var(--cream);outline-offset:4px;filter:drop-shadow(0 0 9px var(--edge))}
+.guide-say{color:var(--hi);line-height:1.65}
+.guide-card{max-height:calc(100vh - 24px);overflow:auto}
+.guide-person{position:fixed;transform:translate(-50%,-50%);width:42px;height:42px;pointer-events:auto;
+ border:2px solid var(--cream);border-radius:50%;background:transparent;box-shadow:0 0 12px var(--edge);cursor:var(--cur-pointer)}
+.guide-person::before{content:'▼';position:absolute;bottom:100%;left:50%;transform:translateX(-50%);color:var(--cream);text-shadow:0 1px 4px #000}
+.guide-person:focus-visible{outline:3px solid var(--edge)}
+.guide:focus{outline:none}
+.guide.guide-doing .guide-card{background:rgba(3,8,26,.96)!important}
+body .guide-target{outline:2px solid var(--cream)!important;outline-offset:2px;box-shadow:0 0 12px var(--edge)}
+@media(max-width:1100px){.guide-modal .crew-modal{padding-right:min(36vw,370px)}.guide-modal .guide-card{width:min(32vw,340px)}}
