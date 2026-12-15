@@ -65,7 +65,7 @@
             "rotation": 20
           },
           {
-            "asset": "ice-crystal",
+            "asset": "ice-crystal", "ground": "own",
             "offset": [
               -0.4,
               -1.2
@@ -172,7 +172,7 @@
               0
             ],
             "scale": 0.6,
-            "lift": 0.75
+            "lift": 0.75, "stack": true
           }
         ]
       },
@@ -200,7 +200,7 @@
               0,
               0
             ],
-            "lift": 0.62,
+            "lift": 0.62, "stack": true,
             "rotation": 25
           },
           {

@@ -93,10 +93,10 @@
               -0.6,
               0
             ],
-            "lift": 0.3
+            "lift": 0.68, "stack": true
           },
           {
-            "asset": "cold-geodome",
+            "asset": "cold-geodome", "ground": "own",
             "offset": [
               2.2,
               -0.6
@@ -104,13 +104,12 @@
             "scale": 0.4
           },
           {
-            "asset": "cold-geodome",
+            "asset": "cold-geodome", "ground": "own",
             "offset": [
               2,
               1.3
             ],
-            "scale": 0.34,
-            "rotation": 30
+            "scale": 0.34
           }
         ]
       },
@@ -130,18 +129,18 @@
               -0.6,
               0
             ],
-            "lift": 0.3,
+            "lift": 0.68, "stack": true,
             "scale": 0.8
           },
           {
-            "asset": "tent-small",
+            "asset": "tent-small", "ground": "own",
             "offset": [
               1.5,
               -0.6
             ]
           },
           {
-            "asset": "tent-small",
+            "asset": "tent-small", "ground": "own",
             "offset": [
               1.6,
               0.8

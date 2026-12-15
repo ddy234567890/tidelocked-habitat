@@ -184,15 +184,17 @@
           },
           {
             "asset": "cold-pipeloop",
+            "scale": 0.9,
             "position": [
-              1.1,
+              1,
               0.2
             ]
           },
           {
             "asset": "cold-pipeloop",
+            "scale": 0.9,
             "position": [
-              4,
+              3.95,
               0.2
             ]
           }
