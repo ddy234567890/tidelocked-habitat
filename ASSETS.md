@@ -282,6 +282,7 @@
 | 「Ending V2 03 Borrowed Time」 (1분) → bgm-ending-3.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-12, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 결말 3 시한부 정착: 엔딩이 시작되고 플레이 곡이 3초 동안 줄어든 뒤 한 번 (src/ending.js → src/bgm.js) |
 | 「Ending V2 04 Fragile Habitat」 (1분) → bgm-ending-4.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-12, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 결말 4 취약한 정착: 엔딩이 시작되고 플레이 곡이 3초 동안 줄어든 뒤 한 번 (src/ending.js → src/bgm.js) |
 | 「Ending V2 05 First Village」 (1분) → bgm-ending-5.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-12, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 결말 5 안정적 이주: 엔딩이 시작되고 플레이 곡이 3초 동안 줄어든 뒤 한 번 (src/ending.js → src/bgm.js) |
+| 「Hidden Ending The Extra Name」 (1분) → bgm-ending-hidden.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-15, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 히든 결말(EX): 엔딩이 시작되면 플레이 곡 대신 한 번 (src/ending.js → src/bgm.js) |
 | 효과음 「Holo Confirm True Echo Subtle」 (1.3초) → sfx-confirm.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 선택지 육각형 버튼과 확정 버튼을 마우스로 클릭할 때 (src/hexBoard.js → src/bgm.js 의 sfx.confirm) |
 | 효과음 「Tidelocked 02 Holo Ping」 (0.3초) → sfx-ping.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 육각형·확정 버튼 말고 모든 클릭 (빈 곳 포함, 드래그 제외) (src/bgm.js) |
 | 타자 소리 「Keyboard Single Click Fixed」 (0.3초) → sfx-type.mp3 | 팀이 ChatGPT로 만든 음원 (2026-12-02, 사운드 담당) | 팀 자료 (ChatGPT 생성, OpenAI 이용 약관을 따름) | 접속 화면 이름 칸에서 키 하나에 한 번 (src/bgm.js) |

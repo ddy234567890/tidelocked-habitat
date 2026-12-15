@@ -29,6 +29,8 @@ const TRACKS = {
   E3: { src: 'web/bgm-ending-3.mp3', volume: 0.35, loop: false },
   E4: { src: 'web/bgm-ending-4.mp3', volume: 0.26, loop: false },
   E5: { src: 'web/bgm-ending-5.mp3', volume: 0.21, loop: false },
+  //    EX 히든 결말 「Hidden Ending The Extra Name」 (2026-12-15 사용자 요청, 1분). 원본 -14.1 → 0.25 로 다른 엔딩 곡과 같은 약 -26
+  EX: { src: 'web/bgm-ending-hidden.mp3', volume: 0.25, loop: false },
 };
 // 엔딩 곡을 준비한 뒤 기존 곡과 겹쳐 전환한다.
 const ENDING_IN = 2;
@@ -215,7 +217,7 @@ function ending(code) {
 }
 async function startEndingTrack() {
   if (endingTrack) return;
-  // 전용 EX 음원이 없어 Last Breath를 사용한다.
+  // 결말마다 전용 곡 (EX 히든 결말도 2026-12-15 부터 전용 곡). 모르는 결말 번호면 Last Breath
   const info = TRACKS[endingCode] ?? TRACKS.E1;
   endingTrack = makeTrack(info);
   button.hidden = false;
