@@ -20,18 +20,18 @@ function drawStars(canvas) {
     const x = Math.floor(random() * canvas.width);
     const y = Math.floor(random() * canvas.height);
     const brightness = random();
-    context.fillStyle = brightness > .96 ? '#b3c5faab' : brightness > .76 ? '#7f9cd885' : '#546caa4d';
+    context.fillStyle = brightness > .96 ? '#dce3f2ab' : brightness > .76 ? '#7fa2fa85' : '#3f55f24d';
     context.fillRect(x, y, 1, 1);
     if (brightness > .97) {
-      context.fillStyle = '#7890c642';
+      context.fillStyle = '#7fa2fa42';
       context.fillRect(x + 1, y, 1, 1);
     }
   }
 }
 
 // 두 잉크의 면적 비율로만 밝기를 표현한다. 같은 위치는 항상 같은 픽셀이다.
-const DARK = [5, 7, 20];
-const LIGHT = [173, 185, 225];
+const DARK = [0, 0, 8];
+const LIGHT = [63, 85, 242];
 function grain(x, z) {
   let n = Math.imul(x, 374761393) + Math.imul(z, 668265263);
   n = Math.imul(n ^ (n >>> 13), 1274126177);
