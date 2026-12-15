@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-spark="pixel">
+<html lang="ko">
 <head><script>/* 2026-12-15 사용자 요청: 불특정 다수가 하는 게임이라 컴퓨터의 "움직임 줄이기(애니메이션 효과 끔)" 설정과 상관없이 모두 같은 연출을 본다 */(function(m){if(!m)return;window.matchMedia=function(q){return /prefers-reduced-motion/.test(q)?m.call(window,/:\s*reduce\s*\)/.test(q)?"not all":"all"):m.call(window,q)}})(window.matchMedia);</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -736,7 +736,11 @@ io.observe(stage);
 const seen=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;seen.disconnect();stage.classList.add('sig');
   setTimeout(()=>{api?.flap?.();api?.setMood?.('happy',3);},1500);},{threshold:.55});
 seen.observe(stage);
-stage.addEventListener('click',()=>api?.react?.());
+// 게임과 같이: 4초 안에 5번 넘게 누르면 주의(느낌표) 표시 (oriHolo.js poke). 1.2초 넘게 꾹 누르고 있어도 주의
+stage.addEventListener('click',()=>{if(!held)api?.poke?.();held=false;});
+let holdT=0,held=false;
+stage.addEventListener('pointerdown',()=>{held=false;clearTimeout(holdT);holdT=setTimeout(()=>{held=true;api?.warn?.();},1200);});
+for(const ev of ['pointerup','pointerleave','pointercancel'])stage.addEventListener(ev,()=>clearTimeout(holdT));
 </script>
 </body>
 </html>
