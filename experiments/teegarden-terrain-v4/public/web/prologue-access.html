@@ -785,7 +785,7 @@ function buildMarks(){const box=$('#marks');box.innerHTML='';
     hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
     [hit,lab].forEach(x=>{x.addEventListener('pointerdown',e=>e.stopPropagation());
       x.addEventListener('pointerenter',()=>hoverCard(o));x.addEventListener('pointerleave',hideSoon);});
-    box.appendChild(el);o.el=el;o.hit=hit;o.lab=lab;
+    el.style.opacity=0;box.appendChild(el);void el.offsetWidth;o.el=el;o.hit=hit;o.lab=lab; // 투명에서 시작해 서서히 나타난다
     // 화면 밖 목적지: 글자 대신 그 방향 화면 가장자리에서 푸른 빛이 번진다 (2026-12-02 사용자 요청)
     if(o.dest){const g=document.createElement('div');g.className='dirglow'+(o.goal?' goal':'');g.setAttribute('aria-hidden','true');
       g.innerHTML='<i class="gl"></i><i class="bm"></i><b class="hz" role="button" tabindex="-1" aria-label="'+o.ko+' 쪽으로 보기"></b>';
@@ -875,24 +875,25 @@ function askGo(sc,opener,yes){
 /* ───────── 8. 이동 ───────── */
 /* 2026-12-01 티가든 계 전경: 티가든 별로 이동하면 b 로 바로 붙지 않고, b · c 두 행성이 한 화면에 다 보이는 자리에서 멈춘다 (b 좌표계 그대로) */
 const OV=(()=>{let n=norm(cross(cFromB,[0,1,0]));if(dot(n,TEEG_L)<0)n=mul(n,-1);return {ctr:mul(cFromB,.5),dir:norm(add(n,[0,.3,0])),dist:11};})();
-function approach(k){ // 전경에서 b 로 다가가기 (c 는 travel 의 b↔c 이동을 쓴다)
+function approach(k){ // 전경에서 b 로 다가가기 (c 는 travel 로 가되, 카메라는 여기와 같은 방식으로 흐른다 — stepGlide 의 ov)
   endGuide();
   if(k!==st.scene)return travel(k);
   if(!st.ov||st.travel)return;st.ov=false;openInfo(false);setHint('드래그: 시점 회전 · 휠: 거리 조절');animCam(SCN[k].home,DHOME,1900);st.anim.c0=[...st.ctr];st.anim.c1=[0,0,0];
   st.sel=null;renderInfo();setTimeout(autoCard,2000);}
 function travel(to,ov){
-  if(st.phase!=='explore'||st.travel||st.story||to===st.scene)return;endGuide();st.ov=false;setHint('드래그: 시점 회전 · 휠: 거리 조절');
+  if(st.phase!=='explore'||st.travel||st.story||to===st.scene)return;endGuide();const fromOv=st.ov;st.ov=false;setHint('드래그: 시점 회전 · 휠: 거리 조절');
   const a=SCN[st.scene],b=SCN[to],far=!a.type||!b.type;
   const dir=far?(a.type?norm(mul(Tpos,-1)):dT):norm(a.sph[1].p);
   if(RM){setScene(to);const h=ypOf(b.home);st.yaw=h.yaw;st.pitch=h.pitch;st.dist=DHOME;return;}
   st.sel=null;st.anim=null;stopTour();
   // 지구 ↔ 티가든(far)은 처음 2.2초 동안 방향만 돌리고, 빨려 들어가는 구간(u .35~.7, 가장 셀 때 약 3.4초)에서 바람이 불어야 한다 (2026-12-05 사용자 요청: 소리가 먼저 끝나 그 화면엔 소리가 없었다)
   //  → 0.34 지점에 튼다. 긴 이동 소리(0.75배, 약 2.7초)의 센 부분이 2.6~4.1초에 와서 빨려 드는 화면과 겹친다
-  if(far)setTimeout(()=>{if(st.travel&&st.travel.far)whoosh(6400);},6400*.34);else whoosh(3800);
+  if(far)setTimeout(()=>{if(st.travel&&st.travel.far)whoosh(6400);},6400*.34);else whoosh(fromOv?2600:3800);
   if(!far){ // 같은 항성계(b↔c): 빨려 들어가는 효과 없이 한 화면에서 물러났다가 다음 행성으로 부드럽게 다가간다
-    st.travel={glide:true,from:st.scene,to,t:performance.now(),dur:3800,y0:st.yaw,p0:st.pitch,d0:st.dist,c0:[...st.ctr],c1:a.sph[1].p,o0:orbit(st.yaw,st.pitch)};
+    st.travel={glide:true,ov:fromOv,from:st.scene,to,t:performance.now(),dur:fromOv?2600:3800,s0:st.ship,r0:a.sph.map(o=>o.r),y0:st.yaw,p0:st.pitch,d0:st.dist,c0:[...st.ctr],c1:a.sph[1].p,o0:orbit(st.yaw,st.pitch)};
     openInfo(false);$$('.stop').forEach(s=>s.disabled=true);
-    $('#warp').textContent=a.ko+' → '+b.ko;$('#warp').classList.add('on');return;}
+    if(fromOv){$('#vEn').textContent=b.en;$('#vKo').textContent=b.ko;} // 전경에서는 출발 행성이 없으니 'b → c' 글자 없이 바로 c 이름으로
+    else{$('#warp').textContent=a.ko+' → '+b.ko;$('#warp').classList.add('on');}return;}
   st.travel={from:st.scene,to,ov:!!ov,c0:[...st.ctr],t:performance.now(),dur:far?6400:4200,dir,far,sw:false,
     y0:st.yaw,p0:st.pitch,d0:st.dist,tg:ypOf(norm(add(dir,[0,.35,0])))};
   st.travel.tg.yaw=st.yaw+Math.atan2(Math.sin(st.travel.tg.yaw-st.yaw),Math.cos(st.travel.tg.yaw-st.yaw));
@@ -906,17 +907,26 @@ $('#infoBtn').addEventListener('pointerleave',hideSoon);
 $('#logout').onclick=()=>{st.phase='idle';enterLogin();};
 const ease=(a,b,k)=>a+(b-a)*k, eio=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
 function stepGlide(now){ // b↔c: 출발 행성 둘레에서 살짝 물러나며 다음 행성 쪽으로 몸을 돌리고, 그 행성을 보며 곧장 다가간다 (출발 행성 좌표)
-  const tr=st.travel,u=clamp((now-tr.t)/tr.dur,0,1),e=eio(u),b=SCN[tr.to],sph=SCN[tr.from].sph,C=tr.c1;
+  const tr=st.travel,u=clamp((now-tr.t)/tr.dur,0,1),e=tr.ov?u*u*u*(u*(u*6-15)+10):eio(u),b=SCN[tr.to],sph=SCN[tr.from].sph,C=tr.c1;
+  const h=ypOf(b.home);
+  if(tr.ov){ // 전경 → c (2026-12-16 사용자 요청: 끊기지 않게): 보고 있던 가운데에서 그대로 c 로 시선 · 거리 · 방향이 함께 흐른다.
+    // 전에는 첫 순간 시선이 두 행성 가운데에서 b 중심으로 튀었다
+    st.look=null;st.ctr=add(tr.c0,mul(sub(C,tr.c0),e));
+    st.yaw=tr.y0+Math.atan2(Math.sin(h.yaw-tr.y0),Math.cos(h.yaw-tr.y0))*e;st.pitch=ease(tr.p0,h.pitch,e);
+    st.dist=Math.exp(ease(Math.log(tr.d0),Math.log(DHOME),e));
+  }else{
   const start=add(tr.c0,mul(tr.o0,tr.d0)),end=add(C,mul(b.home,DHOME)),side=norm(add(tr.o0,b.home));
-  let cam=add(add(start,mul(sub(end,start),e)),mul(side,3.2*Math.sin(Math.PI*u))); // 가운데쯤 옆으로 비켜 두 행성이 함께 보인다
+  let cam=add(add(start,mul(sub(end,start),e)),mul(side,3.2*Math.pow(Math.sin(Math.PI*u),2))); // 가운데쯤 옆으로 비켜 두 행성이 함께 보인다
   for(const o of sph){const v=sub(cam,o.p),l=len(v);if(l<o.r*1.6)cam=add(o.p,mul(norm(v),o.r*1.6));} // 행성 속을 지나가지 않게
   const aim=mul(C,eio(clamp(u/.45,0,1))); // 처음엔 출발 행성을 보다가 다음 행성으로 시선을 옮긴다
   st.look=norm(sub(aim,cam));
-  const h=ypOf(b.home);st.yaw=h.yaw;st.pitch=h.pitch;st.dist=DHOME;st.ctr=sub(cam,mul(b.home,DHOME));
+  st.yaw=h.yaw;st.pitch=h.pitch;st.dist=DHOME;st.ctr=sub(cam,mul(b.home,DHOME));}
+  // 두 좌표계에서 행성 크기가 조금 다르다 → 도착할 때 크기가 튀지 않게 가는 동안 맞춰 간다 (끝나면 되돌린다)
+  sph[0].r=ease(tr.r0[0],b.sph[1].r,e);sph[1].r=ease(tr.r0[1],b.sph[0].r,e);
   st.sunR=ease(SCN[tr.from].sunR,b.sunR,e);
-  st.ship=ease(SCN[tr.from].pos,b.pos,e);
+  st.ship=ease(tr.s0,b.pos,e);
   if(u>.82)$('#warp').classList.remove('on');
-  if(u>=1){setScene(tr.to);st.ctr=[0,0,0];st.sunR=null;st.travel=null;st.look=null;$$('.stop').forEach(s=>s.disabled=false);
+  if(u>=1){sph.forEach((o,i)=>o.r=tr.r0[i]);setScene(tr.to);st.ctr=[0,0,0];st.sunR=null;st.travel=null;st.look=null;st.drift=0;st.lastIn=now;$$('.stop').forEach(s=>s.disabled=false);
     setTimeout(autoCard,300);}
   return [0,1];}
 function stepTravel(now){
@@ -1009,7 +1019,7 @@ function frame(now){
   else if(st.tour){const a=st.tour,u=clamp((now-a.t)/a.dur,0,1),e=eio(u);
     st.yaw=a.y0-e*Math.PI*.7;st.pitch=clamp(a.p0+Math.sin(u*Math.PI*2)*Math.sin(u*Math.PI)*.15,-1.35,1.35);st.dist=DHOME*(1-.08*Math.pow(Math.sin(u*Math.PI),2));
     if(u>=1){st.tour=null;setHint('드래그: 시점 회전 · 휠: 거리 조절');}}
-  else{st.ship=st.ov?92:SCN[st.scene].pos; // 전경: 배는 b 와 c 사이
+  else{const berth=st.ov?92:SCN[st.scene].pos;st.ship=RM||Math.abs(berth-st.ship)<.02?berth:ease(st.ship,berth,1-Math.pow(.05,dt)); // 전경: 배는 b 와 c 사이. 자리가 바뀌면 미끄러지듯 옮겨 간다
     if(st.anim){const a=st.anim,u=clamp((now-a.t)/a.dur,0,1),e=eio(u);st.yaw=ease(a.y0,a.y1,e);st.pitch=ease(a.p0,a.p1,e);
       if(a.c1)st.ctr=add(a.c0,mul(sub(a.c1,a.c0),e));
       st.dist=Math.exp(ease(Math.log(a.d0),Math.log(a.d1),e));if(u>=1)st.anim=null;}
