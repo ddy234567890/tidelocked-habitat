@@ -19,10 +19,12 @@ export function nickname() {
 }
 
 /** 기록을 보내고 아카이브에서 그 카드를 여는 id 를 돌려준다. 실패하면 오류를 던진다 */
-export async function sendToArchive({ selection, j }) {
+export async function sendToArchive({ selection, j, decorate }) {
   const c = await archiveConfig();
   if (!c?.endpoint) throw new Error('no-endpoint');
   const rec = archiveRecord({ selection, j, nick: nickname() });
+  // 장면 캡처가 불가능해도 선택 기록은 보낸다.
+  try { decorate?.(rec); } catch { /* 기본 기록 사용 */ }
   const body = JSON.stringify(rec);
   // text/plain 으로 보내면 브라우저가 사전 확인 요청 없이 바로 보낸다 (Apps Script 웹 앱이 받을 수 있는 방식)
   try {

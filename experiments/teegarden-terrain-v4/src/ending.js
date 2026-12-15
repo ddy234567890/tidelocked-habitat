@@ -20,7 +20,7 @@ import { ENDINGS, ACCEPT } from './endingJudge.js';
 import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
 import { cameraTo, closeUp, drift, stopDrift } from './settlement.js';
-import { snapshot, drawCard } from './shareCard.js';
+import { snapshot, drawCard, attachCard } from './shareCard.js';
 import { isArmed, isGuest, HIDDEN } from './hiddenSignal.js'; // 히든 결말 (2026-12-12): 게스트가 기지 아래 신호에 응답했으면 결말 1~5 대신
 import { archiveConfig, sendToArchive, nickname } from './archive.js';
 import { instaConfig, postToInsta } from './instaPost.js';
@@ -669,7 +669,9 @@ async function showEnding({ start, failed = null, selection = window.gameEvents?
     archiveBtn.addEventListener('click', async () => {
       archiveBtn.disabled = true; archiveBtn.textContent = '기록 보내는 중…';
       try {
-        const id = await sendToArchive({ selection, j });
+        const id = await sendToArchive({ selection, j, decorate: record => {
+          attachCard(record, cardOptions({ code, final, values: story.report.values, lowest }), ICONS);
+        } });
         const link = document.createElement('a');
         link.className = 'ending-space ending-archive'; link.href = './archive/#' + id; link.target = '_blank'; link.rel = 'noopener';
         link.textContent = '아카이브에서 내 카드 보기 ▸';
@@ -752,12 +754,15 @@ function causePhoto(code) {
   if (!step || !selection) return null;
   return shot(targetLayers(step.id, selection), stage) ?? null;
 }
-function makeCard(r, { url = location.host + location.pathname, researcher = '' } = {}) {
-  return drawCard({ photo: causePhoto(r.code),
+function makeCard(r, options) {
+  return drawCard(cardOptions(r, options));
+}
+function cardOptions(r, { url = location.host + location.pathname, researcher = '' } = {}) {
+  return { photo: causePhoto(r.code),
     planetName: PLANET.name ?? 'Teegarden', code: endingInfo(r.code), title: r.final.title, line: r.final.line,
     values: r.values, labels: GAUGE_LABELS, keys: GAUGE_KEYS, lowest: r.lowest, url, researcher, focus: cardFocus(r.code), empty: r.code === 'E1' || r.code === 'E3' ? story?.key : null,
     short: r.code === 'E2' && story?.j ? { key: story.key, value: Math.max(0, Math.round(story.j.M)), need: ACCEPT } : null,
-  });
+  };
 }
 async function shareCard(button, r) {
   const old = button.textContent;

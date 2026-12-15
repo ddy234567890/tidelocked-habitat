@@ -52,9 +52,15 @@ function cover(g, img, x, y, w, h, focusY = 0.5, zoom = 1) {
  * r: { planetName, code: { n, name }, title, line, values, labels, keys, lowest, url, researcher?, focus?: { icon (SVG 조각), text }, photo? (canvas), empty? (바닥난 게이지 키, 결말 1 · 3), short? { key, value, need } (결말 2) }
  */
 export async function drawCard(r) {
+  const c = await renderCard(r);
+  return new Promise(resolve => c.toBlob(resolve, 'image/png'));
+}
+
+export async function renderCard(r, width = 1080) {
   const W = 1080, H = 1350, M = 80, c = document.createElement('canvas');
-  c.width = W; c.height = H;
+  c.width = width; c.height = width * H / W;
   const g = c.getContext('2d'), font = getComputedStyle(document.body).fontFamily;
+  g.scale(width / W, width / W);
   const look = LOOK[r.code.n] ?? LOOK[4];
   try { await document.fonts.ready; } catch { /* 기본 글꼴 */ }
   const text = (str, x, y, size, color, align = 'left') => {
@@ -181,5 +187,40 @@ export async function drawCard(r) {
   // 인스타 카드: 주소 대신 연구원 이름을 또렷하게 (2026-12-13)
   if (r.researcher) text(`${r.researcher} 연구원의 탐사기록`, M, H - 72, 26, C.hi);
   else text(r.url, M, H - 72, 16, C.sub);
-  return new Promise(resolve => c.toBlob(resolve, 'image/png'));
+  return c;
+}
+
+// 시트의 20,000자 제한 안에서 장면만 압축한다. 글자와 수치는 열 때 다시 그린다.
+export function attachCard(record, r, icons) {
+  const { title, line, values, lowest, empty, short, focus } = r;
+  const icon = focus && Object.keys(icons).find(k => icons[k] === focus.icon);
+  record.card = { title, line, values, lowest, empty, short, focus: focus && { text: focus.text, icon } };
+  const budget = 19950 - JSON.stringify(record).length;
+  if (budget < 0) { delete record.card; return; }
+  const photo = r.photo ?? shot;
+  if (!photo) return;
+  const c = document.createElement('canvas');
+  for (const width of [648, 432, 270, 162]) {
+    c.width = width; c.height = Math.round(width * 860 / 1080);
+    cover(c.getContext('2d'), photo, 0, 0, width, c.height,
+      r.photo ? 0.5 : 0.55, r.photo ? 1 : LOOK[r.code.n].zoom);
+    const image = c.toDataURL('image/webp', 0.68);
+    if (image.length < budget) { record.card.image = image; break; }
+  }
+}
+
+export function archiveCardData(path, fallback, icons = {}) {
+  const n = /^E[1-5]$/.test(path.code) ? Number(path.code[1]) : [0, 1, 3, 4, 5][path.end];
+  const code = { n, name: ['', '생존 실패', '수용 준비 미달', '시한부 정착', '취약한 정착', '안정적 이주'][n] };
+  const labels = { air: '공기', water: '물', food: '식량', power: '전력' };
+  const card = path.card ?? {};
+  const keys = Object.keys(labels);
+  const complete = keys.every(k => Number.isFinite(card.values?.[k]));
+  return {
+    code, labels, keys: complete ? keys : [], values: card.values, lowest: card.lowest,
+    title: typeof card.title === 'string' ? card.title : fallback.title,
+    line: typeof card.line === 'string' ? card.line : fallback.line,
+    empty: card.empty ?? ([1, 3].includes(n) ? path.key : null), short: card.short,
+    focus: card.focus && { text: card.focus.text, icon: icons[card.focus.icon] },
+  };
 }

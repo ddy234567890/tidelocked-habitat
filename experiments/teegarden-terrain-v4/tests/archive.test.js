@@ -24,3 +24,14 @@ for (let n = 0; n < 40; n++) {
   assert.ok(r.rel.length <= 8 && r.rel.every(x => r.sel[x.f] && r.sel[x.t]));
 }
 console.log('archive ok');
+
+const { archiveCardData } = await import('../src/shareCard.js');
+const old = { code: 'E2', end: 1 };
+const fallback = { title: '궤도 위의 편지', line: '입주 날' };
+assert.equal(archiveCardData(old, fallback).code.n, 2);
+assert.deepEqual(archiveCardData(old, fallback).keys, []);
+const values = { air: 40, water: 31, food: 60, power: 80 };
+const restored = archiveCardData({ ...old, card: { title: '기록', line: '설명', values } }, fallback);
+assert.equal(restored.title, '기록');
+assert.deepEqual(restored.values, values);
+assert.equal(restored.keys.length, 4);
