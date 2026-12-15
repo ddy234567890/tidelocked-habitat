@@ -4,6 +4,17 @@
 // 색은 화면 토큰: 크림 #E8DFC8 · 하이라이트 #8FC1FF · 밝은 파랑 #D1E6FF. 움직임 줄이기 설정이면 아무것도 하지 않는다.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COLORS = ['232,223,200', '143,193,255', '209,230,255'];
+// 소개 홈페이지(<html data-spark="pixel">, 2026-12-15 사용자 요청): 별 대신 배경과 같은 픽셀 점 · 네모 테두리, 색도 배경 점 무늬의 파랑 단계로. 게임은 그대로 별
+const PIXEL = () => document.documentElement.dataset.spark === 'pixel';
+const PIX_COLORS = ['63,85,242', '127,162,250', '220,227,242'];
+const G = 3; // 소개 홈페이지 배경의 한 점 크기(px)
+function pixel(x, y, s, a, color, hollow) {
+  const n = s > 7 ? 3 : s > 5 ? 2 : 1, z = n * G, X = Math.round(x / G) * G - (z >> 1), Y = Math.round(y / G) * G - (z >> 1);
+  ctx.globalAlpha = a;
+  if (hollow && n > 1) { ctx.strokeStyle = `rgb(${color})`; ctx.lineWidth = 1; ctx.strokeRect(X + .5, Y + .5, z + G - 1, z + G - 1); }
+  else { ctx.fillStyle = `rgb(${color})`; ctx.fillRect(X, Y, z, z); }
+  ctx.globalAlpha = 1;
+}
 let canvas = null, ctx = null, raf = 0, last = 0;
 const sparks = [];
 
@@ -54,7 +65,8 @@ function frame(now) {
     } else { p.vy += 40 * dt; p.vx *= 0.97; p.vy *= 0.97; p.x += p.vx * dt; p.y += p.vy * dt; }
     const twinkle = 0.55 + 0.45 * Math.sin(p.t * p.tw + p.ph);
     const a = Math.min(1, p.t / 0.12) * (1 - k) ** 1.3 * twinkle;
-    star(p.x, p.y, p.s * (0.7 + 0.3 * twinkle), a, p.c, p.rot + p.t * p.spin);
+    if (PIXEL()) pixel(p.x, p.y, p.s, a > 0.35 ? a : a * 0.6, PIX_COLORS[p.ci ?? 0], p.hollow);
+    else star(p.x, p.y, p.s * (0.7 + 0.3 * twinkle), a, p.c, p.rot + p.t * p.spin);
   }
   if (sparks.length) raf = requestAnimationFrame(frame); else { raf = 0; ctx.clearRect(0, 0, canvas.width, canvas.height); }
 }
@@ -74,7 +86,7 @@ export function burst(host, strength = 1) {
   for (let i = 0; i < n; i++) {
     const ang = rnd(0, Math.PI * 2), sp = rnd(60, 170) * strength;
     sparks.push({ x: c.x + Math.cos(ang) * rad * rnd(0.6, 1), y: c.y + Math.sin(ang) * rad * rnd(0.5, 0.9), vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 40,
-      t: -rnd(0, 0.25), life: rnd(0.9, 1.6), s: rnd(5, 11), c: COLORS[i % 3], tw: rnd(10, 22), ph: rnd(0, 6), rot: rnd(0, 1), spin: rnd(-3, 3) });
+      t: -rnd(0, 0.25), life: rnd(0.9, 1.6), s: rnd(5, 11), c: COLORS[i % 3], ci: i % 3, hollow: i % 4 === 0, tw: rnd(10, 22), ph: rnd(0, 6), rot: rnd(0, 1), spin: rnd(-3, 3) });
   }
   start();
 }
@@ -89,7 +101,7 @@ export function trail(host, target) {
     const fly = rnd(0.55, 0.85);
     sparks.push({ x0: c.x + rnd(-14, 14), y0: c.y + rnd(-14, 14), x: c.x, y: c.y,
       to: { x: r.left + rnd(0, Math.min(r.width, 420)), y: r.top + r.height * rnd(0.15, 0.95) }, arc: rnd(30, 90), fly,
-      t: -i * 0.03, life: fly + rnd(0.6, 1.1), s: rnd(4, 8), c: COLORS[i % 3], tw: rnd(12, 24), ph: rnd(0, 6), rot: rnd(0, 1), spin: rnd(-2, 2) });
+      t: -i * 0.03, life: fly + rnd(0.6, 1.1), s: rnd(4, 8), c: COLORS[i % 3], ci: i % 3, hollow: i % 4 === 0, tw: rnd(12, 24), ph: rnd(0, 6), rot: rnd(0, 1), spin: rnd(-2, 2) });
   }
   start();
 }
