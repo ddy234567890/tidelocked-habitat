@@ -273,3 +273,35 @@ body.ending-mode #stage-ui .right-tools, body.ending-mode #local-nav, body.endin
 .ending-sub.typing::after { content: "▍"; margin-left: 2px; color: #8FC1FF; animation: ending-caret .6s steps(1) infinite; }
 @keyframes ending-caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ending-bars::before, .ending-bars::after { animation: none; } }
+
+/* 경보에서 복구로 넘어갈 때만 짧게 조도가 변한다. */
+body.ending-mode[data-shot^="shock"] #canvas-host { transition: filter .45s ease; filter: brightness(.61) saturate(.72); }
+body.ending-mode[data-shot="restore"] #canvas-host { transition: filter 1.8s ease; filter: brightness(1.08); }
+body.ending-mode[data-shot="watch"] #canvas-host { filter: brightness(.78) saturate(.85); }
+body.ending-mode[data-shot="balance"] #canvas-host { filter: brightness(.72); }
+body[data-shot="balance"] .ec-gauge.key strong { color: #ffd787; }
+
+.ending-clock { box-sizing: border-box; max-width: calc(100% - 32px); flex-wrap: wrap; justify-content: center; }
+@media (max-width: 1100px) {
+  .ec-gauges { flex-wrap: wrap; justify-content: center; gap: 5px; }
+  .ec-gauge i { width: 38px; }
+}
+
+.el-analysis { text-align: left; color: #DCE6FF; line-height: 1.6; word-break: keep-all; }
+.el-analysis h3 { color: #F2B84B; margin: 0 0 6px; font-size: 18px; }
+.el-analysis p { margin: 0 0 6px; font-size: 15px; }
+.el-analysis small { display: block; color: #94B7EB; font-size: 13px; }
+.el-analysis small + h3 { margin-top: 22px; }
+.el-analysis table { width: 100%; margin: 12px 0; border-collapse: collapse; text-align: right; font-size: 14px; }
+.el-analysis :is(th, td) { padding: 4px 6px; border-bottom: 1px solid #183363; }
+.el-analysis :is(th, td):first-child { text-align: left; }
+.el-analysis th { color: #8FC1FF; font-weight: normal; }
+.el-analysis .focus { color: #FFD787; background: #271F15; }
+.el-analysis select, .el-analysis output { display: block; box-sizing: border-box; width: 100%; padding: 9px; font: inherit; font-size: 14px; }
+.el-analysis select { margin-top: 10px; background: #081B44; color: #E8DFC8; border: 1px solid #548FFF; }
+.el-analysis output { white-space: pre-line; background: #06112B; color: #AFD3FF; }
+@media (max-width: 520px) {
+  .el-tab { padding: 7px 6px; letter-spacing: 0; }
+  .el-analysis { padding: 14px 12px; }
+  .el-analysis :is(th, td) { padding: 4px 2px; }
+}

@@ -1,4 +1,5 @@
 {
+  "stability": { "accept": 40, "margin": 46, "shock": 12, "endMin": 10 },
   "notes": {
     "demand": "입주 후 이주민이 매주 더 쓰는 양",
     "verify": "입주 후 4주 운영 검증. requires 가 맞는 항목만 쓴다. demandScale 은 처음 weeks 주 동안 demand 에 곱하고, add 는 4주 내내, demandAdd 는 demandScale 만큼 줄어들며, lowest 는 그 주에 가장 낮은 게이지에 더한다",
@@ -6,7 +7,7 @@
     "reinforce": "requires 가 맞으면 가장 나쁜 시험의 피해를 ease 만큼 덜어 준다",
     "strategies": "any 조건 중 하나라도 맞으면 text 를 안정적 이주 이야기에 쓴다. 하나도 안 맞으면 fallback"
   },
-  "demand": { "air": -8, "water": -13, "food": -15, "power": -12 },
+  "demand": { "air": -8, "water": -14, "food": -16, "power": -12 },
   "verify": [
     { "requires": { "arrive": ["M2"] }, "demandScale": 0.5, "weeks": 2, "add": { "food": -1, "power": -1 } },
     { "requires": { "reuse": ["R2"] }, "demandAdd": { "water": 2 } },

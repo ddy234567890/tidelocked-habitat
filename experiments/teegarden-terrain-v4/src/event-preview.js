@@ -67,6 +67,6 @@ if (ENDING_TRY[endingAsked]) {
   document.body.append(button);
   button.addEventListener('click', () => {
     button.hidden = true; closeBrief();
-    setTimeout(() => window.ending?.show(ENDING_TRY[endingAsked]), 3000);
+    setTimeout(() => window.ending?.show({ ...ENDING_TRY[endingAsked], preview: true }), 3000);
   });
 }

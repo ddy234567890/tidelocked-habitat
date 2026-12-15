@@ -591,7 +591,7 @@
       "label": "농장을 지을 곳을 골라 주세요",
       "choices": [
         {
-          "id": "G1",
+          "id": "G1", "faceStats": { "tempC": 1 },
           "label": "실내 LED 농장",
           "line": "날씨 걱정은 없지만 전기를 많이 써요.",
           "gain": "바깥 날씨와 상관없이 잘 자라요",
@@ -601,7 +601,7 @@
           ]
         },
         {
-          "id": "G2",
+          "id": "G2", "faceStats": { "activityMET": 0.25 },
           "label": "바깥 유리 온실",
           "line": "별빛으로 키우지만, 바깥 위험에 노출돼요.",
           "gain": "전등 전기는 덜 들어요",
@@ -671,7 +671,7 @@
           ]
         },
         {
-          "id": "C_staple",
+          "id": "C_staple", "faceStats": { "activityMET": 0.15 },
           "label": "감자·밀(주식)",
           "line": "오래 걸리지만 주식이 돼요.",
           "gain": "배를 든든하게 채워요",

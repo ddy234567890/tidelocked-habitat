@@ -32,7 +32,8 @@ export function envFor({ site, place, stats = {}, decided = {}, met = OUTSIDE_ME
   const outsideO2 = hud.outsideOxygen === null ? INDOOR.oxygenPct : hud.outsideOxygen ?? 14; // null: 바깥 공기를 정하지 않은 행성 (산소통으로 숨 쉰다)
   if (place !== 'home') return { tempC: outsideTemp, oxygenPct: outsideO2, activityMET: met };
   const add = key => INDOOR[key] + (stats[key] ?? 0);
-  return { tempC: add('tempC'), oxygenPct: decided.oxygen ? add('oxygenPct') : outsideO2, activityMET: add('activityMET') };
+  return { tempC: add('tempC'), oxygenPct: decided.oxygen ? add('oxygenPct') : outsideO2, activityMET: add('activityMET'),
+    ...(decided.oxygen && stats.pressureKPa ? { pressureKPa: 101.3 + stats.pressureKPa } : {}) };
 }
 
 /** 신체 상태 → 위험한지(쓰러질 만큼), 힘든지, 가장 큰 원인 */

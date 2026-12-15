@@ -1,3 +1,5 @@
+import { saveLesson } from './replay.js';
+import { endingGesture } from './crewGestures.js';
 // 엔딩 (2026-11-16 체험판 → 2026-11-23 결말 5개). 1~5주차는 가상 대원으로 준비하는 단계이고,
 // 5주차 마지막 단계(입주 방법 M1/M2)를 결정하면 진짜 이주민이 들어와 엔딩이 시작된다.
 // 결말은 src/endingJudge.js 가 팀 플레이테스트 기준(E1~E5)으로 정한다:
@@ -7,12 +9,14 @@
 //   아래에는 그날 장면이 자막으로 뜨고 기지에서 그 장면이 벌어진다(이주민 도착, 힘들어함·쓰러짐·부축, 고장, 깜빡임 등).
 //   마지막에는 카메라가 기지에서 조금 물러나고, 기지가 그 결말의 모습(밝음·빈 기지 등)으로 남은 채 오른쪽에 결말 칸이 뜬다. 그림은 없다.
 // 지난 선택은 '몇 주차에 골랐다'고 말하지 않고 결과로만 보여 준다(사용자: 브리핑 느낌은 재미없다). 말투는 담담한 기록체.
-// 이야기 문구는 src/planets/<행성>/ending-story.json. main.js 는 건드리지 않는다: 화면(DOM)에서 고른 선지·게이지를 읽고,
+// 이야기 문구는 src/planets/<행성>/ending-story.json. 선택 상태와 화면의 게이지를 읽고,
 //   사람은 window.people 과 peopleSim.js 의 Person.step 에 끼워 넣은 환경 덮어쓰기로만 움직인다 (엔딩 때만 켜진다).
 import { WEEKS } from './choices.js';
-import { effectsFor, GAUGE_KEYS, GAUGE_LABELS } from './gauges.js';
+import { GAUGE_KEYS, GAUGE_LABELS } from './gauges.js';
 import { Person, INDOOR } from './peopleSim.js';
-import { judge, ENDINGS, strategy, ACCEPT } from './endingJudge.js';
+import { planStory, buildHiddenStory } from './endingStory.js';
+export { buildHiddenStory };
+import { ENDINGS, ACCEPT } from './endingJudge.js';
 import { stressEase } from './events.js';
 import { PLANET, restartQuery } from './planets/index.js';
 import { cameraTo, closeUp, drift, stopDrift } from './settlement.js';
@@ -22,11 +26,11 @@ import { archiveConfig, sendToArchive, nickname } from './archive.js';
 import { instaConfig, postToInsta } from './instaPost.js';
 import { ICONS, iconOf } from './hexIcons.js';
 import { targetLayers } from './eventStage.js';
+import { renderAnalysis, previousRun } from './designReport.js';
 import './ending.css';
 
 const STORY = PLANET.story;
 
-const { leaveScene: SCENE, leaveMove: MOVE } = STORY; // 철수 장면 글
 // 바닥난 게이지에 따라 사람들이 겪는 환경 (peopleSim 의 envFor 결과를 덮어쓴다). 수치는 게임용 근사값.
 // 세기 1 이면 약 2초 뒤 힘들어하고 4~8초 사이에 저마다 다른 때 쓰러진다. 0.75 면 힘들어하기만 한다 (16초까지 확인)
 const HARDSHIP = {
@@ -41,28 +45,13 @@ if (PLANET.climate === 'cold') Object.assign(HARDSHIP, {
   water: env => ({ ...env, tempC: Math.min(env.tempC, -7) }),
   food: env => ({ ...env, tempC: Math.min(env.tempC, -7) }),
 });
-const ARRIVALS = { M1: 14, M2: 6, full: 14, elite: 8 };
 // 히든 결말은 결말 1~5 (ENDINGS, 판정·테스트가 쓰는 목록)에 넣지 않고 따로 둔다
 const HIDDEN_ENDING = { n: '?', name: HIDDEN?.name ?? '???' };
 const endingInfo = code => ENDINGS[code] ?? HIDDEN_ENDING;
 // 히든 결말 이름은 「초대받지 못한 ▒▒▒」 — 화면에서는 ▒▒▒ 가 아주 잠깐씩 진짜 말(hidden.reveal)로 비친다 (2026-12-13 사용자 요청, 모양은 hidden.css .hx-mask)
 const endingNameHtml = code => { const n = esc(endingInfo(code).name); return code === 'EX' && HIDDEN?.reveal ? n.replace('▒▒▒', `<span class="hx-mask" data-real="${esc(HIDDEN.reveal)}">▒▒▒</span>`) : n; };
 
-// 받침에 맞는 조사: 괄호 등 한글이 아닌 끝 글자는 건너뛰고 마지막 한글 글자로 정한다
-function particle(word, yes, no) {
-  const last = [...String(word)].reverse().find(ch => ch >= '가' && ch <= '힣');
-  return word + (last && (last.charCodeAt(0) - 0xAC00) % 28 ? yes : no);
-}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-// {g} {g이} {g은} {g을} {g였} {name}{이} 같은 자리를 채운다
-const PAIRS = { 이: ['이', '가'], 은: ['은', '는'], 을: ['을', '를'], 였: ['이었', '였'] };
-function fill(text, values) {
-  return String(text ?? '')
-    .replace(/\{(\w+)\}\{(이|은|을|였)\}/g, (_, k, p) => particle(values[k] ?? '', ...PAIRS[p]))
-    .replace(/\{(\w+?)(이|은|을|였)\}/g, (_, k, p) => particle(values[k] ?? '', ...PAIRS[p]))
-    .replace(/\{(\w+)\}/g, (_, k) => values[k] ?? '');
-}
-
 // 고른 선지 → { 단계id: 선지id }. 육각형 판에는 지금 주차만 있어서, 지난 주차는 왼쪽 칸 W1~W5 주차 요약
 // (단계 순서대로 선지 이름이 한 줄씩)을 하나씩 열어 읽는다. 다 읽으면 '현재' 탭으로 돌려놓는다
 function readSelection() {
@@ -89,139 +78,8 @@ function readGauges() {
   }
   return values;
 }
-const choiceOf = (stepId, selection) => WEEKS.flatMap(w => w.steps).find(s => s.id === stepId)?.choices?.find(c => c.id === selection[stepId]);
-// 그 게이지를 가장 많이 깎은 선지 (즉시 효과 + 매주 효과 × 남은 주)
-function causeFor(key, selection) {
-  let worst = null;
-  WEEKS.forEach(({ steps }, w) => steps.forEach(step => {
-    const id = selection[step.id]; if (!id) return;
-    const hit = effectsFor(id, selection).reduce((sum, e) => sum + (e.now?.[key] ?? 0) + (e.weekly?.[key] ?? 0) * (WEEKS.length - w), 0);
-    const choice = step.choices?.find(c => c.id === id);
-    if (hit < 0 && (!worst || hit < worst.hit)) worst = { hit, id, week: w + 1, label: choice?.label ?? id };
-  }));
-  return worst;
-}
-// 그 게이지를 깎은 선지가 하나도 없을 때(식량·공기): 그 게이지를 만드는 선지를 '넉넉히 못 채운 것'으로 짚는다
-const MAKER = { food: 'crop', air: 'oxygen', water: 'source', power: 'power' };
-function makerFor(key, selection) {
-  const stepId = MAKER[key], id = selection[stepId];
-  const week = WEEKS.findIndex(w => w.steps.some(s => s.id === stepId)) + 1;
-  return id ? { id, week, label: choiceOf(stepId, selection)?.label ?? id, lack: true } : null;
-}
-// 원인 선지의 결과를 현재형 한 줄로 (ending-story.json symptom)
-function symptomText(key, selection, g) {
-  const cause = causeFor(key, selection) ?? makerFor(key, selection), S = STORY.symptom;
-  const parts = cause
-    ? [cause.lack ? fill(S.lack, { label: `「${cause.label}」`, g }) : S.lead, S[`${cause.id}:${key}`] ?? S[cause.id]]
-    : [S.none];
-  return { cause, parts };
-}
-
-// 날짜 글: 0 → 입주 첫날, 7의 배수 → N주째, 그 밖 → N일째
-const dayLabel = d => d === 0 ? '입주 D+0' : d % 7 === 0 ? `입주 ${d / 7}주 차` : `입주 ${d}일째`;
-// 검증 기록(trace: 입주 날, 1주, 2주 …)에서 d 일째 그 게이지 값 (주 사이는 곧게 잇는다)
-function valueAt(trace, key, d) {
-  const w = d / 7, i = Math.min(Math.floor(w), trace.length - 1), j = Math.min(i + 1, trace.length - 1);
-  const v = trace[i][key] + (trace[j][key] - trace[i][key]) * (w - i);
-  return Math.max(0, Math.round(v));
-}
-
-/**
- * 결말 판정 + 이야기 → { j, code, key, beats: [{ text, cue, day, value }], cause, final: { tag, title, line, cost } }
- * selection: 고른 선지, start: 입주 날(또는 실패한 날) 게이지, failed: { key, week } | null, move: 'M1' | 'M2'
- */
-export function buildStory({ selection, start, failed = null, move = selection.arrive ?? 'M1' }) {
-  const j = judge(selection, start, failed, stressEase()), key = j.key, g = GAUGE_LABELS[key] ?? '물';
-  const label = id => choiceOf(id, selection)?.label ?? '';
-  const beats = [];
-  // 위 시계에 뜰 게이지 4개: 운영 검증 기록(trace)의 d 일째 값 (기록이 없으면 그날 값 그대로). 중심 게이지는 value, 고장 장면은 고장 난 게이지를 덮어쓴다
-  const add = (day, value, parts, cue, d = null, over = {}) => {
-    const text = parts.filter(Boolean).map(t => fill(t, { g, value: start[key] })).join(' ');
-    const trace = j.H?.trace && d != null ? j.H.trace : null;
-    const values = Object.fromEntries(GAUGE_KEYS.map(k => [k, Math.max(0, Math.round(trace ? valueAt(trace, k, d) : start[k]))]));
-    Object.assign(values, over, { [key]: Math.max(0, Math.round(value)) });
-    if (text) beats.push({ text, cue, day, value: values[key], values });
-  };
-  const steady = selection.oxygen && selection.crop ? fill(STORY.steady, { oxygen: `「${label('oxygen')}」`, crop: `「${label('crop')}」` }) : null;
-  const sym = symptomText(key, selection, g);
-  // 고장 시험은 입주 날 값으로 판정한다. 이야기에서는 판정과 어긋나지 않게 입주 1주째에 같은 고장이 일어나고,
-  // 그때 값에서 시험과 같은 만큼 떨어진 값을 보여 준다 (3주째로 미루면 이주민 소비로 이미 줄어 '안정적 이주'에서도 0 이 됐다)
-  const test = j.B?.worst, tg = test ? GAUGE_LABELS[test.low] : '';
-  const week1 = j.H?.trace ? valueAt(j.H.trace, test?.low ?? key, 7) : start[key];
-  const bmin = test ? Math.max(0, Math.round(week1 - (start[test.low] - test.min))) : 0;
-  const testValues = { g, value: start[key], end: Math.max(0, Math.round(j.H?.trace?.at(-1)?.[key] ?? 0)), test: test?.name ?? '', tg, bmin, strategy: strategy(selection), week: j.week };
-  const incident = STORY.incidents[test?.name] ?? { step: 'module', resource: key, open: '설비가 멈춘다. 대원들이 점검에 나선다.', restore: '대원들이 수리를 마친다.' };
-  let final;
-
-  if (j.code === 'E1') {   // 준비 중 바닥: 이주민은 오지 않는다
-    const wk = `${j.week}주차`;
-    add(wk, 0, [fill(STORY.E1.start, { g, week: j.week }), ...sym.parts], 'symptom');
-    add(`${wk} · 사흘 뒤`, 0, [STORY.E1.crisis], 'crisis');
-    add('철수 결정', 0, [STORY.E1.end], 'end');
-    final = { tag: `ORI · 준비 ${wk} · 이주 중단`, title: STORY.final.E1.title[key], line: fill(STORY.final.E1.line, testValues), cost: STORY.final.E1.cost };
-  } else if (j.code === 'E2') {   // 착륙 보류: 이주민은 궤도에서 돌아간다
-    const v = start[key];
-    add('도착 당일', v, [fill(STORY.E2.orbit, { g, value: v })], 'calm');
-    add('도착 1일째', v, [STORY.E2.check, ...sym.parts], 'symptom');
-    add('도착 3일째', v, [STORY.E2.talk], 'strain');
-    add('도착 7일째', v, [STORY.E2.hold, move === 'M2' && STORY.E2.M2], 'hold');
-    final = { tag: 'ORI · 이주선 궤도 도착 · 착륙 보류', title: STORY.final.E2.title, line: fill(STORY.final.E2.line, testValues), cost: STORY.final.E2.cost };
-  } else if (j.code === 'E3') {   // 입주 후 바닥나 철수. 바닥나는 주(j.week)에 맞춰 날짜를 줄인다
-    const trace = j.H.trace, scale = j.week / 4;
-    const days = [0, 3, 7, 14, 21, 28].map((d, i) => i === 0 ? 0 : Math.max(i, Math.round(d * scale)));
-    for (let i = 1; i < days.length; i++) if (days[i] <= days[i - 1]) days[i] = days[i - 1] + 1;
-    const at = i => valueAt(trace, key, days[i]);
-    add(dayLabel(days[0]), start[key], [STORY.arrive[move], STORY.place[selection.module]], 'arrive', days[0]);
-    add(dayLabel(days[1]), at(1), [steady], 'calm', days[1]);
-    add(dayLabel(days[2]), at(2), [...sym.parts, STORY.symptom.tail], 'symptom', days[2]);
-    const picks = new Set(Object.values(selection));
-    const detail = Object.entries(STORY.detail).find(([k]) => { const [gauge, id] = k.split(':'); return gauge === key && picks.has(id) && id !== sym.cause?.id; });
-    add(dayLabel(days[3]), at(3), [STORY.ration[key], detail?.[1], move === 'M2' && days[3] >= 14 && STORY.ration.M2], 'ration', days[3]);
-    add(dayLabel(days[4]), at(4), [STORY.crisis[key], STORY.crisis[selection.pool]], 'crisis', days[4]);
-    add(dayLabel(days[5]), 0, [STORY.end.lead, STORY.end[selection.fix], STORY.end.call], 'end', days[5]);
-    const text = MOVE[move] ?? MOVE.M1;
-    final = { tag: `ORI · 입주 후 ${j.week}주 · 철수`, title: fill(STORY.final.E3.title, { g }), line: `${SCENE[key]} ${text.line}`, cost: text.cost };
-  } else {   // E4 취약한 정착 · E5 안정적 이주: 4주를 버틴다. 1주째에 고장 시험과 같은 고장이 실제로 일어난다
-    const trace = j.H.trace, at = d => valueAt(trace, key, d), E = STORY[j.code];
-    const shocked = test ? { [test.low]: bmin } : {};
-    add(dayLabel(0), start[key], [STORY.arrive[move], STORY.place[selection.module]], 'arrive', 0);
-    add(dayLabel(3), at(3), [steady], 'calm', 3);
-    const severe = j.code === 'E4';
-    const shockValue = test.low === key ? bmin : at(7);
-    add(dayLabel(7), shockValue, [incident.open], severe ? 'shock' : 'shockSmall', 7, shocked);
-    Object.assign(beats.at(-1), { focus: test.low, status: test.name });
-    // 복구 시점에는 새 측정치가 없다. 마지막 관측값은 기록에만 남긴다.
-    add('몇 시간 뒤', shockValue, [severe ? incident.restore : E.shock], 'restore', 7, shocked);
-    beats.at(-1).status = '복구 완료';
-    if (severe) {
-      const low = j.weakBy !== 'test';
-      add(dayLabel(14), at(14), [fill(low ? E.weekLow : E.weekTest, testValues), low && sym.parts[1]], 'symptom', 14);
-      add(dayLabel(21), at(21), [fill(low ? E.rationLow : E.rationTest, testValues), move === 'M2' && STORY.ration.M2], low ? 'strain' : 'calm', 21);
-      add(dayLabel(28), at(28), [fill(low ? E.endLow : E.endTest, testValues)], 'hold', 28);
-      final = { tag: 'ORI · 입주 후 4주 · 정착 유지', title: STORY.final.E4.title[j.weakBy], line: fill(STORY.final.E4.line[j.weakBy], testValues), cost: STORY.final.E4.cost };
-    } else {
-      add(dayLabel(14), at(14), [fill(E.week, testValues)], 'calm', 14);
-      add(dayLabel(21), at(21), [E.drill], 'calm', 21);
-      add(dayLabel(28), at(28), [E.harvest[selection.crop], move === 'M2' && E.M2, E.end], 'thrive', 28);
-      final = { tag: 'ORI · 입주 후 4주 · 정착 완료', title: STORY.final.E5.title, line: fill(STORY.final.E5.line, testValues), cost: STORY.final.E5.cost };
-    }
-  }
-  // 이번 판 기록: 마지막 게이지 값과 버틴 날
-  const lastTrace = j.H?.trace?.[j.H.trace.length - 1];
-  const values = (j.code === 'E3' || j.code === 'E4' || j.code === 'E5') && lastTrace ? lastTrace : start;
-  const span = { E1: `준비 ${j.week}주차`, E2: '착륙 보류', E3: `${(j.week ?? 4) * 7}일`, E4: '28일', E5: '28일' }[j.code];
-  const report = { values: Object.fromEntries(GAUGE_KEYS.map(k => [k, Math.max(0, Math.round(values[k] ?? 0))])), span };
-  return { j, code: j.code, key, beats, incident, cause: sym.cause, final, report };
-}
-
-/** 히든 결말 이야기 (planets/<행성>/ending-story.json hidden). 게이지는 입주 날 값에서 한 번도 움직이지 않는다 (아무것도 쓰지 않은 것처럼) */
-export function buildHiddenStory({ selection, start, move = selection.arrive ?? 'M1' }) {
-  const key = GAUGE_KEYS.reduce((a, b) => start[a] <= start[b] ? a : b);
-  const values = Object.fromEntries(GAUGE_KEYS.map(k => [k, Math.max(0, Math.round(start[k] ?? 0))]));
-  const beats = HIDDEN.beats.map(beat => {
-    return { day: beat.day, cue: beat.cue, text: fill(beat.text, { arrive: STORY.arrive[move] ?? '' }), value: values[key], values };
-  });
-  return { j: { code: 'EX', key }, code: 'EX', key, beats, cause: null, final: { ...HIDDEN.final }, report: { values, span: '∞' } };
+export function buildStory(options) {
+  return planStory({ ...options, ease: stressEase() });
 }
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -248,7 +106,7 @@ function arrive(count) {
   let added = 0;
   for (let i = 0; added < count && i < 12; i++) {
     const a = 0.6 + i * 0.9, r = 2.2 + (i % 3) * 0.5;
-    added += (window.people.addGroup(cx + Math.cos(a) * r, cz + Math.sin(a) * r) ?? []).length;
+    added += (window.people.addGroup(cx + Math.cos(a) * r, cz + Math.sin(a) * r, count - added) ?? []).length;
   }
 }
 // 철수할 때만 시선을 유지한 채 프레임마다 부드럽게 물러난다.
@@ -298,7 +156,7 @@ function followFallen() {
 // 위에서부터 먼저 맞는 것을 쓴다 (한 줄에 여러 문장이 있으면 가장 눈에 보이는 동작이 앞에 오게 순서를 정했다)
 const WORD_MOTIONS = [
   [/철수 명령|이주선으로 돌아간다|이주선에 오른다|걸어간다/, 'leave'],
-  [/둘러앉|한 방에 모여 잔다/, 'sit'],
+  [/둘러앉|한 방에 모여 잔다|그릇을 받았다/, 'sit'],
   [/줄이 선|줄지어|물통/, 'line'],
   [/주저앉|숨이 찬|기력이 떨어진/, 'rest'],
   [/첫 마을/, 'cheer'],
@@ -306,15 +164,17 @@ const WORD_MOTIONS = [
   [/거둔|거두|수확|자라고 있다|나온다|내놓는다/, 'harvest'],
   [/수리|보수|정비|보강|공사|교체|퍼내|밤을 새운다|밤을 새/, 'fix'],
   [/확인한다|점검|기록한다|계산|사용량을 정하|지킨다|작동한다|요청한다/, 'check'],
+  [/들어선다|내려선다|옮겨 간다|자리를 비워|방으로 돌아간다|자리를 잡았다|건너오자/, 'home'],
   [/궤도|기수를|방향을 돌린다|하늘|지평선/, 'gaze'],
   [/한 방에 모인다|모인다|호명/, 'gather'],
-  [/들어선다|내려선다|옮겨 간다|자리를 비워|방으로 돌아간다|자리를 잡았다/, 'home'],
 ];
 const crewMid = () => { const l = window.people?.list ?? []; return l.length ? { x: l.reduce((t, p) => t + p.x, 0) / l.length, z: l.reduce((t, p) => t + p.z, 0) / l.length } : null; };
 const AWAY = { x: 7, z: 4 }, SKY = { x: -9, z: -6 };   // 떠나는 쪽 · 올려다보는 쪽 (사람들 가운데에서 이만큼)
 const offsetFrom = d => { const m = crewMid(); return m ? { x: m.x + d.x, z: m.z + d.z } : null; };
+// 점검 · 수리 · 배급 줄은 stageOperations 가 그 장치로 사람을 보내고 카메라도 맞춘다 → 같은 사람에게 두 번 시키지 않는다
+const TEAM_CUES = new Set(['shock', 'shockSmall', 'inspect', 'repair', 'watch', 'allocation', 'inventory', 'queue', 'reserve', 'landing']);
 function motionFor(beat, code) {
-  if (['crisis', 'shock'].includes(beat.cue) || code === 'EX') return null;   // 쓰러짐 · 부축 · 고장은 원래 연출이 맡는다
+  if (beat.cue === 'crisis' || TEAM_CUES.has(beat.cue) || code === 'EX') return null;   // 쓰러짐 · 부축 · 고장은 원래 연출이 맡는다
   const found = WORD_MOTIONS.find(([re]) => re.test(beat.text))?.[1];
   return found ?? (beat.cue === 'thrive' ? 'cheer' : null);
 }
@@ -345,13 +205,52 @@ function stageBeat(beat, hold) {
   drift({ ms: hold, turn: shot.turn * shotTurn, push: shot.push, delay: closeShot ? 2400 : 1600, reduced: reducedMotion });
 }
 let story = null;   // 지금 틀고 있는 이야기 (cue 가 결말·이주 방식·고장 게이지를 본다)
+const supply = { air: 'oxygen', food: 'crop', water: PLANET.id === 'c' ? 'keep' : 'share', power: 'storage' };
+function stageOperations(name) {
+  const maintenance = ['shock','shockSmall','inspect','repair','watch'].includes(name);
+  const step = maintenance ? story.incident.step : supply[story.key];
+  const ids = targetLayers(step, story.selection);
+  const dispatch = (task, count) => window.people?.dispatchCrew(ids, task, count);
+  const focus = () => {
+    if (!shots()?.spotlight({ step, selection: story.selection, good: true })) lookAtCrew(5);
+  };
+  const body = document.body;
+  body.dataset.shot = name;
+  window.bgm?.cue(name, story.incident?.step);
+  if (maintenance) {
+    dispatch(name === 'inspect' ? 'inspect' : 'tend', 2);
+    if (name === 'inspect' || name === 'watch') focus();
+    if (name === 'repair') lookAtCrew(5.4);
+  }
+  if (story.code === 'E4' && !maintenance && ['allocation','inventory','queue','reserve','gather','balance'].includes(name)) {
+    const key = story.key;
+    if (name === 'allocation' || name === 'inventory') {
+      dispatch('inspect', key === 'air' ? 2 : 3);
+      focus();
+    } else if (name === 'queue' || name === 'reserve') {
+      if (key === 'food' || key === 'water') {
+        dispatch('queue', key === 'food' ? 5 : 7);
+        focus();
+      } else {
+        if (key === 'power') body.dataset.endingDim = '2';
+        window.people?.dispatchCrew(['module'], 'walk', 6);
+        lookAtCrew(5.2);
+      }
+    } else if (key === 'power') shots()?.release();
+    else if (key === 'air') shots()?.spotlight({ step:'module', selection:story.selection, good:true });
+    else if (key === 'food') lookAtCrew(5.2);
+    else focus();
+  }
+}
 function cue(name) {
+  stageOperations(name);
+  if (!reducedMotion) window.people?.react?.(endingGesture(name, story.key));
   const stage = document.body, key = story.key;
   const flash = () => { stage.classList.remove('ending-flash'); void stage.offsetWidth; stage.classList.add('ending-flash'); };
   const spare = () => (window.people?.list ?? []).forEach((p, i) => { p.spared = i % 3 === 1; });
   const hurt = (k, level) => { spare(); hardship = HARDSHIP[k] ?? HARDSHIP.water; hardLevel = level; };
   clearInterval(watchDown);
-  if (name === 'arrive') arrive(ARRIVALS[story.move] ?? 8);
+  if (name === 'landing') shots()?.release();
   if (name === 'symptom') { stage.dataset.endingDim = '1'; showCause(); }                             // 원인이 된 내 선택을 짚는다
   if (name === 'strain') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }             // 아끼며 버팀: 힘들어하지만 쓰러지지 않는다
   if (name === 'ration') { hurt(key, 0.75); stage.dataset.endingDim = '2'; lookAtCrew(); }
@@ -371,7 +270,7 @@ function cue(name) {
   if (name === 'hold') { hardLevel = 0; stage.dataset.endingDim = '2'; shots()?.release(); }
   if (name === 'calm') shots()?.release();
   if (name === 'calm' && story.code === 'E5') { hardLevel = 0; stage.dataset.endingDim = '0'; }
-  if (name === 'thrive') { hardLevel = 0; stage.dataset.endingDim = '0'; stage.classList.add('ending-bright'); shots()?.release(); }
+  if (name === 'thrive') { hardLevel = 0; stage.dataset.endingDim = '0'; stage.classList.add('ending-bright'); lookAtCrew(5); }
   // 히든 결말: 아래에서 오던 박자로 기지가 숨 쉬고(hx-pulse), 인원이 자꾸 한 명 많게 보이고(hx-count, 시계), 더 빨리 숨 쉬다가(hx-stars),
   // 사람들이 모두 걸어 나가고(hx-walk), 주황빛으로 가라앉는다(hx-end)
   if (name === 'hx-pulse') { stage.classList.add('hx-pulse'); stage.dataset.endingDim = '1'; }
@@ -404,6 +303,8 @@ function clearScreen() {
 //   5 안정적 이주: 모두 서 있고 기지가 밝다 · 4 취약한 정착: 사람들은 남고 조금 어둡다 · 2 수용 준비 미달: 선발대만 남는다
 //   3 시한부 정착: 불은 켜진 채 아무도 없다(모두 철수) · 1 생존 실패: 어둡고 아무도 없다
 async function finale(code) {
+  window.people?.react?.(null);
+  delete document.body.dataset.shot;
   clearInterval(watchDown); window.people?.pin(null);
   if (shots()?.release()) await wait(reducedMotion ? 0 : 1500);   // 장면 컷을 풀고 처음 자리로 돌아온 뒤 마지막 장면
   const body = document.body;
@@ -439,6 +340,7 @@ async function finale(code) {
   if (code === 'E5') body.classList.add('ending-bright');
   document.querySelector('.ending-bars')?.classList.add('out');   // 결과 칸이 뜰 때는 띠를 걷는다
   body.classList.add('ending-final');
+  window.bgm?.ambience();
 }
 
 // 위 시계: 날짜 · 게이지 4개(공기·물·식량·전력, 이야기의 중심 게이지는 주황 테두리) · 기지 인원
@@ -469,7 +371,7 @@ function makeClock(key) {
       root.classList.toggle('incident', !!beat.focus);
       root.classList.toggle('restored', beat.cue === 'restore');
       for (const g of GAUGE_KEYS) slots[g].el.classList.toggle('key', g === (beat.focus ?? key));
-      day.textContent = beat.day;
+      day.textContent = (story.preview ? '미리보기 · ' : '') + beat.day;
       day.classList.remove('tick'); void day.offsetWidth; day.classList.add('tick');
       const from = shown ?? beat.values, to = beat.values, t0 = performance.now();
       cancelAnimationFrame(anim);
@@ -511,9 +413,11 @@ function playSubtitles(beats, key) {
     const line = box.querySelector('.ending-sub'), dots = box.querySelector('.ending-subs-dots');
     dots.innerHTML = beats.map(() => '<i></i>').join('');
     let index = -1, timer = null, done = false;
+    const land = beat => { if (beat.arrivals) arrive(beat.arrivals); };
     const finish = () => {
       if (done) return; done = true; clearTimeout(timer);
       clearInterval(watchDown); stopDrift(); clearTimeout(typing);
+        for (const beat of beats.slice(index + 1)) land(beat);
       clock.show(beats[beats.length - 1]); box.classList.add('out'); clock.root.classList.add('out');
       setTimeout(() => { clock.stop(); box.remove(); clock.root.remove(); }, 2400); resolve();
     };
@@ -534,7 +438,7 @@ function playSubtitles(beats, key) {
       }
       line.textContent = ''; line.classList.add('in');
       dots.querySelectorAll('i').forEach((dot, i) => dot.classList.toggle('on', i <= index));
-      cue(beat.cue); clock.show(beat);
+      land(beat); cue(beat.cue); clock.show(beat);
       const hold = Math.max(4600, beat.text.length * 85) + (EXTRA_HOLD[beat.cue] ?? 0);
       stageBeat(beat, hold);
       typeIn(line, pages[0]);
@@ -597,12 +501,12 @@ function countUp(root, delay = 2200) {
 }
 
 let shown = false;
-async function showEnding({ move = 'M1', start, failed = null, selection = readSelection() }) {
+async function showEnding({ start, failed = null, selection = window.gameEvents?.selection?.() ?? readSelection(), move = selection.arrive ?? (PLANET.id === 'c' ? 'full' : 'M1'), preview = false }) {
   if (shown) return; shown = true;
   const hidden = !failed && isArmed();   // 히든 결말은 5주를 버티고 입주까지 갔을 때만
-  story = { ...(hidden ? buildHiddenStory({ selection, start, move }) : buildStory({ selection, start, failed, move })), move, selection };
+  story = { ...(hidden ? buildHiddenStory({ selection, start, move }) : buildStory({ selection, start, failed, move })), move, selection, preview };
   const { j, code, key, beats, cause, final } = story;
-  window.bgm?.ending(code); // 엔딩 곡 (bgm.js, 2026-12-12): 플레이 곡이 줄어든 뒤 이 결말의 곡이 있으면 시작
+  window.bgm?.ending(code);
   clearScreen();
   await wait(1600);
   await playSubtitles(beats, key);
@@ -610,9 +514,9 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   await wait(1400);
 
   const name = GAUGE_LABELS[key] ?? '물';
-  const verdict = j.H ? `입주 날 최저 ${j.M} · 입주 후 4주 검증 ${j.H.ok ? '통과' : `실패 (${j.H.week}주째 ${GAUGE_LABELS[j.H.key]} 0)`} · 고장 시험 최저 ${Math.max(0, j.B.B)} (${j.B.worst.name})` : '';
-  const seen = rememberEnding(code);
-  const badges = hidden ? [HIDDEN.badge] : badgesFor(selection, story).slice(0, 3);
+  const verdict = code === 'E2' ? `착륙 기준 ${ACCEPT} · 최저 자원 ${name} ${j.M} · 입주 보류` : j.H ? `입주 날 최저 ${j.M} · 입주 후 4주 검증 ${j.H.ok ? '통과' : `실패 (${j.H.week}주째 ${GAUGE_LABELS[j.H.key]} 0)`} · 입주 첫날 고장 시험 · ${GAUGE_LABELS[j.B.worst.low]} ${Math.max(0, j.B.B)} (${j.B.worst.name})` : '';
+  const seen = preview ? [] : rememberEnding(code);
+  const badges = preview ? [] : hidden ? [HIDDEN.badge] : badgesFor(selection, story).slice(0, 3);
   const rv = story.report.values, lowest = GAUGE_KEYS.reduce((a, b) => rv[a] <= rv[b] ? a : b);   // 가장 낮게 끝난 게이지를 주황으로
   const gauges = GAUGE_KEYS.map(k => `<li class="${k === lowest ? 'key' : ''}"><small>${esc(GAUGE_LABELS[k])}</small><i><em data-to="${story.report.values[k]}"></em></i><b data-to="${story.report.values[k]}">0</b></li>`).join('');
   const slots = Object.entries(ENDINGS).map(([c, e]) => seen.includes(c)
@@ -628,7 +532,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   root.innerHTML = `
     <div class="ending-frame">
       <div class="ending-text">
-        <p class="ending-tag rv" style="--d:.3s">${esc(final.tag)}</p>
+        <p class="ending-tag rv" style="--d:.3s">${esc(preview ? '미리보기 · 기록 미저장' : final.tag)}</p>
         <p class="ending-code rv" style="--d:.7s">결말 ${endingInfo(code).n} · ${endingNameHtml(code)}</p>
         <h2 id="ending-title" class="rv" style="--d:1.1s">${esc(final.title)}</h2>
         <p class="ending-line rv" style="--d:1.7s">${esc(final.line)}</p>
@@ -644,7 +548,7 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
       </div>
       <div class="ending-actions" hidden>
         <button type="button" class="decide" id="ending-restart">▶ 다시 하기</button>
-        <button type="button" class="ending-space ending-log-open" id="ending-log-open">설계 기록 보기 ▸</button>
+        <button type="button" class="ending-space ending-log-open" id="ending-log-open">설계 리포트 ▸</button>
         <button type="button" class="ending-space" id="ending-space">우주로 돌아가기</button>
         <button type="button" class="ending-space ending-share" id="ending-share">결과 이미지 공유</button>
         <button type="button" class="ending-space ending-archive" id="ending-archive" hidden>아카이브에 기록 남기기 ▸</button>
@@ -663,9 +567,11 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
     <div class="el-win">
       <div class="el-bar"><i></i><i></i><i></i><span id="ending-log-title">ORI://LOG · 되짚어 보기 · 결말 ${endingInfo(code).n}</span><button type="button" class="el-close" aria-label="닫기">×</button></div>
       <div class="el-tabs" role="tablist" aria-label="되짚어 보기">
+        <button type="button" role="tab" class="el-tab" data-tab="analysis" aria-selected="false">설계 분석</button>
         <button type="button" role="tab" class="el-tab on" data-tab="log" aria-selected="true">날짜별 기록</button>
         <button type="button" role="tab" class="el-tab" data-tab="map" aria-selected="false">선택 지도</button>
       </div>
+      <div class="el-body el-analysis" hidden></div>
       <div class="el-map" hidden></div>
       <div class="el-body">
         <div class="ending-report" aria-label="이번 판 기록">
@@ -689,18 +595,25 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
   root.append(log);
   const logOpen = root.querySelector('#ending-log-open');
   // 선택 지도 (2026-12-02 사용자 요청): 게임 중 '노드 보기'를 여기로 옮겼다. 고른 선택들이 서로 준 영향을 전개도로 (src/fieldNotes.js)
-  const notes = window.fieldNotes, mapBox = log.querySelector('.el-map'), logBody = log.querySelector('.el-body'), win = log.querySelector('.el-win');
+  const notes = window.fieldNotes, mapBox = log.querySelector('.el-map'), logBody = log.querySelector('.el-body:not(.el-analysis)'), win = log.querySelector('.el-win');
   const tabs = [...log.querySelectorAll('.el-tab')];
-  if (!notes?.hasData()) log.querySelector('.el-tabs').hidden = true;   // 기록이 없으면 (개발용으로 바로 띄운 엔딩 등) 탭 없이 기록만
+  const analysis = log.querySelector('.el-analysis');
+  log.querySelector('[data-tab="map"]').hidden = !notes?.hasData();
+  log.querySelector('[data-tab="analysis"]').hidden = hidden;
+  saveLesson(story);
+  if (!hidden) {
+    const previous = previousRun(SEEN_KEY + '.previous.v1', code, rv, preview);
+    renderAnalysis(analysis, story, previous);
+  }
   const showTab = name => {
     tabs.forEach(tab => { const on = tab.dataset.tab === name; tab.classList.toggle('on', on); tab.setAttribute('aria-selected', String(on)); });
     const map = name === 'map';
-    mapBox.hidden = !map; logBody.hidden = map; win.classList.toggle('el-wide', map);
+    mapBox.hidden = !map; logBody.hidden = name !== 'log'; analysis.hidden = name !== 'analysis'; win.classList.toggle('el-wide', map);
     if (map) notes?.mount(mapBox); else notes?.unmount();
   };
   tabs.forEach(tab => tab.addEventListener('click', () => showTab(tab.dataset.tab)));
   const closeLog = () => { notes?.unmount(); log.hidden = true; logOpen.focus({ preventScroll: true }); };
-  logOpen.addEventListener('click', () => { log.hidden = false; showTab('log'); countUp(log, 0); log.querySelector('.el-close').focus(); });
+  logOpen.addEventListener('click', () => { log.hidden = false; showTab(hidden ? 'log' : 'analysis'); countUp(log, 0); log.querySelector('.el-close').focus(); });
   log.querySelector('.el-close').addEventListener('click', closeLog);
   log.addEventListener('click', event => { if (event.target === log) closeLog(); });
   log.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeLog(); } });
@@ -713,51 +626,58 @@ async function showEnding({ move = 'M1', start, failed = null, selection = readS
     location.href = location.pathname + '?' + params;
   });
   root.querySelector('#ending-space').addEventListener('click', () => { location.href = location.pathname; });
-  root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
-  // 인스타 공동 계정에 올리기 (2026-12-12 사용자 요청): 체크박스로 동의한 사람만, 단추를 누르면 바로 올린다. 주소가 없으면 상자를 숨긴다
-  const insta = root.querySelector('.ending-insta'), instaOk = insta.querySelector('#ending-insta-ok'), instaBtn = insta.querySelector('#ending-insta-post');
-  instaConfig().then(c => {
-    if (!c?.endpoint) return;
-    insta.querySelector('.ei-hint').textContent = `@${c.account} 에서 확인할 수 있어요!`;
-    insta.hidden = false;
-  });
-  instaOk.addEventListener('change', () => { if (!instaBtn.dataset.done) instaBtn.disabled = !instaOk.checked; });
-  instaBtn.addEventListener('click', async () => {
-    if (!instaOk.checked) return;
-    instaBtn.disabled = true; instaOk.disabled = true; instaBtn.textContent = '올리는 중…';
-    try {
-      // 인스타 카드에는 게임 주소 대신 접속 화면의 연구원 이름을 넣는다 (2026-12-13 사용자 요청: 주소는 안 떠도 된다)
-      const nick = nickname().trim().slice(0, 10);
-      const blob = await makeCard({ code, final, values: story.report.values, lowest }, { researcher: nick, url: '' });
-      if (!blob) throw new Error('card');
-      const { permalink } = await postToInsta(blob, { n: endingInfo(code).n, name: endingInfo(code).name, title: final.title, planet: PLANET.name ?? 'Teegarden', nick });
-      instaBtn.dataset.done = '1';
-      if (permalink) {
+  if (preview) {
+    root.querySelector('.ending-collect').remove();
+    root.querySelector('#ending-share').remove();
+    root.querySelector('#ending-archive').remove();
+    root.querySelector('.ending-insta').remove();
+  } else {
+    root.querySelector('#ending-share').addEventListener('click', event => shareCard(event.currentTarget, { code, final, values: story.report.values, lowest }));
+    // 인스타 공동 계정에 올리기 (2026-12-12 사용자 요청): 체크박스로 동의한 사람만, 단추를 누르면 바로 올린다. 주소가 없으면 상자를 숨긴다
+    const insta = root.querySelector('.ending-insta'), instaOk = insta.querySelector('#ending-insta-ok'), instaBtn = insta.querySelector('#ending-insta-post');
+    instaConfig().then(c => {
+      if (!c?.endpoint) return;
+      insta.querySelector('.ei-hint').textContent = `@${c.account} 에서 확인할 수 있어요!`;
+      insta.hidden = false;
+    });
+    instaOk.addEventListener('change', () => { if (!instaBtn.dataset.done) instaBtn.disabled = !instaOk.checked; });
+    instaBtn.addEventListener('click', async () => {
+      if (!instaOk.checked) return;
+      instaBtn.disabled = true; instaOk.disabled = true; instaBtn.textContent = '올리는 중…';
+      try {
+        // 인스타 카드에는 게임 주소 대신 접속 화면의 연구원 이름을 넣는다 (2026-12-13 사용자 요청: 주소는 안 떠도 된다)
+        const nick = nickname().trim().slice(0, 10);
+        const blob = await makeCard({ code, final, values: story.report.values, lowest }, { researcher: nick, url: '' });
+        if (!blob) throw new Error('card');
+        const { permalink } = await postToInsta(blob, { n: endingInfo(code).n, name: endingInfo(code).name, title: final.title, planet: PLANET.name ?? 'Teegarden', nick });
+        instaBtn.dataset.done = '1';
+        if (permalink) {
+          const link = document.createElement('a');
+          link.className = 'ending-space'; link.href = permalink; link.target = '_blank'; link.rel = 'noopener';
+          link.textContent = '인스타에서 보기 ▸';
+          instaBtn.replaceWith(link);
+        } else instaBtn.textContent = '올렸어요';
+      } catch (error) {
+        instaOk.disabled = false; instaBtn.disabled = false;
+        instaBtn.textContent = error?.message === 'daily-limit' ? '오늘은 더 올릴 수 없어요' : '올리지 못했어요 · 다시 올리기';
+      }
+    });
+    // 엔딩 아카이브 (2026-12-06 사용자 요청): 이번 판 기록을 공개 아카이브(우주의 결과 카드 은하)에 남긴다. 주소가 없으면 단추를 숨긴다
+    const archiveBtn = root.querySelector('#ending-archive');
+    archiveConfig().then(c => { if (c?.endpoint) archiveBtn.hidden = false; });
+    archiveBtn.addEventListener('click', async () => {
+      archiveBtn.disabled = true; archiveBtn.textContent = '기록 보내는 중…';
+      try {
+        const id = await sendToArchive({ selection, j });
         const link = document.createElement('a');
-        link.className = 'ending-space'; link.href = permalink; link.target = '_blank'; link.rel = 'noopener';
-        link.textContent = '인스타에서 보기 ▸';
-        instaBtn.replaceWith(link);
-      } else instaBtn.textContent = '올렸어요';
-    } catch (error) {
-      instaOk.disabled = false; instaBtn.disabled = false;
-      instaBtn.textContent = error?.message === 'daily-limit' ? '오늘은 더 올릴 수 없어요' : '올리지 못했어요 · 다시 올리기';
-    }
-  });
-  // 엔딩 아카이브 (2026-12-06 사용자 요청): 이번 판 기록을 공개 아카이브(우주의 결과 카드 은하)에 남긴다. 주소가 없으면 단추를 숨긴다
-  const archiveBtn = root.querySelector('#ending-archive');
-  archiveConfig().then(c => { if (c?.endpoint) archiveBtn.hidden = false; });
-  archiveBtn.addEventListener('click', async () => {
-    archiveBtn.disabled = true; archiveBtn.textContent = '기록 보내는 중…';
-    try {
-      const id = await sendToArchive({ selection, j });
-      const link = document.createElement('a');
-      link.className = 'ending-space ending-archive'; link.href = './archive/#' + id; link.target = '_blank'; link.rel = 'noopener';
-      link.textContent = '아카이브에서 내 카드 보기 ▸';
-      archiveBtn.replaceWith(link);
-    } catch {
-      archiveBtn.disabled = false; archiveBtn.textContent = '보내지 못했어요 · 다시 보내기';
-    }
-  });
+        link.className = 'ending-space ending-archive'; link.href = './archive/#' + id; link.target = '_blank'; link.rel = 'noopener';
+        link.textContent = '아카이브에서 내 카드 보기 ▸';
+        archiveBtn.replaceWith(link);
+      } catch {
+        archiveBtn.disabled = false; archiveBtn.textContent = '보내지 못했어요 · 다시 보내기';
+      }
+    });
+  }
   // 글이 다 뜨고 약 5초 뒤 단추가 나타난다
   const actions = root.querySelector('.ending-actions');
   setTimeout(() => {
@@ -814,6 +734,11 @@ function crewStage(code) {
 function causePhoto(code) {
   const cause = story?.cause, selection = story?.selection, shot = window.terrainEnding?.shotOf, stage = crewStage(code);
   if (!shot) return null;
+  if (code === 'E4' && selection) {
+    const step = story.j.weakBy === 'test' ? story.incident.step :
+      supply[story.key];
+    return shot(targetLayers(step, selection), stage) ?? shot(['module'], stage) ?? null;
+  }
   if ((code === 'E1' || code === 'E3') && selection) {
     for (const stepId of EMPTY_SHOT[story.key] ?? []) {
       if (!selection[stepId]) continue;
@@ -880,4 +805,4 @@ if (failBox) new MutationObserver(() => {
   showEnding({ start, failed: { key, week } });
 }).observe(failBox, { attributes: true, attributeFilter: ['hidden'] });
 // 개발용: window.ending.show({ move: 'M2', start: { air: 60, water: 20, food: 50, power: 40 } }), window.ending.story({ selection, start })
-window.ending = { show: showEnding, story: buildStory, hiddenStory: buildHiddenStory, selection: readSelection, photo: (code, ids) => window.terrainEnding?.shotOf?.(ids, crewStage(code)) }; // selection: 엔딩 미리보기(src/ending-preview.js)가 판정에 쓴다 · photo: 확인용 (콘솔에서 결말 카드 사진만 찍어 본다)
+window.ending = { show: options => showEnding({ ...options, preview: true }), story: buildStory, hiddenStory: buildHiddenStory, selection: readSelection, photo: (code, ids) => window.terrainEnding?.shotOf?.(ids, crewStage(code)) }; // selection: 엔딩 미리보기(src/ending-preview.js)가 판정에 쓴다 · photo: 확인용 (콘솔에서 결말 카드 사진만 찍어 본다)

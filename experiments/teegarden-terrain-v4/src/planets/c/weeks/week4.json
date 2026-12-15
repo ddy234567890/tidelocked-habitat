@@ -169,6 +169,7 @@
       "choices": [
         {
           "id": "hydroponic",
+          "stats": {"activityMET":0.4},
           "label": "인공광 수경 재배",
           "line": "LED로 작물을 키워요",
           "gain": "식량 많이",
@@ -179,6 +180,7 @@
         },
         {
           "id": "microbe",
+          "stats": {"activityMET":0.1},
           "label": "미생물 단백질 발효",
           "line": "빛 없이 세균으로 단백질",
           "gain": "식량 많이, 전력 적게",
@@ -196,6 +198,7 @@
         },
         {
           "id": "fungi",
+          "stats": {"activityMET":0.6},
           "label": "버섯·곤충 사육",
           "line": "찌꺼기로 버섯, 버섯으로 곤충",
           "gain": "전력 거의 안 듦, 사건에 강함",
@@ -214,6 +217,7 @@
       "choices": [
         {
           "id": "lowtemp",
+          "stats": {"tempC":-2},
           "label": "저온 운영",
           "line": "추위에 강한 것만",
           "gain": "전력 절약",
@@ -224,6 +228,7 @@
         },
         {
           "id": "optimal",
+          "stats": {"tempC":1},
           "label": "적정 온도 운영",
           "line": "잘 자라게 데워요",
           "gain": "생산 빠름",
@@ -242,6 +247,7 @@
       "choices": [
         {
           "id": "compost",
+          "stats": {"activityMET":0.3},
           "label": "퇴비·영양분 재순환",
           "line": "찌꺼기를 비료로",
           "gain": "매주 식량·물 조금 증가",

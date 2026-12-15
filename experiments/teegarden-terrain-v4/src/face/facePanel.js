@@ -83,7 +83,7 @@ function patchSkin(mat, U) {
         float fl = uFlush * (0.4 + 0.6 * vFx.r);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.38, 0.62, 0.55), fl * 0.8);
         // 피로: 눈 밑이 짙고 푸르스름하게 (수면 부족 얼굴 연구에서 보고된 특징)
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.68, 0.8), uTired * vEye * 0.85);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.60, 0.54, 0.73), uTired * vEye * 0.92);
         // 땀에 젖은 피부는 살짝 짙어 보여요
         diffuseColor.rgb *= 1.0 - 0.1 * uGloss * vFx.b;
         float gray = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
@@ -265,7 +265,7 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
     for (const m of ms) {
       const geo = m.geometry; if (geo.userData.exprGain) continue; geo.userData.exprGain = G;
       for (const [name, i] of Object.entries(m.morphTargetDictionary)) {
-        const c = canon.get(name), k = c !== undefined && G[c] !== undefined ? G[c] : G['*'] ?? 1;
+        const c = canon.get(name), k = c !== undefined && G[c] !== undefined ? G[c] : /^(jaw|mouth)/.test(c) ? 1 : G['*'] ?? 1;
         if (k === 1) continue;
         for (const key of ['position', 'normal']) {
           const a = geo.morphAttributes[key]?.[i]; if (!a) continue;

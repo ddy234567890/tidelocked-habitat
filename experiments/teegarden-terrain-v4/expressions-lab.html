@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대원 표정 변화 목록</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050d1a;color:#eaf2ff;font:15px/1.5 system-ui;word-break:keep-all}
+main{max-width:880px;margin:auto;padding:22px}header,nav,.pair,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between}h1{font-size:23px;letter-spacing:-.05em;margin:2px 0 10px}small,a{font-size:12px;color:#92bafa}
+nav{position:sticky;top:0;z-index:2;background:#050d1af5;padding:10px 0;border-bottom:1px solid #213650}
+button,select{border:1px solid #375576;background:#0c1930;color:inherit;font:inherit;font-size:14px;padding:7px 12px;border-radius:5px;cursor:pointer}
+button[aria-pressed=true]{border-color:#7fb9ff;background:#183d67}select{margin-left:auto}
+p{color:#b0c3db;font-size:14px;margin:6px 0}ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:minmax(200px,46%) 1fr;align-items:center;gap:22px;padding:12px 0;border-bottom:1px solid #213650}
+.pair{flex-wrap:nowrap;gap:5px}figure{margin:0;flex:1;position:relative;background:radial-gradient(#20385a,#0a1426);border-radius:6px;overflow:hidden}
+img{width:100%;display:block;aspect-ratio:1;object-fit:cover}figcaption{background:#0f1f36;font-size:12px;text-align:center;padding:3px;color:#a3bad8}figure+figure figcaption{color:#ffce83}
+h2{font-size:17px;margin:0}b{font:13px monospace;color:#7fabdf;margin-right:9px}
+footer{padding:18px 0}#stage{position:fixed;left:-500px;top:0;width:280px;height:280px;pointer-events:none}#note{margin:13px 0 3px}
+@media(max-width:570px){main{padding:12px}li{gap:10px;grid-template-columns:44% 1fr}button,select{font-size:12px;padding:6px}h2{font-size:15px}p,small{font-size:12px}figcaption{font-size:11px}}
+</style>
+<main>
+<header><div><small>TEEGARDEN　/　CREW 01</small><h1>대원 표정 변화 목록</h1></div><a href="./weeks-lab.html?planet=c">움직이는 표정 보기 ↗</a></header>
+<nav><button aria-pressed="true">상황별</button><button aria-pressed="false">행성 B · 5주</button><button aria-pressed="false">행성 C · 5주</button>
+<select aria-label="체력"><option value=".65">체력 낮음</option><option value="1" selected>체력 보통</option><option value="1.8">체력 높음</option></select></nav>
+<p id="note">대원 얼굴을 불러오는 중…</p><ol></ol><footer><small id="credit"></small><a href="./crew-lab.html">몸짓 9종 보기</a></footer>
+</main><div id="stage"></div>
+<script type="module">
+import {CREW_FACES,faceFor, creditLine} from './src/crewFaces.js';
+import {createFacePanel} from './src/face/facePanel.js';
+import {createFaceController} from './src/face/faceController.js';
+import {Person, INDOOR} from './src/peopleSim.js';
+import {createCabinExpression} from './src/face/cabinExpression.js';
+import {crewHistory, accumulated, applyWear} from './src/face/crewHistory.js';
+import {WEEKS, availableChoices} from './src/choices.js';
+import {PLANET} from './src/planets/index.js';
+const $=s=>document.querySelector(s), face=faceFor(null);
+const params=new URLSearchParams(location.search);
+let mode=params.has('planet')?PLANET.id:'all';
+const fitness=$('select');
+if(['.65','1','1.8'].includes(params.get('fit')))fitness.value=params.get('fit');
+const buttons=[...document.querySelectorAll('button')];
+for(const [i,button] of buttons.entries()){
+ const id=['all','b','c'][i];
+ button.setAttribute('aria-pressed',String(id===mode));
+ button.onclick=()=>{if(id!==mode)location.search='?fit='+fitness.value+(i?'&planet='+id:'')};
+}
+const panel=createFacePanel({container:$('#stage'),modelUrl:face.url,modelOptions:face.options,style:'surface',reducedMotion:true,
+ onModel:info=>{ $('#credit').textContent=creditLine(info.credit);requestAnimationFrame(draw); }});
+const calm={fraction:1,stats:{},values:{air:70,water:70,food:70,power:70}};
+const shortage={...calm,values:{...calm.values,food:18}};
+const harsh={fraction:1,stats:{tempC:-8,activityMET:1.4},values:{air:32,water:35,food:36,power:31}};
+const hard=[harsh,harsh,harsh];
+const situations=[
+ ['추위','얼음 해안 · 난방 전','눈매가 좁아지고 미간과 입술에 힘이 들어갑니다.',{tempC:9},[],true],
+ ['작업 부담','표면 얼음 채굴','입이 벌어지고 눈썹 안쪽이 올라갑니다.',{tempC:14,activityMET:2.7},[],true],
+ ['산소 부족','공기 공급 저하','턱이 내려가고 입이 벌어집니다. 콧방울과 눈썹 주변도 살펴보세요.',{oxygenPct:12,activityMET:3}],
+ ['더위','냉방 부족','볼의 붉은 기와 피부의 광택을 비교해 보세요.',{tempC:39,activityMET:3}],
+ ['기압 변화','저기압·고산소형 전환 직후','한쪽 눈과 미간이 잠시 더 조여집니다. 적응하면 완화됩니다.',{pressureKPa:97.3,oxygenPct:21.9},[],true],
+ ['식량 부족','식량이 모자란 채 3주 경과','볼의 윤곽과 아래로 처지는 입꼬리를 비교해 보세요.',{},[shortage,shortage,shortage]],
+ ['누적 피로','추위와 고된 작업이 3주간 지속','눈 밑이 어두워지고 눈꺼풀과 고개가 내려갑니다.',{},hard],
+ ['회복','이후 2주간 생활환경 개선','눈 주변의 그늘이 옅어지고 고개가 다시 올라옵니다.',{},[...hard,calm,calm]]
+];
+function capture(env={},history=[],cabin=false){
+ const p=new Person(0,0,{fit:Number(fitness.value)});
+ p.place='home';p.wear=accumulated(history,p.fit);
+ const ctrl=createFaceController({random:()=>.54,reducedMotion:true}), express=createCabinExpression();
+ let f,bias;
+ // 기압에 적응하기 전의 일시적인 반응을 포착한다.
+ if(env.pressureKPa)p.step(INDOOR,.05);
+ const frames=env.pressureKPa ? 22 : 60;
+ for(let i=0;i<frames;i++){
+  p.step({...INDOOR,...env},.05);
+  f=ctrl.update(.05,p.state);
+  bias={weights:{},fx:{},pitch:0};
+  if(cabin)express(p,bias,i*.05,.05);
+ }
+ applyWear(p,bias);
+ for(const [k,v] of Object.entries(bias.weights))f.weights[k]=(f.weights[k]??0)+v;
+ for(const [k,v] of Object.entries(bias.fx))f.fx[k]=Math.max(f.fx[k]??0,v);
+ f.head.pitch+=bias.pitch;
+ return panel.snapshot(f).toDataURL('image/png');
+}
+function weekly(){
+ const picks={},done={};
+ return WEEKS.map(({steps},i)=>{
+  for(const {id} of steps){picks[id]=availableChoices(id,picks)[0].id;done[id]=true}
+  const h=crewHistory(picks,done,i+1),v=h.at(-1).values;
+  const a=accumulated(h,Number(fitness.value));
+  return [(i+1)+'주차','공기 '+v.air+' · 물 '+v.water+' · 식량 '+v.food+' · 전력 '+v.power,
+    '누적 피로 '+Math.round(a.fatigue*100)+' / 100　허기 '+Math.round(a.hunger*100)+' / 100',{},h];
+ });
+}
+let crewIndex=0;
+function draw(){
+ if(params.has('rig')){
+  if(!crewIndex){
+   $('nav').style.display='none';
+   $('header small').textContent='TEEGARDEN　/　CREW 01–11';
+   $('h1').textContent='턱과 입술 · 모델별 비교';
+   $('#note').textContent='평상시 / 추위 / 저산소·고강도 작업 / 허기·피로 / 복합 부담';
+   $('ol').style.display='block';
+  }
+  const row=document.createElement('div');
+  row.style='display:flex;align-items:center;margin:4px 0';
+  row.textContent=String(crewIndex+1).padStart(2,'0');
+  for(const src of [capture(),capture({tempC:9},[],true),capture({oxygenPct:12,activityMET:4},[],true),capture({},hard),capture({tempC:10,oxygenPct:12,activityMET:4},hard,true)]){
+   const img=new Image();img.alt='대원 '+(crewIndex+1);img.src=src;img.style='width:19%;height:auto';row.append(img);
+  }
+  $('ol').append(row);
+  const next=CREW_FACES[++crewIndex];
+  if(next)panel.loadUrl(next.url,next.options);
+  else $('#credit').textContent='Face · 2on · CC BY 4.0　/　Microsoft Rocketbox · MIT';
+  return;
+ }
+ const all=mode==='all';
+ $('#note').textContent=all?'같은 얼굴과 조명으로 비교한 게임 속 예시입니다. 체력은 누적 피로와 허기에 영향을 줍니다.':'매번 첫 선택지를 확정한 예시입니다. 순간적인 표정은 고정하고 5주간 누적되는 변화만 보여 줍니다.';
+ const base=capture(),items=all?situations:weekly();
+ $('ol').replaceChildren();
+ items.forEach(([title,trigger,desc,env,h,cabin],i)=>{
+  const li=document.createElement('li'), recovery=all&&i===7;
+  const before=recovery?capture({},hard):base;
+  li.innerHTML='<div class="pair"><figure><img alt="비교 전"><figcaption>'+(recovery?'회복 전':all?'평상시':'시작')+'</figcaption></figure><figure><img alt="'+title+'"><figcaption>'+(recovery?'회복 후':all?'변화 후':title)+'</figcaption></figure></div><div><h2><b>0'+(i+1)+'</b>'+title+'</h2><small>'+trigger+'</small><p>'+desc+'</p></div>';
+  const [first,second]=li.querySelectorAll('img');first.src=before;second.src=capture(env,h,cabin);
+  $('ol').append(li);
+ });
+}
+fitness.onchange=()=>{if(panel.info)draw()};
+</script></html>

@@ -1,11 +1,12 @@
 {
+  "stability": { "accept": 37, "margin": 44, "shock": 16, "endMin": 12 },
   "notes": {
     "source": "플레이테스트 페이지 c 의 demand · stressTests · demandMul. 형식 설명은 planets/b/judge.json notes. 현지 자재 발견(고장 피해 −8)은 c 사건을 넣을 때 더한다"
   },
   "demand": {
     "air": -8,
-    "water": -13,
-    "food": -15,
+    "water": -17,
+    "food": -18,
     "power": -15
   },
   "verify": [

@@ -31,3 +31,17 @@ assert.ok(run({ oxygenPct: 10 }, 60).level.hypoxia >= 1);
 // 입력이 이상해도 계산이 멈추지 않는다
 assert.ok(Number.isFinite(run({ tempC: NaN, oxygenPct: undefined }, 5).spo2Pct));
 console.log('PASS: crew face body model — calm baseline, plain heat, cave comfort, low oxygen, bad input.');
+
+{
+  const { applyWeights } = await import('../src/face/blendshapeMap.js');
+  const keys = ['jawOpen','mouthPressLeft','mouthRollLower','mouthStretchLeft','mouthLowerDownLeft','eyeBlinkLeft'];
+  const mesh = { morphTargetDictionary:Object.fromEntries(keys.map((k,i)=>[k,i])), morphTargetInfluences:[] };
+  const map = Object.fromEntries(keys.map(k=>[k,k]));
+  applyWeights([mesh],map,Object.fromEntries(keys.map(k=>[k,1])));
+  const [jaw,press,roll,stretch,lower,blink] = mesh.morphTargetInfluences;
+  assert.ok(jaw > .2 && jaw <= .45 && press+roll < .2 && stretch+lower < .4);
+  assert.equal(blink,1);
+  applyWeights([mesh],map,{jawOpen:.1});
+  assert.equal(mesh.morphTargetInfluences[0],.1);
+  assert.equal(mesh.morphTargetInfluences[1],0);
+}

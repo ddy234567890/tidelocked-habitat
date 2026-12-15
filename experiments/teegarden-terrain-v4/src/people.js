@@ -1,3 +1,5 @@
+import { createWear, updateWear } from './face/crewHistory.js';
+import { canGesture, createGestures } from './crewGestures.js';
 // 사람 배치 실험: 지역 화면에서 사람을 한 명씩 놓거나, 원 하나에 3~4명씩 무리로 놓는다.
 // 사람은 뼈대(스켈레톤)와 동작이 있는 사람 모델(src/models/human.glb, Quaternius Universal Animation Library, CC0)을
 // 촘촘한 점으로 그린다: 모델 겉면에서 고르게 뽑은 점을 매 화면 뼈대 움직임에 맞춰 옮긴다 (src/pointRig.js, 장면과 같은 머티리얼 하나).
@@ -170,11 +172,12 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     const holder = new THREE.Group(); holder.add(points, mark); group.add(holder);
     p.anchor = { x, z };   // 처음 놓인 자리: 이 둘레를 돌아다닌다
     p.pace = 0.9 + rand() * 0.2;   // 걸음 빠르기도 조금씩 다르게
-    p.view = { holder, points, mark, rig, mixer, skin: createSkinner(rig, model.prep), action: null, tone: null, heading: rand() * Math.PI * 2, phase: rand() * 10 };
+    p.view = { holder, points, mark, rig, mixer, gesture: createGestures(rig), skin: createSkinner(rig, model.prep), action: null, tone: null, heading: rand() * Math.PI * 2, phase: rand() * 10 };
     p.act = 'idle'; p.timer = 0.5 + rand() * 2; p.target = null; p.notice = null; p.helping = null;
     p.selfish = rand() < SELFISH; p.carrying = null; p.carriedBy = null; p.pause = null; p.knock = null;
     p.name = `대원 ${String(people.length + 1).padStart(2, '0')}`;
     p.face = FACES[people.length % FACES.length];
+    p.wear = createWear(p.view.phase);
     p.crewIndex = people.length;   // 얼굴 모델 고르기 (crewFaces.js faceFor): 대원 01 = 0
     play(p, 'Idle_Loop');
     people.push(p); count();
@@ -191,8 +194,8 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
   }
   function clear() { while (people.length) remove(people[0]); hideTip(); }
   // 무리: 원 안에 3~4명을 서로 조금 떨어뜨려 놓는다
-  function addGroup(cx, cz) {
-    const n = 3 + (rand() < 0.5 ? 1 : 0), spots = [];
+  function addGroup(cx, cz, limit = 4) {
+    const n = Math.min(limit, 3 + (rand() < 0.5 ? 1 : 0)), spots = [];
     for (let tries = 0; spots.length < n && tries < 60; tries++) {
       const a = rand() * Math.PI * 2, d = GROUP_R * 0.85 * Math.sqrt(rand());
       const s = { x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d };
@@ -395,6 +398,27 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
   function go(p, target, act) {
     p.act = act; p.target = target; p.timer = 15; p.doorAt = null;
     play(p, MOVE_CLIP[act] ?? 'Walk_Loop', { speed: act === 'carry' ? 0.55 : act === 'walk' && p.status === 'tired' ? TIRED_PACE : 1 });
+  }
+  // 이동과 수리는 기존 보행·회피·도착 처리를 따른다.
+  function dispatchCrew(ids, task, count) {
+    const device = devices.find(d => ids.includes(d.id));
+    const home = homes[0];
+    if (!device && !home) return;
+    const dest = device ?? { x: home.at[0], z: home.at[2], r: home.r };
+    const distance = p => Math.hypot(p.x - dest.x, p.z - dest.z);
+    const team = people.filter(p => !busy(p) && !p.scared && !p.helping)
+      .sort((a, b) => distance(a) - distance(b)).slice(0, count);
+    team.forEach((p, i) => {
+      p.device = device;
+      if (task === 'queue') {
+        go(p, { x: dest.x + dest.r + 0.35, z: dest.z + i * 0.38 }, 'walk');
+        p.then = { act: 'queue', clip: 'Idle_Loop', seconds: 8, face: { x: dest.x + dest.r + 0.35, z: dest.z - 1 } };   // 줄에 닿으면 흩어지지 않고 앞을 보며 기다린다
+      } else if (device) {
+        go(p, besideDevice(p, device), task);
+      } else {
+        go(p, inside(home), 'walk');
+      }
+    });
   }
   function settle(p, act, clip, seconds) { p.act = act; p.target = null; p.timer = seconds; play(p, clip); }
   // 힘들 때: 집이 있으면 뛰어서 피하고(위험이 클수록 전력 질주), 쓰러지기 직전이면 기어간다. 피할 곳이 없으면 웅크려 숨을 고른다
@@ -620,9 +644,14 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     separate();
     for (const p of people) {
       const v = p.view;
+      updateWear(p, s.livingHistory, dt);
       v.mixer.update(dt);
       const pos = v.points.geometry.getAttribute('position');
-      v.skin(pos.array); pos.needsUpdate = true;
+      const elapsed = now - gestureStart - (p.wear.response - .55) * .43;
+      if (gesture && elapsed > 0 && elapsed < 3.6 && v.gesture && canGesture(p)) {
+        v.gesture(gesture, elapsed, v.skin, pos.array);
+      } else v.skin(pos.array);
+      pos.needsUpdate = true;
       // 색: 힘들어함은 주황 머리 + 몸이 주황으로 깜빡, 쓰러짐은 주황
       const tone = p.status === 'down' ? 'down' : p.status === 'ok' && p === pinned ? 'pick' : p.status === 'tired' ? ((time + v.phase * 100) % 700 < 350 ? 'blink' : 'tired') : 'ok';
       if (tone !== v.tone) {
@@ -727,7 +756,12 @@ export function createPeople({ host, camera, parent, material, geometryFrom, get
     });
     return () => made.forEach(m => { group.remove(m.holder); m.geometry.dispose(); m.mixer.stopAllAction(); });
   }
-  window.people = { focused: () => focused, pinned: () => pinned, pin, add, addGroup, clear, evacuate, order, list: people, screenOf, advance, resumeClock, devices: () => devices, stage: { camera, parent }, photoCrew, clips: () => model?.clips.map(c => c.name) ?? [] };
+  let gesture = null, gestureStart = 0;
+  function react(kind) {
+    gesture = kind;
+    gestureStart = performance.now() / 1000;
+  }
+  window.people = { react, dispatchCrew, focused: () => focused, pinned: () => pinned, pin, add, addGroup, clear, evacuate, order, list: people, screenOf, advance, resumeClock, devices: () => devices, stage: { camera, parent }, photoCrew, clips: () => model?.clips.map(c => c.name) ?? [] };
   // stage: 엔딩(src/ending.js)이 마지막 장면에서 카메라를 사람들 쪽으로 옮길 때 쓴다 (2026-12-01)
   // 지금 서 있는 사람 자리 (지역 좌표). 돌발 사건 연출(eventStage.js)이 대원 위에 땀·숨을 띄울 때 쓴다
   const spots = () => people.filter(o => o.status !== 'down').map(o => ({ x: o.x, z: o.z }));

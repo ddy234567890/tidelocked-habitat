@@ -153,6 +153,55 @@ function toEnding() {
   if (endingCode) startEndingTrack();
   else fadeGameplay();
 }
+// 경보·복구·신호음과 결과 화면의 순환기 소리는 동일한 음소거 설정을 따른다.
+let soundBus, roomTone;
+function syncBus() {
+  if (soundBus) soundBus.gain.setTargetAtTime(muted || document.hidden ? 0 : 1, ctx.currentTime, .03);
+}
+function output() {
+  if (!ctx || ctx.state === 'closed') return null;
+  if (!soundBus) {
+    soundBus = ctx.createGain();
+    soundBus.connect(ctx.destination);
+    soundBus.gain.value = muted || document.hidden ? 0 : 1;
+  }
+  return soundBus;
+}
+function cue(name, step) {
+  const tones = {
+    shock: [245, 164], shockSmall: [245, 196], restore: [330, 495],
+    landing: [294, 370, 440], 'hx-pulse': [94, 94, 141], 'hx-count': [141, 94],
+    'hx-stars': [188, 282, 141], 'hx-end': [94, 47]
+  }[name];
+  if (!tones || muted || document.hidden || !output()) return;
+  tones.forEach((frequency, i) => {
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    const t = ctx.currentTime + i * .26;
+    osc.frequency.value = frequency * (step === 'heat' ? .75 : step === 'source' ? 1.25 : 1);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(.045, t + .04);
+    gain.gain.exponentialRampToValueAtTime(.0001, t + .5);
+    osc.connect(gain).connect(soundBus);
+    osc.start(t);
+    osc.stop(t + .52);
+  });
+}
+function ambience() {
+  if (roomTone || !output()) return;
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+  filter.frequency.value = endingCode === 'EX' ? 155 : 370;
+  gain.gain.value = 0;
+  gain.gain.setTargetAtTime(.085, ctx.currentTime, 1.6);
+  roomTone = ctx.createBufferSource();
+  roomTone.buffer = noise;
+  roomTone.loop = true;
+  roomTone.connect(filter).connect(gain).connect(soundBus);
+  roomTone.start();
+}
+document.addEventListener('visibilitychange', syncBus);
 function fadeGameplay() {
   play.stop(FADE_OUT);
   eventTrack?.stop(FADE_OUT);
@@ -234,6 +283,7 @@ const show = () => {
 function toggle() {
   if (needsGesture()) { unlock(); return; }
   muted = !muted;
+  syncBus();
   try { sessionStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* 저장 안 됨 */ }
   show(); access.apply(0.6); play.apply(0.6); eventTrack?.apply(0.6); endingTrack?.apply(0.6);
 }
@@ -427,5 +477,5 @@ listenClicks(window);
 window.addEventListener('prologue:access', e => { try { if (e.detail?.frame?.contentWindow) listenClicks(e.detail.frame.contentWindow); } catch { /* 다른 주소면 못 단다 */ } });
 
 // 확인용: 콘솔에서 bgm.stage, bgm.level, bgm.toggle()
-window.bgm = { toggle, eventStart, eventEnd, ending, get stage() { return stage; }, get playing() { return stage !== 'before' && (stage !== 'ended' || !!endingTrack) && !muted && !needsGesture(); },
+window.bgm = { cue, ambience, toggle, eventStart, eventEnd, ending, get stage() { return stage; }, get playing() { return stage !== 'before' && (stage !== 'ended' || !!endingTrack) && !muted && !needsGesture(); },
   get level() { return 'access ' + access.level + ' / play ' + play.level + (eventTrack ? ' / event ' + eventTrack.level : '') + (endingTrack ? ' / ending ' + endingTrack.level : ''); } };

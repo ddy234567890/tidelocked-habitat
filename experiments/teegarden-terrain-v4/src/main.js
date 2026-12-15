@@ -1,3 +1,4 @@
+import { crewHistory } from './face/crewHistory.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import './planet-ui.js';
@@ -136,11 +137,12 @@ try {
   localGroup.scale.setScalar(LOCAL_SCALE); localGroup.visible = false; scene.add(localGroup);
   // 선지로 고른 주거 모듈·산소 장치. 지형과 같은 지역 좌표·같은 머티리얼을 쓴다
   const assetGroup = new THREE.Group(); localGroup.add(assetGroup);
+  let livingHistory = [];
   let summaryWeek = null; // 왼쪽 칸에 요약을 띄운 주차 (null = 요약 닫힘)
   let selection = {}, decided = {}, week = 1, moduleLayer = null, assetToken = 0, focusTween = null;
   // 돌발 사건 (events.js, 체험판): 대응을 고르면 게이지를 다시 그린다. eventBusy 는 사건 창이 떠 있는 동안 '다음 주로'를 두 번 누르지 않게 막는다
   const events = createEvents({ onChange: () => { renderGauges.eventChange = true; renderGauges(true); } });
-  window.gameEvents = { settled: () => events.settled() }; // 엔딩(ending.js)이 마지막 사건이 끝나길 기다린다
+  window.gameEvents = { selection: () => ({ ...selection }), settled: () => events.settled() }; // 엔딩(ending.js)이 마지막 사건이 끝나길 기다린다
   let eventBusy = false;
   // 육각 토큰 선지판 (src/hexBoard.js). 기존 글 카드·결정 버튼은 숨긴 채 그대로 돌고, 판은 그 상태를 보여 주며 같은 함수를 부른다.
   // 주소에 ?cards=1 을 붙이면 예전 글 카드 화면으로 본다 (비교용)
@@ -586,6 +588,7 @@ try {
     // 증감을 +n / −n 으로 차례로 보여 준다 (weekDelta.js). 마지막 주는 엔딩이 읽으므로 그대로 둔다
     const weekDone = local && WEEKS[week] && WEEKS[week - 1].steps.every(step => decided[step.id]);
     const state = !local ? gaugeState({}, {}, 1) : gaugeState(selection, decided, weekDone ? week + 1 : week, events.effects());
+    livingHistory = local ? crewHistory(selection, decided, week, events.effects()) : [];
     const shownValues = Object.fromEntries(GAUGE_KEYS.map(key => [key, Math.max(0, state.values[key])]));
     const last = renderGauges.last;
     if (local && last) {
@@ -1000,7 +1003,7 @@ try {
   }
   // 사람 배치 실험 (src/people.js, 2026-11-14 사용자 허락으로 main.js 에 연결만 더함): 장면·카메라·지금 지대·집 자리·결정한 선지·주차·세워진 장치 자리만 건넨다
   const people = createPeople({ host, camera, parent: localGroup, material, geometryFrom,
-    getState: () => ({ site: currentSite, active: mode === 'local' && !transition, homes: moduleLayer?.data.homes ?? [], stats: sumStats(), decided, week,
+    getState: () => ({ site: currentSite, active: mode === 'local' && !transition, homes: moduleLayer?.data.homes ?? [], stats: sumStats(), decided, week, livingHistory,
       devices: [...overlayLayers].map(([id, layer]) => ({ id, week: layer.week, spots: layer.data.spots ?? [], radii: (layer.data.footprints ?? []).map(f => f.r) })) }) });
   // 돌발 사건 3D 연출 (src/eventStage.js, 2026-11-27): 장면 손잡이만 건네고, 사건 창(events.js)이 시작·대응·끝을 알린다
   let flowDim = 1, terrainDim = 1, stageReturn = null;

@@ -96,8 +96,8 @@ body.storyLock #view,body.storyLock #marks{pointer-events:none!important} /* 첫
 /* 다른 글과 같은 글꼴(UniPix), 이름보다 작고 가늘게: 번짐(글로) 없이 옅은 푸른빛 */
 #info .hd .story{display:block;margin-top:8px;padding:0;font-family:inherit;font-size:14px;line-height:21px;color:#73A8FF;opacity:.9;text-shadow:none}
 @media (max-width:700px){#info .hd .story{font-size:13px;line-height:19px}}
-#info .r{padding:5px 14px;font-size:13px;line-height:19px}
-#info .r .k small{font-size:12px}
+:is(#info,#ask) .r{padding:5px 14px;font-size:13px;line-height:19px}
+:is(#info,#ask) .r .k small{font-size:12px}
 #info p.note{font-size:13px;line-height:20px;color:var(--dim)}
 @media not all {#dragHint.on,#earthRing.on{animation:none}#earthRing.on{box-shadow:0 0 0 2px rgba(143,193,255,.7),0 0 18px 4px rgba(30,110,255,.45)}}
 #warp{position:absolute;left:0;right:0;top:50%;margin-top:-12px;text-align:center;color:var(--hi);text-shadow:var(--glow);letter-spacing:1px;opacity:0;transition:opacity 1.8s ease}
@@ -131,13 +131,13 @@ body.explore #info.open{transform:none;opacity:1}
 #info .x:hover{color:var(--text);background:none}
 #info .hd{padding:14px 14px 18px}
 #info .hd b{display:block;font-weight:normal;font-size:32px;line-height:40px;text-shadow:var(--glow)}
-#info .r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px}
-#info .r .k{color:var(--acc);text-shadow:var(--glow);letter-spacing:1px}
-#info .r .k small{display:block;font-size:16px;color:var(--dim);letter-spacing:0;text-shadow:none}
-#info .r .v{text-align:right}
-#info .r.lv .v{font-size:15px;padding:2px 10px;border:1px solid currentColor}
-#info .r.lv.easy .v{color:#6CF2A0;text-shadow:0 0 8px rgba(80,230,140,.6)}
-#info .r.lv.hard .v{color:#FF6B6B;text-shadow:0 0 8px rgba(255,80,80,.6)}
+:is(#info,#ask) .r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px}
+:is(#info,#ask) .r .k{color:var(--acc);text-shadow:var(--glow);letter-spacing:1px}
+:is(#info,#ask) .r .k small{display:block;font-size:16px;color:var(--dim);letter-spacing:0;text-shadow:none}
+:is(#info,#ask) .r .v{text-align:right}
+:is(#info,#ask) .r.lv .v{font-size:15px;padding:2px 10px;border:1px solid currentColor}
+:is(#info,#ask) .r.lv.easy .v{color:#6CF2A0;text-shadow:0 0 8px rgba(80,230,140,.6)}
+:is(#info,#ask) .r.lv.hard .v{color:#FF6B6B;text-shadow:0 0 8px rgba(255,80,80,.6)}
 #info p{padding:10px 14px}
 #info .act{display:grid;gap:8px;padding:8px 14px 14px}
 #info .act button:not(.main){border-color:transparent;color:var(--dim)}
@@ -223,29 +223,17 @@ body.loginOn #titleLogo{opacity:1;visibility:visible}
 #titleLogo .tlCaret{animation:tlCaret 1.1s steps(1) infinite}
 @keyframes tlCaret{50%{opacity:0}}
 @media (max-width:1120px){#titleLogo{display:none}}
-#ask{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at center,rgba(18,31,92,.3),rgba(2,4,12,.8));-webkit-backdrop-filter:blur(10px) brightness(.6);backdrop-filter:blur(10px) brightness(.6)}
+#ask{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:14px;background:radial-gradient(ellipse at center,rgba(18,31,92,.3),rgba(2,4,12,.8));-webkit-backdrop-filter:blur(10px) brightness(.6);backdrop-filter:blur(10px) brightness(.6)}
 #ask[hidden]{display:none}
-#ask .card{position:relative;width:min(640px,100%);padding:30px 36px 28px;background:linear-gradient(180deg,rgba(20,80,216,.2),rgba(18,31,92,.12));border:1px solid #8FC1FF;
-  clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px);box-shadow:0 0 30px rgba(61,139,255,.45),inset 0 0 40px rgba(61,139,255,.15);
-  text-shadow:0 0 3px rgba(209,230,255,.85),0 0 12px rgba(115,168,255,.75);animation:askUnfold .9s ease-out both}
-@keyframes askUnfold{0%{clip-path:inset(49.5% 50% 49.5% 50%);opacity:0}25%{clip-path:inset(49.5% 0 49.5% 0);opacity:1}60%{clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px)}64%{opacity:.6}68%,100%{opacity:1;clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px)}}
-#ask .tag{font-size:12px;letter-spacing:.24em;color:#8FC1FF}
-#ask .who{margin-top:14px;font-size:13px;letter-spacing:.1em;color:#FF993D;text-shadow:0 0 10px rgba(255,153,61,.7)}
-#ask h2{margin:6px 0 18px;font-size:28px;line-height:1.35;font-weight:normal;color:#F2EBDB}
-#ask .rows{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;font-size:14px}
-#ask .rows span:nth-child(3n+1){color:#6A8CC8;letter-spacing:.14em;font-size:12px}
-#ask .rows span:nth-child(3n+2){color:#8FC1FF}
-#ask .rows span:nth-child(3n){text-align:right;color:#F2EBDB}
-#ask p{margin:16px 0 0;font-size:14px;line-height:1.6;color:var(--text)}
-#ask .act{display:flex;justify-content:flex-end;gap:12px;margin-top:24px}
-#ask button{min-height:44px;padding:0 26px;font:inherit;font-size:16px;cursor:var(--cur-pointer);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
-#ask .no{color:var(--text);background:rgba(20,80,216,.14);border:1px solid rgba(61,139,255,.6)}
-#ask .yes{color:#02040C;background:#F2B84B;border:0;box-shadow:0 0 22px rgba(242,184,75,.55);text-shadow:none}
-#ask button:hover,#ask button:focus-visible{filter:brightness(1.15);outline:1px solid #F2EBDB;outline-offset:3px}
-#ask .rings{position:absolute;right:-60px;top:-60px;width:240px;height:240px;opacity:.55;pointer-events:none}
-@keyframes askSpin{to{transform:rotate(360deg)}}
-#ask .rings g{transform-origin:120px 120px;animation:askSpin var(--t,20s) linear infinite}
-@media not all {#ask .card,#ask .rings g,#titleLogo .flick,#titleLogo .tlCaret{animation:none}}
+#ask .card{width:min(406px,100%);max-height:100%;overflow:auto;background:#03081A;border:1px solid #3D8BFF;box-shadow:0 0 26px rgba(30,110,255,.35);padding:4px}
+#ask .hd{padding:10px 14px 14px;border-bottom:1px solid var(--line)}
+#ask h2{font:inherit;font-size:clamp(18px,5vw,24px);line-height:1.4;color:var(--text);margin:4px 0 0;text-shadow:var(--glow)}
+#ask p{margin:8px 0 0;font-size:14px;line-height:21px;color:#73A8FF;text-shadow:none;word-break:keep-all}
+#ask .r{padding:6px 14px;border-bottom:1px solid var(--line)}
+#ask .act{display:grid;grid-template-columns:2fr 3fr;gap:10px;padding:14px}
+#ask button{min-height:40px;padding:2px 4px;font-size:16px}
+@media not all {#titleLogo .flick,#titleLogo .tlCaret{animation:none}}
+
 
 /* 화면 밖 목적지 빛 (2026-12-02): '티가든 별 방향 →' 글자 대신, 그 방향 화면 가장자리에서 엷은 푸른 빛이 서서히 번지고
    안쪽(지구 쪽)으로 빛줄기가 비친다. 별이 화면 안에 온전히 들어오면 빛은 사라지고 원래 표시가 나온다 */
@@ -386,13 +374,13 @@ button:disabled:active{cursor:var(--cur-not-allowed)}
 </div>
 <div id="ask" role="dialog" aria-modal="true" aria-labelledby="askT" hidden>
  <div class="card">
-  <svg class="rings" viewBox="0 0 240 240" aria-hidden="true"><g style="--t:14s"><path d="M30 80A100 100 0 0 1 110 20M170 34A100 100 0 0 1 218 120M190 190A100 100 0 0 1 80 214" fill="none" stroke="#FF993D" stroke-width="2"/></g><g style="--t:26s;animation-direction:reverse"><circle cx="120" cy="120" r="88" fill="none" stroke="#8FC1FF" stroke-width="4" stroke-opacity=".5" pathLength="100" stroke-dasharray="14 4 3 9 22 6 2 12 9 19"/></g></svg>
-  <div class="tag">DESTINATION · LOCK</div>
-  <div class="who" id="askWho"></div>
-  <h2 id="askT">이 행성으로<br>이동하시겠습니까?</h2>
-  <div class="rows" id="askRows"></div>
-  <p id="askText"></p>
-  <div class="act"><button class="no" id="askNo" type="button">아니요</button><button class="yes" id="askYes" type="button">예 · 이동 ▶</button></div>
+  <div class="hd">
+   <div class="en" id="askWho"></div>
+   <h2 id="askT"></h2>
+   <p id="askText"></p>
+  </div>
+  <div id="askRows"></div>
+  <div class="act"><button id="askNo" type="button">돌아가기</button><button class="main" id="askYes" type="button">출발하기 ▶</button></div>
  </div>
 </div>
 <div id="black" class="on"></div>
@@ -823,6 +811,7 @@ $('#info').addEventListener('pointerleave',hideSoon);
 const lvClass=(k,v)=>k==='LEVEL'?(v==='쉬움'?' lv easy':v==='어려움'?' lv hard':' lv'):'';
 const rowsHTML=rows=>rows.map(([k,ko,v,tag])=>'<div class="r'+lvClass(k,v)+'"><span class="k">'+k+'<small>'+ko+'</small></span><span class="v">'+v+(tag?'<span class="chip">'+tag+'</span>':'')+'</span></div>').join('');
 // 힌트 문장: '|' 자리에서만 줄을 바꾼다 (낱말이 줄 끝에서 잘리지 않게, 2026-12-02)
+const summaryRows=sc=>rowsHTML(sc.type?sc.rows.filter(([key])=>key==='LEVEL'):sc.rows);
 const hintHTML=o=>o.hint?'<b class="hint">'+o.hint.split('|').map(l=>'<span>'+l+'</span>').join('')+'</b>':'<b>'+o.ko+'</b>';
 function renderInfo(){const sc=SCN[st.scene],o=st.sel;
   $('#vEn').textContent=st.ov?"TEEGARDEN'S STAR SYSTEM":sc.en;$('#vKo').textContent=st.ov?'티가든 계':sc.ko;
@@ -836,7 +825,7 @@ function renderInfo(){const sc=SCN[st.scene],o=st.sel;
     if(!fl)$('#goObj').onclick=()=>travel('b',true);
   }else if(P){ // b · c 행성 표시: 그 행성 기록 + 확정 (+ 멀리 있으면 누르면 다가감)
     const ps=SCN[P],near=P===st.scene&&!st.ov;
-    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+ps.en+'</span><b>'+ps.ko+'</b><span class="story">'+ps.text+'</span></div>'+rowsHTML(ps.rows)+
+    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+ps.en+'</span><b>'+ps.ko+'</b><span class="story">'+ps.text+'</span></div>'+summaryRows(ps)+
       '<div class="act"><button id="pick" class="main" type="button">목적지로 확정 ▶</button>'+(near||fl?'':'<button id="goObj" type="button">가까이 가서 보기 ▸</button>')+'</div>'+
       (near||!fl?'':tap('행성을 누르면 가까이 이동 ▸'));
     if(!near&&!fl)$('#goObj').onclick=()=>approach(P);
@@ -845,7 +834,7 @@ function renderInfo(){const sc=SCN[st.scene],o=st.sel;
       (fl?(o.dest?tap('누르면 이동 ▸'):''):'<div class="act">'+(o.dest?'<button id="goObj" class="main" type="button">이 좌표로 이동 ▶</button>':'')+'<button id="unsel" type="button">◀ '+sc.ko+' 기록으로 복귀</button></div>');
     if(!fl){if(o.dest)$('#goObj').onclick=()=>travel(o.dest);$('#unsel').onclick=deselect;}
   }else{
-    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+sc.en+'</span><b>'+sc.ko+'</b><span class="story">'+sc.text+'</span></div>'+rowsHTML(sc.rows)+
+    $('#info').innerHTML=X+'<div class="hd"><span class="en">'+sc.en+'</span><b>'+sc.ko+'</b><span class="story">'+sc.text+'</span></div>'+summaryRows(sc)+
       (sc.type?'<div class="act"><button id="pick" class="main" type="button">목적지로 확정 ▶</button></div>':'');
   }
   const pk=P||(o?null:st.scene),p=$('#pick');
@@ -871,9 +860,10 @@ function deselect(){if(!st.sel)return;st.sel=null;renderInfo();}
 
 /* 목적지 확인 창 (2026-11-29): '목적지로 확정' 을 누르면 홀로그램 창으로 한 번 더 묻는다. 예 → 원래 확정 동작, 아니요 · Esc → 그대로 */
 function askGo(sc,opener,yes){
-  const ask=$('#ask'),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  $('#askWho').textContent=sc.ko+' · 난이도 '+sc.level;
-  $('#askRows').innerHTML=(sc.rows||[]).map(r=>'<span>'+esc(r[0])+'</span><span>'+esc(r[1])+'</span><span>'+esc(r[2])+'</span>').join('');
+  const ask=$('#ask');
+  $('#askWho').textContent=sc.en;
+  $('#askT').textContent=sc.ko+'로 출발할까요?';
+  $('#askRows').innerHTML=rowsHTML(sc.rows);
   $('#askText').textContent=sc.text||'';
   ask.hidden=false;$('#askNo').focus();
   const close=()=>{ask.hidden=true;ask.onkeydown=null;opener&&opener.focus();};
