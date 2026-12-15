@@ -1,0 +1,9 @@
+import './main.js';
+import './wire-art.js';
+import './panel-windows.js';
+import './guide.js';
+import './ending.js';
+import './cosmic-fx.js';
+import './cockpit.js';
+import './event-preview.js';
+import './ending-preview.js';

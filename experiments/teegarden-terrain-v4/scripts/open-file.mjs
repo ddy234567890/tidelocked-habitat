@@ -16,7 +16,7 @@ const menu = `<div id="start-menu" style="position:fixed;inset:0;z-index:100;dis
 <button data-start="">처음부터 (1주차)</button>${links}</nav></div>`;
 let html = await readFile(new URL('index.html', root), 'utf8');
 html = html.replace('<link rel="stylesheet" href="/src/style.css">', () => `<style>${css}</style>`);
-html = html.replace('<script type="module" src="/src/main.js"></script>', () => `${menu}<script>function boot(){${result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}}
+html = html.replace('<script type="module" src="/src/launch.js"></script>', () => `${menu}<script>function boot(){${result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}}
 var startMenu=document.getElementById('start-menu');
 if(/[?&]week=/.test(location.search)){startMenu.remove();boot();}
 else startMenu.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){window.startParams=b.dataset.start;startMenu.remove();boot();});});</script>`);
