@@ -260,6 +260,7 @@
       "choices": [
         {
           "id": "thermal",
+          "stats": {"tempC":1},
           "label": "축열조",
           "line": "남는 에너지를 열로 저장",
           "gain": "정전·한파·난방 정지에 강함",
@@ -289,6 +290,7 @@
       "choices": [
         {
           "id": "resist",
+          "stats": {"tempC":5},
           "label": "전기 히터",
           "line": "바로 데워요",
           "gain": "설치 쉬움",
@@ -299,6 +301,7 @@
         },
         {
           "id": "hp",
+          "stats": {"tempC":4},
           "label": "히트펌프",
           "line": "땅의 열을 끌어와요",
           "gain": "매주 전력 절약",
@@ -309,6 +312,7 @@
         },
         {
           "id": "shrink",
+          "stats": {"tempC":3},
           "label": "생활 구역 축소",
           "line": "데울 공간을 줄여요",
           "gain": "적은 비용으로 난방 절약",

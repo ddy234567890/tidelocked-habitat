@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대원 모션 연구실</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#030917;color:#e3edff;font:14px system-ui;padding:14px;max-width:1100px;margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+h1{font-size:19px;margin:0}small,b{color:#87b9ff;font:12px monospace}b{position:absolute;top:8px;left:9px}
+button{cursor:pointer;color:inherit;background:#0b1932;border:1px solid #294772;font:inherit;padding:6px 10px;border-radius:4px}
+button:hover,button:focus-visible{border-color:#ffc76e;color:#ffc76e}
+main{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);height:calc(100dvh - 130px);min-height:470px;gap:6px;margin:12px 0;position:relative}
+main button{position:relative;background:radial-gradient(ellipse at 50% 60%,#102747,#050e21);display:flex;justify-content:center;align-items:end;font-weight:600;font-size:clamp(12px,2vw,16px);padding:0 0 7px}
+main.zoom{display:block}main.zoom button{width:100%;height:100%}button[hidden]{display:none}
+canvas{position:absolute;inset:0;pointer-events:none}
+footer{color:#a9c4ee;font-size:12px}input{vertical-align:middle;width:105px}
+</style>
+<header><div><small>TEEGARDEN / CREW</small><h1>대원 모션 연구실</h1></div><div><a href='weeks-lab.html' style='color:#9ac6ff;margin-right:8px'>5주 비교</a><a style="color:#9ac6ff;margin-right:8px" href="./cabin-lab.html?planet=c">행성 C 표정</a><button id="view">옆모습</button> <button id="pause">일시정지</button></div></header>
+<main></main>
+<footer><span id="hint">모델을 불러오는 중…</span><label>속도 <input type="range" min=".25" max="1.5" step=".25" value="1"><output>1×</output></label></footer>
+<script type="module">
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { prepareRig, createSkinner } from './src/pointRig.js';
+import { createGestures } from './src/crewGestures.js';
+import url from './src/models/human.glb';
+const main=document.querySelector('main'), rate=document.querySelector('input');
+const model=await new GLTFLoader().loadAsync(url);
+const rig=model.scene, prep=prepareRig(rig,{samples:5400}), skin=createSkinner(rig,prep);
+const pose=createGestures(rig), mixer=new T.AnimationMixer(rig);
+mixer.clipAction(model.animations.find(a=>a.name==='Idle_Loop')).play();
+const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new T.Scene(), camera=new T.OrthographicCamera(0,1,1,0,.1,5000);
+camera.position.z=2000;
+let zoom=null, paused=false, side=false, t=0, last=0;
+const list=Object.entries({breath:'숨 가쁨',thirst:'갈증',hunger:'허기',chill:'추위',brace:'돌발 고장',relief:'복구 후 안도',bow:'낙담',cheer:'정착 성공',signal:'신호 감지'}).map(([kind,label],i)=>{
+ const button=document.createElement('button');
+ button.innerHTML='<b>0'+(i+1)+'</b>'+label;
+ main.append(button);
+ button.onclick=()=>{zoom=zoom===kind?null:kind;layout()};
+ const geo=new T.BufferGeometry(), attr=new T.BufferAttribute(new Float32Array(prep.samples*3),3);
+ geo.setAttribute('position',attr);
+ const points=new T.Points(geo,new T.PointsMaterial({sizeAttenuation:false,color:i===7?0xffcf78:0xc6e3ff}));
+ points.frustumCulled=false;
+ scene.add(points);
+ return {kind,button,points,attr};
+});
+main.append(renderer.domElement);
+function layout(){
+ main.classList.toggle('zoom',!!zoom);
+ for(const item of list)item.button.hidden=!(item.points.visible=!zoom||item.kind===zoom);
+ const box=main.getBoundingClientRect();
+ camera.right=box.width;camera.top=box.height;camera.updateProjectionMatrix();
+ renderer.setSize(box.width,box.height);
+ for(const {button,points} of list){
+  const r=button.getBoundingClientRect(), s=Math.min((r.height-37)/2.16,r.width/1.72);
+  points.scale.setScalar(s);
+  points.material.size=Math.max(1.1,s*.009);
+  points.position.set(r.left-box.left+r.width/2,box.bottom-r.bottom+32+(r.height-37-2.16*s)/2-prep.bottom*s,0);
+ }
+ document.querySelector('#hint').textContent=zoom?'다시 누르면 전체 보기':'동작을 누르면 확대됩니다';
+ draw();
+}
+function draw(){
+ for(const {points,kind,attr} of list)if(points.visible){
+  pose(kind,t,skin,attr.array);
+  attr.needsUpdate=true;points.rotation.y=side?1.32:.26;
+ }
+ renderer.render(scene,camera);
+}
+function tick(now){
+ requestAnimationFrame(tick);
+ if(now-last<33)return;
+ const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(paused)return;
+ t=(t+dt*rate.value)%4.2;mixer.update(dt*rate.value);draw();
+}
+document.querySelector('#view').onclick=e=>{side=!side;e.target.textContent=side?'정면':'옆모습';draw()};
+document.querySelector('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'재생':'일시정지'};
+rate.oninput=()=>document.querySelector('output').value=rate.value+'×';
+new ResizeObserver(layout).observe(main);layout();requestAnimationFrame(tick);
+</script>
+</html>

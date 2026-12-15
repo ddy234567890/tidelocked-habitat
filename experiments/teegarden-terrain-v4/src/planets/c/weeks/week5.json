@@ -169,6 +169,7 @@
       "choices": [
         {
           "id": "insulate",
+          "stats": {"tempC":2},
           "label": "단열 재시공",
           "line": "기지 전체의 열 손실을 줄여요",
           "gain": "매주 전력 절약, 고장 피해 감소",
@@ -197,6 +198,7 @@
       "choices": [
         {
           "id": "heatfirst",
+          "stats": {"tempC":2},
           "label": "난방 우선",
           "line": "얼지 않는 것부터",
           "gain": "고장 때 물·식량 피해 감소",
@@ -207,6 +209,7 @@
         },
         {
           "id": "airfirst",
+          "stats": {"oxygenPct":0.6},
           "label": "공기 우선",
           "line": "숨 쉬는 것부터",
           "gain": "고장 때 공기 피해 감소",
@@ -225,6 +228,7 @@
       "choices": [
         {
           "id": "full",
+          "stats": {"activityMET":0.4},
           "label": "정원 그대로 수용",
           "line": "예정된 인원 모두",
           "gain": "모두 함께 정착",

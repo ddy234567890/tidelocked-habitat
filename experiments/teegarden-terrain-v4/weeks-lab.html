@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대원 얼굴 · 5주 비교</title>
+<style>
+body{max-width:700px;margin:auto;padding:16px;background:#040b19;color:#e3edff;font:15px system-ui}
+header,nav,section{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:20px}a,small{color:#9ac6ff}#face{height:clamp(210px,46dvh,490px);position:relative;background:radial-gradient(#122847,#040b19)}
+canvas{width:100%;height:100%}button,select{background:#102344;border:1px solid #335687;color:inherit;font:inherit;padding:9px 6px;cursor:pointer;border-radius:4px;flex:1}
+button[aria-pressed=true]{color:#ffda8e;border-color:#ffc66d}section{padding:8px 0}p{line-height:1.6;font-size:14px}small{font-size:12px}
+</style>
+<header><h1>대원 얼굴 · 5주 비교</h1><a href="./crew-lab.html">몸짓 9종</a></header>
+<section>
+<select aria-label="행성" id="planet"><option value="b">행성 B</option><option value="c">행성 C</option></select>
+<select aria-label="대원" id="member"><option>대원 01 · 쉽게 지침</option><option>대원 02 · 보통</option><option>대원 03 · 강인함</option></select>
+</section>
+<div id="face"></div>
+<nav></nav>
+<p id="detail"></p>
+<p>매 단계 첫 선택지를 고른 예시입니다. 주차를 바꾸면 같은 대원의 누적 피로와 식량 부족의 흔적을 비교할 수 있습니다. 현재 순간의 활동과 체온은 동일하게 유지합니다.</p>
+<small></small>
+<script type="module">
+import { createFacePanel } from './src/face/facePanel.js';
+import { faceFor, creditLine } from './src/crewFaces.js';
+import { PLANET } from './src/planets/index.js';
+import { WEEKS, availableChoices } from './src/choices.js';
+import { crewHistory, createWear, updateWear, applyWear } from './src/face/crewHistory.js';
+import { Person, INDOOR } from './src/peopleSim.js';
+const planet=document.querySelector('#planet'), member=document.querySelector('#member');
+planet.value=PLANET.id;
+planet.onchange=()=>{location.search='?planet='+planet.value};
+const picks={},done={};
+const weeks=[[],...WEEKS.map(({steps},i)=>{
+ for(const {id} of steps){
+  picks[id]=availableChoices(id,picks)[0].id;
+  done[id]=true;
+ }
+ return crewHistory(picks,done,i+1);
+})];
+const crew=[.65,1.15,1.8].map((fit,i)=>{
+ const p=new Person(0,0,{fit});
+ p.crewIndex=i;p.wear=createWear([2,0,.6][i]);p.step(INDOOR);
+ return p;
+});
+let week=5, person=crew[0], last=0;
+function refresh(){
+ const values=weeks[week].at(-1)?.values;
+ document.querySelector('#detail').textContent=values
+  ? '자원 잔량　공기 '+values.air+'　물 '+values.water+'　식량 '+values.food+'　전력 '+values.power
+  : '기지 건설 전';
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(week===i)));
+}
+const buttons=weeks.map((_,i)=>{
+ const b=document.createElement('button');b.textContent=i?i+'주':'시작';
+ b.onclick=()=>{week=i;refresh()};document.querySelector('nav').append(b);return b;
+});
+refresh();
+const first=faceFor(person);
+const panel=createFacePanel({container:document.querySelector('#face'),modelUrl:first.url,modelOptions:first.options,style:'surface',
+ getBody:()=>person.state,onModel:info=>document.querySelector('small').textContent=creditLine(info.credit),
+ getBias:()=>{
+  const now=performance.now()/1000, dt=Math.min(.1,now-last), out={weights:{},fx:{},pitch:0};
+  last=now;
+  for(const p of crew)updateWear(p,weeks[week],dt);
+  applyWear(person,out);
+  return out;
+ }});
+member.onchange=()=>{
+ person=crew[member.selectedIndex];
+ const face=faceFor(person);
+ panel.loadUrl(face.url,face.options);
+};
+</script>
+</html>
