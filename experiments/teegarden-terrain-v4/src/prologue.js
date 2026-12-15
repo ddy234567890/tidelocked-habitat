@@ -14,15 +14,16 @@
 // 주소 뒤 ?prologue=0 이면 영상·접속 화면 없이 바로 넘어간다. ?video=0 이면 영상만 건너뛴다.
 import { planetSearch } from './planets/index.js';
 import { setGameCovered } from './coverage.js';
+import { afterStart, allowQuiet, prologueVideo, ahead } from './startGate.js';
 
 const KEY = 'tidelocked.prologue';
-const VIDEO = 'web/prologue.mp4';
 const MUTE_KEY = 'tidelocked.prologue.muted';
 const ACCESS = 'web/prologue-access.html?hold=1';
 const BLACK_MS = 200;   // 영상 속 암전 길이
 const OPEN_MS = 600;    // 영상 속 띠가 벌어지는 시간
 const OPEN_STEPS = 6;   // 영상은 초당 10장으로 끊겨 움직인다 → 0.6초에 6단계
 const PRELOAD_S = 2.5;  // 영상이 이만큼 남으면 접속 화면을 미리 불러 둔다
+const STUCK_MS = 10000; // 영상이 이만큼 꼼짝하지 않으면(인터넷 끊김 등) 기다리지 않고 접속 화면으로 넘어간다
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CONFIRM_MS = 150; // 2026-12-03: '목적지 확정' 문구 화면을 없애 바로 넘어간다 (전엔 1.6초). 그 뒤 접속 화면이 0.5초에 걸쳐 걷히며 이동 화면으로
 
@@ -39,16 +40,12 @@ export function openPrologue(onDone) {
   setGameCovered(true); // 덮여 있는 동안 뒤의 3D 화면은 가끔만 그린다 (coverage.js)
   const access = makeAccess(onDone, stage);
   if (params.get('video') === '0') return access.reveal();
-  playVideo(stage, access);
+  prologueVideo();   // 미리 받기 (launch.js 가 이미 시작했으면 그대로)
+  afterStart().then(() => playVideo(stage, access)); // '탐사 전 확인'에서 누를 때까지 기다린다
 }
 
 function playVideo(stage, access) {
-  const video = document.createElement('video');
-  video.className = 'pro-video';
-  video.src = VIDEO;
-  video.preload = 'auto';
-  video.playsInline = true;
-  video.setAttribute('aria-label', '프롤로그 영상');
+  const video = prologueVideo();
   const bar = document.createElement('div');
   bar.className = 'pro-bar';
   const sound = document.createElement('button');
@@ -89,7 +86,9 @@ function playVideo(stage, access) {
   const finish = () => {
     if (done) return;
     done = true;
-    try { video.pause(); video.muted = true; } catch { /* 이미 멈춤 */ }
+    clearInterval(watch);
+    try { video.pause(); video.muted = true; video.removeAttribute('src'); video.load(); } catch { /* 이미 멈춤 */ } // 남은 영상은 더 받지 않는다
+    allowQuiet();
     removeEventListener('keydown', onKey, true);
     access.reveal(() => video.remove(), () => bar.remove());
   };
@@ -100,26 +99,39 @@ function playVideo(stage, access) {
   addEventListener('keydown', onKey, true);
   skip.addEventListener('click', finish);
   video.addEventListener('ended', finish);
+  // 꼼짝 않는 영상을 지켜본다: 받는 양도 재생 자리도 STUCK_MS 동안 그대로면 접속 화면으로. 다른 탭을 보는 동안과 멈춰 둔 동안은 세지 않는다
+  let mark = '', since = performance.now();
+  const watch = setInterval(() => {
+    const now = video.currentTime.toFixed(1) + '/' + ahead(video).toFixed(1);
+    if (now !== mark || document.hidden || video.paused) { mark = now; since = performance.now(); }
+    else if (performance.now() - since > STUCK_MS) finish();
+  }, 500);
+  // 절전 · 이어폰 빼기 · 키보드의 멈춤 키로 영상이 멈추면 다시 누를 수 있게 안내를 띄운다 (전엔 멈춘 채로 남았다)
+  video.addEventListener('pause', () => setTimeout(() => {
+    if (!done && video.paused && !video.ended && video.currentTime > 0.1 && !stage.querySelector('.pro-gate')) askToStart(stage, video, skip, true);
+  }, 300));
   video.addEventListener('error', finish);   // 파일이 없으면 영상 없이 접속 화면으로
   video.addEventListener('timeupdate', () => {
     if (video.duration && video.duration - video.currentTime < PRELOAD_S) access.load();
   });
 
   // 소리를 꺼 둔 사람은 막힐 일이 없으니 바로 튼다
-  video.play().then(() => skip.focus(), () => askToStart(stage, video, skip));
+  if (video.error) return finish(); // 미리 받는 동안 이미 실패했다 (위 error 알림은 지나갔다)
+  video.play().then(() => skip.focus(), () => { if (video.error) finish(); else if (!done) askToStart(stage, video, skip); });
 }
 
 // 소리 있는 자동 재생이 막혔을 때: 한 번 누르면 처음부터 소리와 함께 튼다
-function askToStart(stage, video, skip) {
+function askToStart(stage, video, skip, resume = false) {
   const gate = document.createElement('button');
   gate.type = 'button';
   gate.className = 'pro-gate';
   gate.innerHTML = '<span class="pro-gate-mark">▶</span><span>화면을 누르면 시작</span><small>프롤로그 · 소리 있음</small>';
+  if (resume) { gate.querySelector('span:nth-child(2)').textContent = '화면을 누르면 이어서 재생'; gate.style.background = 'rgba(0,0,0,.55)'; }
   stage.append(gate);
   gate.focus();
   gate.addEventListener('click', () => {
     gate.remove();
-    video.currentTime = 0;
+    if (!resume) video.currentTime = 0;
     video.play().then(() => skip.focus(), () => { video.muted = true; video.play().catch(() => {}); });
   }, { once: true });
 }

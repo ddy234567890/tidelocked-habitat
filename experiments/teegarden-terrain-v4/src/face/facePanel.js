@@ -10,9 +10,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createTempHead } from './tempHead.js';
 import { autoMap, collectMorphMeshes, applyWeights, CANONICAL } from './blendshapeMap.js';
 import { createFaceController } from './faceController.js';
-import { rigScan, estimateLandmarks } from './scanRig.js';
+import { rigScanSteps, estimateLandmarks } from './scanRig.js';
+import { drain, spread } from './spread.js';
 import { buildPointGeometry, createPointMaterial } from './pointCloud.js';
 import { renderGate } from '../coverage.js';
+import { qualityScale, onQuality } from '../quality.js';
+import { whenQuiet } from '../startGate.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
@@ -106,7 +109,8 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
   pointOpts = { density: 1, size: 1.6, color: 0xe8eeff, ...pointOpts };
   if (reducedMotion === undefined) { try { reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { reducedMotion = false; } }
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const ratio = () => Math.min(2, window.devicePixelRatio || 1) * qualityScale();
+  renderer.setPixelRatio(ratio()); onQuality(() => renderer.setPixelRatio(ratio()));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   container.appendChild(renderer.domElement);
@@ -211,7 +215,7 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
   }
 
   /** 블렌드셰이프가 없는 스캔: 가장 큰 메시를 장면 좌표로 굽고 표정을 만들어 넣어요 */
-  function prepareScan(root, landmarks) {
+  function* prepareScan(root, landmarks) {
     let big = null;
     root.updateMatrixWorld(true);
     root.traverse(o => { if (o.isMesh && (!big || o.geometry.getAttribute('position').count > big.geometry.getAttribute('position').count)) big = o; });
@@ -221,7 +225,7 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
     big.removeFromParent(); big.position.set(0, 0, 0); big.rotation.set(0, 0, 0); big.scale.set(1, 1, 1);
     const g = new THREE.Group(); g.add(big);
     const lm = landmarks || estimateLandmarks(big.geometry);
-    rigScan(big, lm);
+    yield* rigScanSteps(big, lm);
     g.userData.landmarks = lm;
     return { root: g, rigged: true, estimated: !!lm.estimated };
   }
@@ -230,9 +234,9 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
    * 모델 하나를 얼굴로 쓸 수 있게 준비해요 (모델마다 한 번만). 표정 이름 매핑·피부 효과·눈알·(스캔이면) 표정 합성.
    * 결과는 root.userData.facePrep 에 남겨 두고, 대원을 바꿔 다시 쓸 때는 이 단계를 건너뛰어요 (2026-12-05 대원마다 다른 얼굴)
    */
-  function prepare(root, extra = {}) {
+  function prepare(root, extra = {}, done = null) {
     let scan = { rigged: false };
-    if (!collectMorphMeshes(root).meshes.length) { scan = prepareScan(root, extra.landmarks); root = scan.root; }
+    if (!collectMorphMeshes(root).meshes.length) { scan = done ?? drain(prepareScan(root, extra.landmarks)); root = scan.root; }
     else if (extra.landmarks) root.userData.landmarks = extra.landmarks;   // 블렌드셰이프 모델도 기준점이 있으면 얼굴 위주로 맞춰요 (모델끼리 크기·구도가 같게)
     root.position.set(0, 0, 0);
     const { meshes: ms } = collectMorphMeshes(root);
@@ -361,7 +365,9 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
       // 같은 이름의 곁 파일: face.glb → face.landmarks.json (얼굴 기준점), face.credit.json (출처 표기)
       if (!landmarks) landmarks = await sidecar(url, '.landmarks.json');
       const credit = givenCredit || creditOf(gltf) || await sidecar(url, '.credit.json');
-      const S = prepare(gltf.scene, { landmarks, credit, exprGain });
+      // 표정을 만들어 넣는 계산은 얼굴 하나에 0.2~2초가 걸린다 → 몇 ms 씩 나눠 해서 영상 · 화면이 멈추지 않게 (2026-12-16 최적화). 결과는 한 번에 한 것과 같다
+      const scan = collectMorphMeshes(gltf.scene).meshes.length ? null : await spread(prepareScan(gltf.scene, landmarks));
+      const S = prepare(gltf.scene, { landmarks, credit, exprGain }, scan);
       // 텍스처를 미리 GPU 에 올려 둔다 (처음 보여 줄 때 멈칫하지 않게)
       S.root.traverse(o => { if (o.isMesh) for (const mt of [].concat(o.material)) if (mt.map) renderer.initTexture(mt.map); });
       return { root: S.root, name: url.split('/').pop().replace(/\.b64\.txt$/i, ''), landmarks, credit };
@@ -437,7 +443,7 @@ export function createFacePanel({ container, getBody, modelUrl = 'models/face/fa
   raf = requestAnimationFrame(loop);
 
   // 시작: 실제 모델이 있으면 그걸, 없으면 임시 모델
-  (modelUrl ? loadUrl(modelUrl, modelOptions).catch(() => useTemp()) : Promise.resolve(useTemp()));
+  (modelUrl ? whenQuiet().then(() => loadUrl(modelUrl, modelOptions)).catch(() => useTemp()) : Promise.resolve(useTemp()));
 
   return {
     get info() { return info; },
