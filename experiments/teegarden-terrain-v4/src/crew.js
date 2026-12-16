@@ -5,6 +5,7 @@ import { createCabinExpression } from './face/cabinExpression.js';
 // 환경 값은 hud.json 에 정해진 것만 쓰고, 없는 값(산소·기압 등)은 얼굴 엔진 기본값(지구 해수면 공기)이다.
 import { createBodyLoop } from './face/bodyLoop.js';
 import { createFacePanel } from './face/facePanel.js';
+import { whenQuiet } from './startGate.js';
 import { LEVEL_NAMES } from './face/physiology.js';
 import { STATUS_NAMES } from './peopleSim.js';
 import { fromGameStats } from './face/envInput.js';
@@ -205,7 +206,7 @@ const panel = createFacePanel({
 stage.addEventListener('animationend', e => {
   if (e.animationName === 'hx-reconnect') stage.classList.remove('hx-reconnect');
 });
-setTimeout(() => panel.preload(CREW_FACES.map(f => [f.url, f.options])), 1500);
+whenQuiet().then(() => setTimeout(() => panel.preload(CREW_FACES.map(f => [f.url, f.options])), 1500)); // 프롤로그 영상이 먼저
 let shownFace = first;
 function showFace() {
   const f = faceFor(person); if (f === shownFace) return;

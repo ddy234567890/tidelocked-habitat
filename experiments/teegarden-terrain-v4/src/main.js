@@ -22,7 +22,8 @@ import { buildModule, buildOverlay, tintLayer, TINT, faceColors } from './placem
 import { buildPlanet, PLANET_SUN, PLANET_RADIUS } from './planet.js';
 import { smooth, clamp, mulberry32 } from './terrain.js';
 import { orange } from './palette.js';
-import { renderGate } from './coverage.js';
+import { renderGate, gameCovered } from './coverage.js';
+import { qualityTick, qualityScale, onQuality } from './quality.js'; // 버거운 컴퓨터에서만 해상도를 낮춘다
 import { siteFrame, surfacePose, LOCAL_SCALE, poseQuaternion, prepareFlight, flightSample } from './navigation.js';
 import { buildStarfield, buildTransitSurface, transitionTiming, assemblyBrightness } from './effects.js';
 const definitions = PLANET.sites;
@@ -65,9 +66,11 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 try {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+  const pixelRatio = () => Math.min(devicePixelRatio, 1.7);
+  renderer.setPixelRatio(pixelRatio() * qualityScale());
   renderer.setClearColor(0, 0);
-  renderer.setSize(host.clientWidth, host.clientHeight);
+  let hostW = host.clientWidth, hostH = host.clientHeight; // 매 프레임 화면 배치를 다시 재지 않게 크기를 적어 둔다 (아래 ResizeObserver 가 고친다)
+  renderer.setSize(hostW, hostH);
   host.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(43, host.clientWidth / host.clientHeight, 0.0005, 200);
@@ -393,6 +396,7 @@ try {
     past.forEach(l => { l.points.visible = true; });
     faceMaterial.opacity = Math.max(opacity, FACE_OPACITY * 1.8);
     const out = document.createElement('canvas');
+    renderer.setPixelRatio(pixelRatio()); // 해상도를 낮춰 둔 컴퓨터에서도 결과 카드는 또렷하게
     out.width = renderer.domElement.width; out.height = renderer.domElement.height;
     try {
       renderer.render(scene, shotCamera);
@@ -402,6 +406,7 @@ try {
       done?.();   // 사진에만 세운 대원(people.js photoCrew)을 치운다
       past.forEach((l, i) => { l.points.visible = saved[i]; });
       faceMaterial.opacity = opacity;
+      renderer.setPixelRatio(pixelRatio() * qualityScale());
       renderer.render(scene, camera);
     }
   }
@@ -801,7 +806,7 @@ try {
   }
 
   function overviewPose() {
-    const mobile = host.clientWidth < 600;
+    const mobile = hostW < 600;
     return {
       // 2026-11-18 사용자 요청: 데스크톱은 행성을 화면 가운데에, 이전(29)보다 살짝 크게 (전체 화면 배치)
       position: new THREE.Vector3(0, mobile ? 3 : 2, mobile ? 36 : 28),
@@ -958,8 +963,10 @@ try {
       event.preventDefault(); button.click();
     }
   });
+  onQuality(scale => renderer.setPixelRatio(pixelRatio() * scale));
   new ResizeObserver(() => {
-    const w = host.clientWidth, h = host.clientHeight;
+    const w = hostW = host.clientWidth, h = hostH = host.clientHeight;
+    renderer.setPixelRatio(pixelRatio() * qualityScale());
     renderer.setSize(w, h); camera.aspect = w / h; camera.clearViewOffset(); camera.updateProjectionMatrix(); // 사건 연출 중 밀어 둔 시야도 창 크기가 바뀌면 푼다
     if (!transition) setPose(mode === 'planet' ? overviewPose() : localPose(localSection));
   }).observe(host);
@@ -981,20 +988,21 @@ try {
       for (const info of Object.values(sites)) {
         projected.copy(info.position).project(camera);
         const facing = temporary.copy(camera.position).sub(info.position).dot(info.normal) > 0;
-        const x = (projected.x + 1) * host.clientWidth / 2, y = (1 - projected.y) * host.clientHeight / 2;
-        const visible = facing && projected.z < 1 && x > 20 && x < host.clientWidth - 45 && y > 25 && y < host.clientHeight - 40;
-        info.pin.style.visibility = visible ? 'visible' : 'hidden';
-        info.pin.style.left = x + 'px'; info.pin.style.top = y + 'px';
+        const x = (projected.x + 1) * hostW / 2, y = (1 - projected.y) * hostH / 2;
+        const visible = facing && projected.z < 1 && x > 20 && x < hostW - 45 && y > 25 && y < hostH - 40;
+        if (info.shown !== visible) info.pin.style.visibility = (info.shown = visible) ? 'visible' : 'hidden';
+        if (info.x !== x || info.y !== y) { info.x = x; info.y = y; info.pin.style.left = x + 'px'; info.pin.style.top = y + 'px'; } // 움직였을 때만 쓴다
       }
     }
     if (!transition && mode === 'local') {
       temporary.set(...COPY[currentSite].position);
       localGroup.localToWorld(temporary); projected.copy(temporary).project(camera);
-      const x = (projected.x + 1) * host.clientWidth / 2, y = (1 - projected.y) * host.clientHeight / 2;
+      const x = (projected.x + 1) * hostW / 2, y = (1 - projected.y) * hostH / 2, mark = $('#landmark');
+      if (moduleLayer) { if (mark.style.display !== 'none') mark.style.display = 'none'; return; } // 건물이 서면 늘 숨는다 → 자리를 재지 않는다
       // 주거 모듈이 놓이면 지명 표지는 건물 위에 겹치므로 숨긴다. 왼쪽 위 제목·설명 글과 겹쳐도 숨긴다
       const head = $('.heading'), underHeading = !!head && x < head.offsetLeft + head.offsetWidth + 10 && y - 54 < head.offsetTop + head.offsetHeight;
-      $('#landmark').style.display = !moduleLayer && !underHeading && projected.z < 1 && x > 30 && x < host.clientWidth - 150 && y > 160 ? 'block' : 'none';
-      $('#landmark').style.left = x + 8 + 'px'; $('#landmark').style.top = y - 54 + 'px';
+      mark.style.display = !underHeading && projected.z < 1 && x > 30 && x < hostW - 150 && y > 160 ? 'block' : 'none';
+      mark.style.left = x + 8 + 'px'; mark.style.top = y - 54 + 'px';
     }
   }
   controls.minDistance = 18; controls.maxDistance = 65;
@@ -1223,7 +1231,7 @@ try {
     stage.dataset.site = currentSite ?? '';
     people.frame(time);
     eventStage.frame(time);
-    if (drawNow(time)) { renderer.render(scene, camera); labels(); pickPast(); }
+    if (drawNow(time)) { renderer.render(scene, camera); labels(); pickPast(); if (!gameCovered()) qualityTick(time); }
   }
   requestAnimationFrame(frame);
 } catch (error) {

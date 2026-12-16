@@ -10,6 +10,7 @@ import { arcIn, clearArc, ARC_PARTS } from './panel-arc.js';
 //  · 화면 안내(guide.js)가 뜨면 밝힌 칸 바깥을 흐리게 한다 (guide-spot 자리를 따라 구멍을 뚫음).
 
 import { mountOriHolo } from './oriHolo.js';
+import { qualityScale, onQuality } from './quality.js';
 import oriModelUrl from './models/ori-droid.glb'; // ORI-07 홀로그램용: Meshy 원본(57MB)에서 모양과 밝기만 남겨 줄인 파일 (2.7MB)
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -156,6 +157,7 @@ if (view) {
   const oriSlot = document.querySelector("#intro-brief .bx-ori");
   if (oriSlot) oriSlot.classList.add("has-holo");
   const oriHolo = mountOriHolo(oriSlot ?? ori, oriModelUrl);
+  oriHolo.setQuality(qualityScale()); onQuality(scale => oriHolo.setQuality(scale));
   window.ori = oriHolo; // 개발용 (콘솔): ori.dizzy() 어지러움 · ori.warn() 경고 · ori.setMood('happy' | 'surprised' | 'worried') · ori.point() // 눈 깜빡임 · 둘러보기 · 패널 숨쉬기는 알아서 한다
   // 다음 장(▶▶)으로 넘길 때마다 붕 떠오르며 패널을 파닥이고, 떠날 때(bs-launch · bs-ori-out)는 패널을 펼친다. 시선은 마우스 커서를 따라간다
   document.querySelector('#intro-next')?.addEventListener('click', () => oriHolo.react());
@@ -240,9 +242,11 @@ if (view) {
     beam.firstElementChild.nextElementSibling.setAttribute('points', `${ex},${ey} ${bx},${top} ${bx},${bottom}`);
     beam.lastElementChild.setAttribute('points', `${bx},${top} ${ex},${ey} ${bx},${bottom}`);
   };
+  let resized = true; // 크기는 바뀔 때만 잰다 (매 프레임 재면 화면 배치를 다시 계산한다)
+  new ResizeObserver(() => { resized = true; }).observe(starHost);
   const frame = time => {
     const dt = Math.min(0.05, (time - (last || time)) / 1000); last = time;
-    if (W !== starHost.clientWidth || H !== starHost.clientHeight) sizeStars();
+    if (resized) { resized = false; sizeStars(); }
     let m = 1;
     if (starBoost) { const u = (performance.now() - starBoost.t0) / starBoost.ms; if (u >= 1) starBoost = null; else m = 1 + (starBoost.from - 1) * (1 - u) ** 2; }
     drawStars(reduced ? 0 : dt, reduced ? 0 : time, m);

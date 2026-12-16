@@ -284,12 +284,12 @@ main :is(h1,h2,p,td,dd,.what,.cred li,.log li span,.log .src){text-wrap:balance}
     <span class="tag">제작 노트</span>
     <h1>기지 설계 기록</h1>
     <p>후보 행성 70개에서 두 곳을 골랐다.<br>이곳에 기지를 세우는 과정을 <span class="phrase">5주, 15번의 선택에 담았다.</span></p>
-    <nav class="toc" aria-label="목차"><a href="#data">행성 자료</a><a href="#ai">AI 활용</a><a href="#credits">크레딧</a><a href="#process">설계 과정</a><a href="#log">작업 일지</a></nav>
+    <nav class="toc" aria-label="목차"><a href="#data">행성 자료</a><a href="#ai">AI 활용</a><a href="#process">설계 과정</a><a href="#credits">크레딧</a><a href="#log">작업 일지</a></nav>
   </header>
 
   <section class="blk" id="data">
     <h2>행성 자료</h2>
-    <p class="lead">공전 주기는 관측 자료에서, 낮과&nbsp;밤의&nbsp;기온은 기후&nbsp;모델에서 가져왔다.<br>기지 운영과 대원 상태, 생존 판정은 게임용 설정이다.</p>
+    <p class="lead">공전 주기는 관측 자료에서, 낮과&nbsp;밤의&nbsp;기온은 기후&nbsp;모델에서 가져왔다.<br>기지 운영과 대원 상태, 생존&nbsp;판정은 <span style="white-space:nowrap">게임용 설정이다.</span></p>
     <div class="tbl hud"><div class="sc"><table>
       <thead><tr><th>자료</th><th>반영 항목</th><th>보기</th></tr></thead>
       <tbody>
@@ -318,6 +318,24 @@ main :is(h1,h2,p,td,dd,.what,.cred li,.log li span,.log .src){text-wrap:balance}
     </div>
     
     </div>
+  </section>
+
+  <section class="blk" id="process" aria-labelledby="process-title">
+    <h2 id="process-title">설계 과정</h2>
+    <div class="parts" role="group" aria-label="설계 분야">
+      <button aria-pressed="true">디자인</button>
+      <button aria-pressed="false">선택지와 스토리</button>
+      <button aria-pressed="false">게임 정보</button>
+    </div>
+    <div class="deck" role="region" aria-label="버전별 화면" aria-roledescription="슬라이드">
+      <button class="screen" aria-label="현재 화면 확대"><img loading="lazy" src="./web/making/first.jpg" alt="초기 관측 화면"><span>＋ 확대</span></button>
+      <div class="strip" role="group" aria-label="장면 선택"></div>
+      <div class="legend">
+        <div aria-live="polite" aria-atomic="true"><h3><small></small><span></span></h3><p></p></div>
+        <div class="controls"><button aria-label="이전 장면">◀</button><span></span><button aria-label="다음 장면">▶</button></div>
+      </div>
+    </div>
+    <dialog aria-label="게임 화면 확대"><img alt=""><button aria-label="확대 닫기">✕</button></dialog>
   </section>
 
   <section class="blk" id="credits">
@@ -386,24 +404,6 @@ main :is(h1,h2,p,td,dd,.what,.cred li,.log li span,.log .src){text-wrap:balance}
         <li>three.js · Vite<span>MIT</span></li>
         <li>GitHub Pages<span>게임 · 소개 페이지 공개</span></li></ul></section>
     </div>
-  </section>
-
-  <section class="blk" id="process" aria-labelledby="process-title">
-    <h2 id="process-title">설계 과정</h2>
-    <div class="parts" role="group" aria-label="설계 분야">
-      <button aria-pressed="true">디자인</button>
-      <button aria-pressed="false">선택지와 스토리</button>
-      <button aria-pressed="false">게임 정보</button>
-    </div>
-    <div class="deck" role="region" aria-label="버전별 화면" aria-roledescription="슬라이드">
-      <button class="screen" aria-label="현재 화면 확대"><img loading="lazy" src="./web/making/first.jpg" alt="초기 관측 화면"><span>＋ 확대</span></button>
-      <div class="strip" role="group" aria-label="장면 선택"></div>
-      <div class="legend">
-        <div aria-live="polite" aria-atomic="true"><h3><small></small><span></span></h3><p></p></div>
-        <div class="controls"><button aria-label="이전 장면">◀</button><span></span><button aria-label="다음 장면">▶</button></div>
-      </div>
-    </div>
-    <dialog aria-label="게임 화면 확대"><img alt=""><button aria-label="확대 닫기">✕</button></dialog>
   </section>
   <script>
   {

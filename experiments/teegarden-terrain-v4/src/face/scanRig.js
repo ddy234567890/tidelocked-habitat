@@ -4,6 +4,7 @@
 // 좌표 가정: 정면 +Z, 위 +Y, 얼굴 주인의 왼쪽 +X (화면에서는 오른쪽)
 import * as THREE from 'three';
 import { CANONICAL } from './blendshapeMap.js';
+import { drain } from './spread.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -358,7 +359,7 @@ function meshGraph(g) {
 }
 
 /** 아래턱 영향 값: 뼈에 붙은 곳은 고정, 나머지는 표면을 따라 고르게 퍼뜨려요 (라플라스 확산) */
-function jawField(F, G, setV, v) {
+function* jawField(F, G, setV, v) {
   const { n, off, adj, reps } = G, W = new Float32Array(n), fix = new Int8Array(n).fill(-1);
   const mx = F.mouthX, mw = F.mouthW;
   for (const i of reps) {
@@ -374,6 +375,7 @@ function jawField(F, G, setV, v) {
   }
   const T = new Float32Array(n);
   for (let it = 0; it < 600; it++) {
+    if (it % 4 === 0) yield;
     for (const i of reps) {
       if (fix[i] >= 0) { T[i] = W[i]; continue; }
       let a = 0; const s0 = off[i], s1 = off[i + 1]; if (s1 === s0) { T[i] = W[i]; continue; }
@@ -386,10 +388,11 @@ function jawField(F, G, setV, v) {
 }
 
 /** 변형 고르게 펴기 (이웃 평균을 반씩 섞기를 여러 번) */
-function smoothField(d, G, iters) {
+function* smoothField(d, G, iters) {
   const { n, cid, off, adj, reps } = G, A = new Float32Array(n * 3), B = new Float32Array(n * 3);
   for (const i of reps) { A[i * 3] = d[i * 3]; A[i * 3 + 1] = d[i * 3 + 1]; A[i * 3 + 2] = d[i * 3 + 2]; }
   for (let it = 0; it < iters; it++) {
+    yield;
     for (const i of reps) {
       const s0 = off[i], s1 = off[i + 1], m = s1 - s0;
       for (let c = 0; c < 3; c++) { let a = 0; for (let k = s0; k < s1; k++) a += A[adj[k] * 3 + c]; B[i * 3 + c] = m ? 0.5 * A[i * 3 + c] + 0.5 * a / m : A[i * 3 + c]; }
@@ -425,11 +428,15 @@ function vertexNormals(P, I, out) {
  * @param {THREE.Mesh} mesh  위치가 장면 좌표로 구워진 메시
  * @param {Landmarks} lm
  */
-export function rigScan(mesh, lm) {
+export function rigScan(mesh, lm) { return drain(rigScanSteps(mesh, lm)); }
+/** rigScan 과 같은 계산을 나눠 할 수 있게 중간중간 쉬어 간다 (spread.js) */
+export function* rigScanSteps(mesh, lm) {
   const g = mesh.geometry, nrm = g.getAttribute('normal');
   const F = faceFrame(lm), E = F.E, T = buildTargets(F);
   markMouth(mesh, F);
+  yield;
   cutSeam(mesh, F);
+  yield;
   const pos = g.getAttribute('position'), n = pos.count;
   const names = CANONICAL.filter(k => T[k]);
   const deltas = names.map(() => new Float32Array(n * 3));
@@ -440,8 +447,10 @@ export function rigScan(mesh, lm) {
     v.ny = nrm ? nrm.getY(i) : 0; v.dep = (F.frontAt(pos.getX(i)) - pos.getZ(i)) / E;
   };
   const mesh2 = meshGraph(g);
-  const WJ = jawField(F, mesh2, setV, v);
+  yield;
+  const WJ = yield* jawField(F, mesh2, setV, v);
   for (let i = 0; i < n; i++) {
+    if (i % 64 === 0) yield;
     setV(i); v.wj = WJ[mesh2.cid[i]];
     names.forEach((k, t) => { const d = T[k](v); if (d) { deltas[t][i * 3] = d[0] * E; deltas[t][i * 3 + 1] = d[1] * E; deltas[t][i * 3 + 2] = d[2] * E; } });
     const ax = Math.abs(v.x - F.mouthX), fr = v.front;
@@ -456,20 +465,24 @@ export function rigScan(mesh, lm) {
     fx[i * 3 + 2] = clamp(forehead + 0.8 * temples + 0.6 * g2(v.x, v.y, F.mouthX, F.mouthY + 0.13, 0.25, 0.05) + 0.5 * g2(v.x, v.y, 0, F.noseY + 0.15, 0.08, 0.2) + 0.35 * g2(Math.abs(v.x), v.y, 0.55, -0.3, 0.15, 0.2));   // 땀: 이마·관자놀이·윗입술·코·볼
   }
   // 표면을 따라 변형을 고르게 펴요: 근육이 피부를 끌면 주변 피부도 같이 끌려가서, 경계가 칼로 자른 듯 생기지 않게
-  names.forEach((k, t) => { const it = smoothIters(k); if (it) smoothField(deltas[t], mesh2, it); });
+  for (let t = 0; t < names.length; t++) { const it = smoothIters(names[t]); if (it) yield* smoothField(deltas[t], mesh2, it); }
   // 블렌드셰이프별 법선 변화 (주름·불룩함이 그림자로 보여요)
   const P = pos.array, I = g.index.array, base = vertexNormals(P, I, new Float32Array(n * 3)), tmpP = new Float32Array(n * 3), tmpN = new Float32Array(n * 3);
-  const ndeltas = deltas.map(d => {
+  const ndeltas = [];
+  for (const d of deltas) {
+    yield;
     for (let k = 0; k < tmpP.length; k++) tmpP[k] = P[k] + d[k];
     vertexNormals(tmpP, I, tmpN);
     const out = new Float32Array(n * 3); for (let k = 0; k < out.length; k++) { const q = tmpN[k] - base[k]; out[k] = Math.abs(q) > 1e-4 ? q : 0; }
-    return out;
-  });
+    ndeltas.push(out);
+  }
+  yield;
   // 같은 자리에 겹친 정점(텍스처 이음매)은 법선 변화도 같게 → 이음매에 금이 가 보이지 않게
   { const key = new Map(), q = 1e-4 * E;
     for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] / q) + ',' + Math.round(P[i * 3 + 1] / q) + ',' + Math.round(P[i * 3 + 2] / q); (key.get(k) || key.set(k, []).get(k)).push(i); }
     const groups = [...key.values()].filter(gp => gp.length > 1);
     for (const d of ndeltas) for (const gp of groups) for (let c = 0; c < 3; c++) { let a = 0; for (const i of gp) a += d[i * 3 + c]; a /= gp.length; for (const i of gp) d[i * 3 + c] = a; } }
+  yield;
   g.morphAttributes.position = deltas.map(d => new THREE.BufferAttribute(d, 3));
   g.morphAttributes.normal = ndeltas.map(d => new THREE.BufferAttribute(d, 3));
   g.morphTargetsRelative = true;

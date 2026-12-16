@@ -25,6 +25,9 @@
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html{scroll-behavior:smooth;background:var(--k0)}
 body{background:var(--k0);color:var(--t2);font:16px/1.8 var(--font);overflow-x:clip;word-break:keep-all;-webkit-font-smoothing:none}
+/* 줄내림 (2026-12-16): 문장(.s)마다 새 줄에서 시작하고, 마지막 줄에 한 단어만 떨어지지 않게 한다 */
+p,dd,h3{text-wrap:pretty}.s{display:inline-block;text-wrap:balance}
+@media(max-width:560px){.srcs h3 br{display:none}}
 a{color:inherit}
 canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .btn{display:inline-flex;align-items:center;min-height:46px;padding:8px 22px;text-decoration:none;font-size:16px;border:1px solid var(--k2);color:var(--t1);cursor:var(--cur-pointer);background:var(--k0)}
@@ -195,7 +198,7 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
 </style>
 <section id="how">
   <span class="tag">플레이 방법</span>
-  <h2>한 주에 세 가지씩, 다섯 주 동안 기지를 준비해요</h2>
+  <h2>5주, 15번의 선택</h2>
   <canvas id="weeks" class="px" aria-hidden="true"></canvas>
   <ol class="wk">
     <li><b>1주</b><span>기지 자리와 산소</span></li>
@@ -205,9 +208,9 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
     <li><b>5주</b><span>사고 대비와 입주</span></li>
   </ol>
   <div class="rules">
-    <article><h3>되돌릴 수 없는 선택</h3><p>고른 선지는 바꿀 수 없어요. 앞에서 고른 것이 뒤의 선지와 결과를 바꿔요.</p></article>
-    <article><h3>돌발 사건</h3><p>준비하는 동안 예상하지 못한 일이 끼어들어요. 제한 시간 안에 대응을 골라야 해요.</p></article>
-    <article><h3>네 가지 게이지</h3><p>하나라도 바닥나면 기지가 버티지 못해요. 이주민이 도착한 뒤까지 버텨야 해요.</p>
+    <article><h3>되돌릴 수 없는 선택</h3><p><span class="s">고른 선지는 바꿀 수 없어요.</span> <span class="s">앞에서 고른 것이 뒤의&nbsp;선지와 결과를 바꿔요.</span></p></article>
+    <article><h3>돌발 사건</h3><p><span class="s">준비하는 동안 예상하지&nbsp;못한 일이 끼어들어요.</span> <span class="s">제한 시간 안에 대응을 골라야 해요.</span></p></article>
+    <article><h3>네 가지 게이지</h3><p><span class="s">하나라도 바닥나면 기지가 버티지 못해요.</span> <span class="s">이주민이 도착한 뒤까지 버텨야 해요.</span></p>
       <div class="gauges"><span>공기</span><span>물</span><span>식량</span><span>전력</span></div></article>
   </div>
 </section>
@@ -233,7 +236,7 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
    숫자는 NASA 외계행성 아카이브 · 논문 값만 (데이터 담당 정리) */
 /* 2026-12-15: 물속 구간(플레이 방법 → 두 행성 사이)으로 옮김. 배경에는 잠긴 고층 건물이 깔리고, 카드는 점 무늬로 하나씩 맺히며 드러난다 */
 #sunk{position:relative;z-index:1;padding:115vh 0 130vh} /* 위: 플레이 방법 뒤 잠긴 도시만 보이며 내려가는 구간 · 아래: 우주로 넘어가기 전 여유 */
-.truth{max-width:1080px;margin:0 auto;padding:0 max(6vw,24px);position:relative;z-index:2}
+.truth{max-width:1200px;margin:0 auto;padding:0 max(6vw,24px);position:relative;z-index:2}
 .truth .lead h2{flex-basis:100%;font-weight:normal;font-size:clamp(26px,3.1vw,40px);line-height:1.3;color:var(--t1);text-wrap:balance;margin-top:6px}
 .truth .lead p{font-size:clamp(15px,1.4vw,17px)!important;color:var(--t2)!important}
 .rv{--rv:0;transform:translateY(calc((1 - var(--rv)) * 18px))}
@@ -275,19 +278,19 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
 </style>
 <section id="sunk" aria-label="실제 데이터">
   <div class="truth" aria-labelledby="truthLead">
-    <div class="lead rv"><span class="badge">실제 데이터 기반</span><h2 id="truthLead">이제 만날 두 행성은 실제로 관측된 행성이에요</h2><p>행성 정보는 관측 자료와 기후 모델을 참고했어요.<br>기지 운영과 생존 판정은 게임용 설정이에요.</p></div>
+    <div class="lead rv"><span class="badge">실제 데이터 기반</span><h2 id="truthLead">실제로 관측된 두 행성</h2><p><span class="s">행성 정보는 관측 자료와 기후 모델을 참고했어요.</span><br><span class="s">기지 운영과 생존 판정은 게임용 설정이에요.</span></p></div>
     <div class="srcs">
       <a class="rv" href="https://exoplanetarchive.ipac.caltech.edu/overview/Teegarden" target="_blank" rel="noopener">
-        <small>NASA · 미국 항공우주국</small><h3>NASA 외계행성 아카이브</h3>
-        <p>두 행성의 받는 빛 · 1년 길이 · 온도 · 별까지 거리</p><span class="go">자료 보기 ↗</span></a>
+        <small>NASA · 미국 항공우주국</small><h3>NASA <br>외계행성 아카이브</h3>
+        <p><span class="s">두 행성이 받는&nbsp;빛&nbsp;· 온도&nbsp;·</span> <span class="s">1년 길이&nbsp;· 별까지 거리</span></p><span class="go">자료 보기 ↗</span></a>
       <a class="rv" href="https://arxiv.org/abs/2402.00923" target="_blank" rel="noopener">
-        <small>천문학 논문 · 2019, 2024</small><h3>CARMENES 관측팀 논문</h3>
+        <small>천문학 논문 · 2019, 2024</small><h3>CARMENES <br>관측팀 논문</h3>
         <p>2019년 b · c 발견, 2024년 다시 잰 값</p><span class="go">논문 보기 ↗</span></a>
       <a class="rv" href="https://arxiv.org/abs/2510.11940" target="_blank" rel="noopener">
-        <small>기후 계산 논문 · 2025</small><h3>Teegarden b의 기후</h3>
-        <p>b의 낮 쪽 최고 약 66°C, 밤 쪽 약 12°C</p><span class="go">논문 보기 ↗</span></a>
+        <small>기후 계산 논문 · 2025</small><h3>Teegarden b <br>기후 계산</h3>
+        <p><span class="s">b의 낮&nbsp;쪽 최고&nbsp;약&nbsp;66°C,</span> <span class="s">밤 쪽 약&nbsp;12°C</span></p><span class="go">논문 보기 ↗</span></a>
       <div class="rv">
-        <small>NASA · 우주 생활 기준 문서</small><h3>NASA 생명 유지 기준값</h3>
+        <small>NASA · 우주 생활 기준 문서</small><h3>NASA <br>생명 유지 기준값</h3>
         <p>한 사람이 하루에 쓰는 산소 약 0.84kg</p><span class="go">BVAD</span></div>
     </div>
     <details class="rv">
@@ -315,7 +318,7 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
     <div class="over"><span class="tag">두 행성</span><h2>같은 별을 도는 두 후보지</h2></div>
     <div class="names"><div class="pb"><small>쉬움</small><h3>Teegarden b</h3></div><div class="pc hard"><small>어려움</small><h3>Teegarden c</h3></div></div>
   </div>
-  <div class="cap"><p class="pb">지구와 가장 닮은 후보예요. 처음이라면 여기서 시작하세요.</p><p class="pc">훨씬 춥고 거친 곳이에요. 대신 버텨 내면 얻는 것도 커요.</p></div>
+  <div class="cap"><p class="pb"><span class="s">지구와 가장 닮은 후보예요.</span> <span class="s">처음이라면 여기서 시작하세요.</span></p><p class="pc"><span class="s">훨씬 춥고 거친 곳이에요.</span> <span class="s">대신 버텨 내면 얻는 것도 커요.</span></p></div>
 </section>
 
 <style>
@@ -369,13 +372,13 @@ for(const query of ['(any-pointer:coarse)','(pointer:fine)','(hover:hover)']){
     <h2>ORI-07</h2>
     <div class="role">탐사 로봇 · 연구원의 안내 담당</div>
     <p class="say" data-type><span class="t">반가워요. 탐사 로봇 ORI-07이에요.</span></p>
-    <p class="lines">먼저 내려와 이 행성을 살피고 있었어요.<br>기지를 세우기 전에 꼭 알아야 할 것만 알려 드릴게요.</p>
+    <p class="lines"><span class="s">먼저 내려와 이 행성을 살피고 있었어요.</span><br><span class="s">기지를 세우기 전에 꼭 알아야 할 것만 알려&nbsp;드릴게요.</span></p>
     <dl>
-      <dt>행성 브리핑</dt><dd>기지를 세우기 전, 빛 · 기온 · 공기 · 물을 알려 줘요</dd>
-      <dt>화면 안내</dt><dd>처음 하는 연구원에게 화면 보는 법을 짚어 줘요</dd>
-      <dt>결과 기록</dt><dd>다섯 주 동안의 선택과 결말을 기록으로 남겨요</dd>
+      <dt>행성 브리핑</dt><dd><span class="s">기지를 세우기 전,</span> <span class="s">빛&nbsp;· 기온&nbsp;· 공기&nbsp;· 물을 알려&nbsp;줘요</span></dd>
+      <dt>화면 안내</dt><dd><span class="s">처음 하는 연구원에게</span> <span class="s">화면 보는 법을 짚어&nbsp;줘요</span></dd>
+      <dt>결과 기록</dt><dd><span class="s">다섯 주 동안의 선택과 결말을</span> <span class="s">기록으로 남겨요</span></dd>
     </dl>
-    <p class="made">팀이 디자인한 로봇 · 3D 모델 Meshy AI · 게임 속 홀로그램 그대로</p>
+    <p class="made"><span class="s">팀이 디자인한 로봇&nbsp;·</span> <span class="s">3D 모델 Meshy AI&nbsp;·</span> <span class="s">게임 속 홀로그램 그대로</span></p>
     <a class="btn go" data-game role="link" tabindex="0" aria-disabled="true">게임 시작</a>
     <small class="pc-note">PC 전용 · 마우스와 키보드 권장</small>
   </div>
@@ -412,7 +415,7 @@ html.arc-lock{overflow:hidden;overscroll-behavior:none}
 </style>
 <section id="archive" aria-label="결과 아카이브">
   <div class="stick">
-    <div class="intro" id="aIntro"><span class="tag">결과 아카이브</span><h2>먼저 떠난 연구원들의 기록</h2><p>앞서 파견된 전임 연구원들의 연구 결과예요. 이주가 끝난 모습마다 하나의 은하로 모여 있어요.</p><span class="scrollHint" aria-hidden="true">▼ 아래로 스크롤</span><button type="button" class="btn go" id="aGo">아카이브 들어가기 ▸</button></div>
+    <div class="intro" id="aIntro"><span class="tag">결과 아카이브</span><h2>먼저 떠난 연구원들의 기록</h2><p><span class="s">앞서 파견된 전임 연구원들의 연구 결과예요.</span> <span class="s">이주가 끝난 모습마다 하나의 은하로 모여&nbsp;있어요.</span></p><span class="scrollHint" aria-hidden="true">▼ 아래로 스크롤</span><button type="button" class="btn go" id="aGo">아카이브 들어가기 ▸</button></div>
     <div id="space"><iframe id="aFrame" title="결과 아카이브" loading="lazy"></iframe></div>
     <canvas id="rim" class="px" aria-hidden="true"></canvas>
   </div>
