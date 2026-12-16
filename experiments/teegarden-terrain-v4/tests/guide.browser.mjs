@@ -18,8 +18,15 @@ try {
     for (const id of ['location', 'module', 'oxygen']) {
       await page.waitForSelector(`.hb-node.can[data-step="${id}"]`);
       const prompt = await title.innerText();
-      await page.locator(`.hb-node.can[data-step="${id}"]`).first().click();
-      await page.waitForSelector('body.guide-ready');
+      // 결정하기 전까지 모든 선지를 눌러 볼 수 있고, 다 눌러 보면 결정 버튼이 밝아진다
+      const ids = await page.locator(`.hb-node.can[data-step="${id}"]`).evaluateAll(nodes => nodes.map(node => node.dataset.id));
+      for (const choice of [...ids, ids[0]]) {
+        await page.waitForSelector('.hb-decide', { state: 'attached' });
+        await page.locator(`.hb-node.can[data-step="${id}"][data-id="${choice}"]`).click();
+        await page.waitForSelector(`.hb-node.s-chosen[data-id="${choice}"].guide-tried`);
+        await page.waitForSelector('body.guide-ready');
+      }
+      await page.waitForSelector('body.guide-all');
       // 예전 안내의 650ms 자동 전환을 재현한다.
       await page.waitForTimeout(1100);
       assert.equal(await title.innerText(), prompt);
@@ -28,6 +35,15 @@ try {
         await page.waitForSelector('.guide-person:not([hidden])');
         const point = await page.locator('.guide-person').boundingBox();
         await page.mouse.click(point.x + point.width / 2, point.y + point.height / 2);
+        // 한 명을 눌러도 넘어가지 않고, 다른 대원으로 바꿔 고정할 수 있다
+        const first = await page.evaluate(() => window.people.pinned().name);
+        const people = await title.innerText();
+        await page.evaluate(() => window.people.pin(window.people.list.find(p => p !== window.people.pinned())));
+        assert.equal(await title.innerText(), people);
+        const second = await page.evaluate(() => window.people.pinned().name);
+        assert.notEqual(second, first);
+        assert.ok((await page.locator('.guide-todo').innerText()).includes(second));
+        await page.click('.guide-next');
         await page.click('#crew-open.guide-target');
         await page.waitForSelector('#crew-modal:not([hidden])');
         await page.click('#crew-close.guide-target');

@@ -4,10 +4,11 @@ import './guide.css';
 
 const $ = selector => document.querySelector(selector);
 const cold = PLANET.climate === 'cold';
+// 결정하기 전까지 육각형을 몇 번이든 눌러 보며 현장 모습을 견준다 (2026-12-16 사용자 요청). 그동안 현장 화면을 돌려 보거나 단면으로도 볼 수 있다
 const choose = (choice, title, say) => ({
-  choice, title, say, target: '.hb-body',
-  allow: `.hb-node.can[data-step="${choice}"], .hb-decide`,
-  todo: '아래 육각형에 마우스를 올려 장단점을 읽고, 하나를 눌러 보세요.',
+  choice, title, say, target: '.hb-body', tried: new Set(),
+  allow: `.hb-node.can[data-step="${choice}"], .hb-decide, #canvas-host, #section, #cave-view`,
+  todo: '아래 육각형을 마음껏 눌러 보세요. 누를 때마다 현장 모습이 바뀌어요. 결정하기 전까지 몇 번이든 바꿀 수 있어요.',
 });
 const STEPS = [
   { target: '.p-left', title: '첫 기지를 같이 지어 볼까요?',
@@ -17,9 +18,9 @@ const STEPS = [
   choose('location', '어디에 집을 지을까요?', cold
     ? '추위를 막으려면 열을 어디서 얻을지가 중요해요. 후보지마다 쓸 수 있는 열원이 달라요.'
     : '넓은 곳은 짓기 편하지만 그늘이 부족해요. 세 곳의 빛과 온도를 비교해 보세요.'),
-  { target: '#canvas-host', person: true, allow: '#canvas-host',
-    title: '먼저 도착한 대원들이에요', say: '아직 집이 없어서 우주복을 입고 기다리고 있어요. 대원을 누르면 그 사람의 얼굴이 왼쪽 아래에 고정돼요.',
-    todo: '현장에서 동그라미 안의 대원이나 다른 대원을 눌러 보세요.' },
+  { target: '#canvas-host', person: true, tried: new Set(), allow: '#canvas-host',
+    title: '먼저 도착한 대원들이에요', say: '아직 집이 없어서 우주복을 입고 기다리고 있어요. 대원마다 얼굴이 달라요. 누르면 그 사람의 얼굴이 왼쪽 아래에 나와요.',
+    todo: '여러 명을 눌러 얼굴을 살펴보세요. 마지막에 누른 대원이 고정되니, 마음에 드는 사람을 고르면 돼요.' },
   { target: '#crew-open', allow: '#crew-open', result: '#crew-modal:not([hidden])', title: '대원의 얼굴을 살펴볼까요?',
     say: () => (window.people?.pinned()?.name ?? '대원') + '의 얼굴이 왼쪽 아래에 보여요. 표정만으로 알기 어려운 몸 상태도 확인할 수 있어요.',
     todo: '왼쪽 아래 얼굴을 눌러 상태창을 열어 보세요.' },
@@ -88,6 +89,7 @@ function build() {
 
 // 실제 대원의 화면 좌표를 따라간다. 시야 밖이거나 창에 가린 경우 다른 대원을 찾는다.
 function trackPerson() {
+  if (!step().person) return;
   const people = window.people;
   const point = person => {
     const pos = people.screenOf(person);
@@ -95,7 +97,9 @@ function trackPerson() {
     const hit = document.elementFromPoint(pos.x, pos.y);
     return hit && (current.contains(hit) || marker.contains(hit)) ? pos : null;
   };
-  if (!candidate || !point(candidate)) candidate = people?.list.find(point);
+  // 아직 안 눌러 본 대원을 가리킨다. 한 명을 누르면 동그라미가 다음 대원으로 옮겨 간다
+  const tried = step().tried, fresh = person => !tried.has(person) && point(person);
+  if (!candidate || !fresh(candidate)) candidate = people?.list.find(fresh);
   marker.hidden = !candidate;
   if (candidate) {
     const { x, y } = people.screenOf(candidate);
@@ -111,12 +115,21 @@ function updateChoice() {
   const decide = $('.hb-decide');
   const ready = chosen && !decide.disabled;
   document.body.classList.toggle('guide-ready', Boolean(ready));
+  // 아직 안 눌러 본 육각형만 반짝이고, 다 눌러 보면 결정 버튼을 밝힌다 (하나만 보고도 결정할 수는 있다)
+  const nodes = [...document.querySelectorAll(`.hb-node.can[data-step="${id}"]`)], tried = step().tried;
+  if (ready) tried.add(chosen.dataset.id);
+  for (const node of nodes) node.classList.toggle('guide-tried', tried.has(node.dataset.id));
+  const left = nodes.filter(node => !tried.has(node.dataset.id)).length;
+  document.body.classList.toggle('guide-all', Boolean(ready) && !left);
   const label = chosen?.getAttribute('aria-label').replace(/ \(고름\)$/, '');
   const action = decide.textContent.replace('▶ ', '');
   const text = ready
-    ? `‘${label}’ 선택 중. 아직 바꿀 수 있어요. 정했다면 오른쪽 아래 ‘${action}’을 눌러 주세요.`
+    ? `지금 보는 모습: ‘${label}’. ` + (left
+      ? `아직 안 본 것이 ${left}개 있어요. 다른 육각형도 눌러 모습을 견줘 보세요. 정했다면 오른쪽 아래 ‘${action}’을 누르면 돼요.`
+      : `모두 살펴봤어요! 다시 눌러 비교해도 좋아요. 마음에 드는 것을 고른 뒤 오른쪽 아래 ‘${action}’을 눌러 주세요.`)
     : step().todo;
   const todo = $('.guide-todo span');
+  if (!ready && tried.size) return; // 다른 곳으로 날아가는 동안에는 앞 글을 그대로 둔다
   if (todo.textContent !== text) { todo.textContent = text; place(); }
 }
 const boardWatch = new MutationObserver(() => {
@@ -138,7 +151,7 @@ function show() {
   current = $(s.target);
   document.body.classList.toggle('guide-modal', s.allow === '#crew-close');
   document.body.classList.toggle('guide-acting', Boolean(s.choice));
-  document.body.classList.remove('guide-ready');
+  document.body.classList.remove('guide-ready','guide-all');
   root.classList.toggle('guide-doing', Boolean(s.allow));
   $('.guide-target')?.classList.remove('guide-target');
   if (s.result) $(s.allow)?.classList.add('guide-target');
@@ -157,7 +170,7 @@ function show() {
     trackPerson();
     // 모델이 늦거나 시야에 아무도 없을 때도 사용자가 직접 상태 확인을 이어갈 수 있다.
     setTimeout(() => {
-      if (root.hidden || step() !== s || candidate) return;
+      if (root.hidden || step() !== s || candidate || s.tried.size) return;
       $('.guide-todo span').textContent = '대원이 보이지 않나요? 화면을 드래그해 둘러보거나 얼굴 창으로 이동하세요.';
       $('.guide-next').textContent = '얼굴 창 보기 ▶';
       $('.guide-next').hidden = false;
@@ -186,7 +199,16 @@ function place() {
 
 
 function pinned(e) {
-  if (step().person && e.detail.person) advance();
+  const s = step(), person = e.detail.person;
+  if (!s.person || !person) return;
+  // 바로 넘어가지 않는다: 여러 명을 눌러 보고, 원하는 대원일 때 단추로 정한다 (2026-12-16 사용자 요청)
+  s.tried.add(person);
+  $('.guide-todo span').textContent = `지금 고정된 대원: ‘${person.name}’. ` + (s.tried.size < 3
+    ? '다른 대원도 눌러 얼굴을 견줘 보세요. 언제든 다시 눌러 바꿀 수 있어요.'
+    : '더 둘러봐도 좋아요. 마음에 드는 대원을 누른 뒤 아래 단추로 정해 주세요.');
+  $('.guide-next').textContent = '이 대원으로 고정 ▶';
+  $('.guide-next').hidden = false;
+  place();
 }
 function guard(event) {
   const s = step();
@@ -205,7 +227,7 @@ function onKey(e) {
   e.stopImmediatePropagation();
   if (e.key === 'Escape') { e.preventDefault(); close(); return; }
   const s = step();
-  const allowed = s.person ? [marker] : s.allow ? [...document.querySelectorAll(s.allow)] : [];
+  const allowed = s.person ? [marker] : s.allow ? [...document.querySelectorAll(s.allow)].filter(el => el.tabIndex >= 0) : [];
   const buttons = [...allowed, $('.guide-next'), $('.guide-skip')].filter(b => !b.disabled && b.getClientRects().length);
   const at = buttons.indexOf(document.activeElement);
   if (['Tab','ArrowLeft','ArrowRight'].includes(e.key)) {
@@ -233,7 +255,7 @@ function close() {
   boardWatch.disconnect();
   $('.guide-target')?.classList.remove('guide-target');
   root.hidden = true;
-  document.body.classList.remove('guide-acting','guide-modal','guide-ready');
+  document.body.classList.remove('guide-acting','guide-modal','guide-ready','guide-all');
   for (const type of ['pointerdown','pointerup','click']) removeEventListener(type, guard, true);
   removeEventListener('crew-pin', pinned);
   removeEventListener('keydown', onKey, true);
