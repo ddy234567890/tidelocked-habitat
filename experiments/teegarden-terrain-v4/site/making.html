@@ -298,7 +298,7 @@ main :is(h1,h2,p,td,dd,.what,.cred li,.log li span,.log .src){text-wrap:balance}
         <tr><td>Dreizler 외 (2024)<small>CARMENES 관측팀 · A&amp;A</small></td><td>행성 물리량 보정 · 반지름과 대기의 관측 한계</td><td><a href="https://arxiv.org/abs/2402.00923" target="_blank" rel="noopener">arXiv:2402.00923 ↗</a></td></tr>
         <tr><td>Boukrouche 외 (2025)<small>Teegarden b 기후 계산</small></td><td>지구형 대기를 가정한 b의 낮·밤 기온</td><td><a href="https://arxiv.org/abs/2510.11940" target="_blank" rel="noopener">arXiv:2510.11940 ↗</a></td></tr>
         <tr><td>NASA 생명 유지 기준값 (BVAD)<small>NASA · 우주 생활 설계 기준</small></td><td>1인당 하루 산소 소비량</td><td class="no-link">—</td></tr>
-        <tr><td>외계행성 후보 70개 표<small>지구형 29 · 슈퍼지구형 41</small></td><td>이주지 선정 · 지구 유사도에 따른 난이도</td><td class="no-link">—</td></tr>
+        <tr><td>외계행성 후보 70개 표<small>지구형 29 · 슈퍼지구형 41</small></td><td>이주지 선정 · 지구 유사도에 따른 난이도</td><td><a href="https://phl.upr.edu/hwc" target="_blank" rel="noopener">자료 ↗</a></td></tr>
       </tbody>
     </table></div></div>
   </section>
@@ -571,10 +571,12 @@ const PLAN=[{d:'2026-10-27',t:'스토리 · 세계관과 5주 · 15개 결정 �
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 let ALL=SNAP;
 function render(){const q=document.getElementById('logQ').value.trim().toLowerCase(),list=document.getElementById('logList');
-  const items=ALL.filter(p=>!q||p.t.toLowerCase().includes(q)),plan=PLAN.filter(p=>!q||p.t.toLowerCase().includes(q));let out='',cur='';
+  // 옛날 것부터 현재까지 차례로 보인다 (2026-12-16 사용자 요청): 기획 대화 → 날짜순 PR
+  const old=(a,b)=>a.d.localeCompare(b.d)||(a.n??0)-(b.n??0);
+  const items=ALL.filter(p=>!q||p.t.toLowerCase().includes(q)).sort(old),plan=PLAN.filter(p=>!q||p.t.toLowerCase().includes(q)).sort(old);let out='',cur='';
+  for(const p of plan)out+=`<li class="d">${p.d.slice(5).replace('-','.')} · 기획</li><li class="p"><i>대화</i><span>${esc(p.t)}</span></li>`;
   for(const p of items){if(p.d!==cur){cur=p.d;out+=`<li class="d">${p.d.slice(5).replace('-','.')} · ${items.filter(k=>k.d===cur).length}건</li>`;}
     out+=`<li class="e"><a href="https://github.com/ddy234567890/tidelocked-habitat/pull/${p.n}" target="_blank" rel="noopener">#${p.n}</a><span>${esc(p.t)}</span></li>`;}
-  for(const p of plan)out+=`<li class="d">${p.d.slice(5).replace('-','.')} · 기획</li><li class="p"><i>대화</i><span>${esc(p.t)}</span></li>`;
   list.innerHTML=out||'<li class="p"><i>—</i><span>검색 결과 없음</span></li>';
   const days=new Set(ALL.map(p=>p.d)),first=ALL.at(-1)?.d;
   document.getElementById('sN').textContent=ALL.length;document.getElementById('sD').textContent=days.size;

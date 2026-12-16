@@ -30,11 +30,13 @@
 .guide-skip{font-size:11px!important;color:var(--mid)!important;opacity:.45;text-decoration:none!important}
 .guide-skip:hover,.guide-skip:focus-visible{opacity:.9}
 /* 직접 해 보는 장: 눌러야 할 육각형이 크림색으로 반짝인다. 확정은 실제 결정 버튼으로만 한다 */
-body.guide-acting .hb-node.can .outer{animation:guide-hex 1s ease-in-out infinite}
-body.guide-acting .hb-node.can .glow{animation:guide-hex-glow 1s ease-in-out infinite}
+/* 2026-12-16 고르기 장: 눌러 본 모습이 잘 보이게 현장을 어둡게 하지 않는다. 이미 눌러 본 육각형은 반짝임을 멈춘다 */
+body.guide-acting .guide.guide-doing .guide-spot{box-shadow:0 0 22px rgba(232,223,200,.45)!important;animation:none}
+body.guide-acting .hb-node.can:not(.guide-tried) .outer{animation:guide-hex 1s ease-in-out infinite}
+body.guide-acting .hb-node.can:not(.guide-tried) .glow{animation:guide-hex-glow 1s ease-in-out infinite}
 @keyframes guide-hex{0%,100%{stroke:#F2EBDB;stroke-width:3}50%{stroke:#3D8BFF;stroke-width:2}}
 @keyframes guide-hex-glow{0%,100%{opacity:.9;fill:rgba(242,235,219,.35)}50%{opacity:.2}}
-body.guide-ready .hb-decide{outline:2px solid var(--cream);outline-offset:4px;filter:drop-shadow(0 0 9px var(--edge))}
+body.guide-all .hb-decide{outline:2px solid var(--cream);outline-offset:4px;filter:drop-shadow(0 0 9px var(--edge))}
 .guide-say{color:var(--hi);line-height:1.65}
 .guide-card{max-height:calc(100vh - 24px);overflow:auto}
 .guide-person{position:fixed;transform:translate(-50%,-50%);width:42px;height:42px;pointer-events:auto;
