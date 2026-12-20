@@ -97,7 +97,17 @@ function caption(card, env) {
     '',
     `${card.planet || 'Teegarden'} 이주 기록`,
     env.CAPTION_TAIL || '게임은 프로필 링크에서 해 볼 수 있어요.',
-  ].filter((line, i) => line || i === 3).join('\n');
+    '',
+    hashtags(card, env),
+  ].filter((line, i, all) => line || i === 3 || (i === all.length - 2 && all[i + 1])).join('\n');
+}
+
+// 모든 게시 글 끝에 붙는 해시태그 (2026-12-20 사용자 요청: 유입이 있게). 고치려면 wrangler.toml 의 HASHTAGS
+function hashtags(card, env) {
+  const base = String(env.HASHTAGS || '').split(/[\s,]+/).map(t => t.replace(/^#+/, '')).filter(Boolean);
+  const planet = String(card.planet || '').replace(/[^0-9A-Za-z가-힣_]/g, '');
+  const tags = [...new Set([...base, planet].filter(Boolean))].slice(0, 30); // 인스타는 30개까지
+  return tags.map(t => '#' + t).join(' ');
 }
 
 function json(data, status, headers) {
