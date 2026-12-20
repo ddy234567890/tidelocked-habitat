@@ -8,7 +8,9 @@ ALLOWED_ORIGINS = "https://ddy234567890.github.io,http://127.0.0.1:5173,http://l
 DAILY_CAP = "40"
 GRAPH_API = "https://graph.facebook.com/v23.0"
 # 모든 게시 글 끝에 붙는 해시태그 (띄어쓰기로 구분, # 없이). 행성 이름 태그는 서버가 하나 더 붙인다
-HASHTAGS = "인디게임 웹게임 게임추천 생존게임 우주게임 행성이주 SF게임 indiegame webgame spacegame survivalgame gamedev"
+HASHTAGS = "인디게임 웹게임 게임추천 생존게임 우주게임 행성이주 SF게임 indiegame webgame spacegame survivalgame gamedev 클로드 Claude ClaudeCode MadeWithClaude AI게임 바이브코딩"
+# 게시 글에 넣는 제작 안내 한 줄 (2026-12-20 사용자 요청)
+CREDIT = "Claude Code(Anthropic AI)와 함께 만든 게임이에요."
 # IG_USER_ID 와 IG_TOKEN 은 여기 적지 않는다: `npx wrangler secret put` 으로 넣는다 (README.md)
 
 [[kv_namespaces]]

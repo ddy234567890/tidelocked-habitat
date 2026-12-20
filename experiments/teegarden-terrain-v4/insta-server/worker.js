@@ -97,6 +97,7 @@ function caption(card, env) {
     '',
     `${card.planet || 'Teegarden'} 이주 기록`,
     env.CAPTION_TAIL || '게임은 프로필 링크에서 해 볼 수 있어요.',
+    env.CREDIT || '',
     '',
     hashtags(card, env),
   ].filter((line, i, all) => line || i === 3 || (i === all.length - 2 && all[i + 1])).join('\n');
